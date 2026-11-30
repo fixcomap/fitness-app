@@ -140,10 +140,21 @@ export function errorDeChat(e: unknown): ErrorChat {
 
 // ── Candado premium ──
 
+// Premium de prueba: sólo lo definen los perfiles preview y development de eas.json (eas.test.ts
+// controla que production no lo tenga). Expo pone el valor al armar el bundle, por eso se lee
+// así, literal; sin la variable queda false.
+const PREMIUM_PRUEBA = process.env.EXPO_PUBLIC_PREMIUM_PRUEBA === '1';
+
 // El coach es premium. En desarrollo (Expo Go) se puede desbloquear para probarlo; en un build de
-// producción __DEV__ es false y el desbloqueo no cuenta nunca.
-export function coachHabilitado(esPremium: boolean, desbloqueoDev: boolean, esDesarrollo: boolean = __DEV__): boolean {
-  return esPremium || (esDesarrollo && desbloqueoDev);
+// producción __DEV__ es false y el desbloqueo no cuenta nunca. Los builds internos de prueba
+// (APK de preview) lo traen desbloqueado con el premium de prueba.
+export function coachHabilitado(
+  esPremium: boolean,
+  desbloqueoDev: boolean,
+  esDesarrollo: boolean = __DEV__,
+  premiumPrueba: boolean = PREMIUM_PRUEBA,
+): boolean {
+  return esPremium || premiumPrueba || (esDesarrollo && desbloqueoDev);
 }
 
 // ── Lo guardado ──
