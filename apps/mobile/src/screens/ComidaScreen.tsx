@@ -1,10 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
-
+import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { MenuAgregar } from '../components/comida/MenuAgregar';
 import { BarraProgreso } from '../components/progreso/Barras';
@@ -50,6 +50,9 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   const hoy = claveDia(new Date());
   const [dia, setDia] = useState(hoy);
   const [menu, setMenu] = useState<Comida | null>(null);
+  const [manual, setManual] = useState<AbiertaManual | null>(null);
+  // En iOS un modal no abre mientras otro se está cerrando: "Agregar manual" espera a que cierre el menú.
+  const [manualPendiente, setManualPendiente] = useState<Comida | null>(null);
   const [editando, setEditando] = useState<RegistroComida | null>(null);
   // Desplegadas a mano; si no, se despliegan las que tienen algo.
   const [desplegadas, setDesplegadas] = useState<Partial<Record<Comida, boolean>>>({});
@@ -70,7 +73,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     [ancho, dia, hoy],
   );
 
-  const { registros, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
+  const { registros, agregar, crearPropio, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
   const { perfil, config, totalDelDia } = useDatosDelDia();
   const { historial } = useEntreno();
   // La foto con IA es premium, con el mismo desbloqueo de desarrollo que el coach.
@@ -195,9 +198,24 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
         onBuscar={(c) => onBuscar(dia, c)}
         onEscanear={(c) => onEscanear(dia, c)}
         onFoto={(c) => onFoto(dia, c)}
+        onManual={(c) => (Platform.OS === 'ios' ? setManualPendiente(c) : setManual({ comida: c }))}
         fotoHabilitada={fotoHabilitada}
         onDesbloquearDev={desbloquearDev}
         onCerrar={() => setMenu(null)}
+        onCerrado={() => {
+          if (manualPendiente) setManual({ comida: manualPendiente });
+          setManualPendiente(null);
+        }}
+      />
+
+      <HojaAgregarManual
+        abierta={manual}
+        onAgregar={(c, alimento, cantidad, guardar) => {
+          if (guardar) crearPropio(alimento);
+          agregar(dia, c, alimento, cantidad);
+          setManual(null);
+        }}
+        onCerrar={() => setManual(null)}
       />
 
       <HojaPorcion

@@ -18,8 +18,9 @@ export interface Porcion {
 }
 
 // propio: lo creó el usuario. estimado: lo estimó el coach porque no estaba en la base (valores aproximados).
-export type OrigenAlimento = 'casera' | 'envasado' | 'propio' | 'estimado';
-const ORIGENES: readonly OrigenAlimento[] = ['casera', 'envasado', 'propio', 'estimado'];
+// manual: cargado a mano con "Agregar manual" sin guardarlo en mis alimentos (queda sólo en ese día).
+export type OrigenAlimento = 'casera' | 'envasado' | 'propio' | 'estimado' | 'manual';
+const ORIGENES: readonly OrigenAlimento[] = ['casera', 'envasado', 'propio', 'estimado', 'manual'];
 
 export interface Alimento extends Nutrientes {
   id: string; // "casera:milanesa-carne-horno", "off:7790040613607", "propio:…" o "estimado:…"
@@ -96,13 +97,21 @@ export function esAproximado(a: Alimento): boolean {
   return a.origen === 'estimado';
 }
 
-// "Casera · 245 kcal / 100 g", "Arcor · 443 kcal / 100 g" o "Aproximado · 300 kcal / 100 g".
+// Cargado a mano sólo para un día: no es un alimento para volver a elegir.
+export function esManual(a: Alimento): boolean {
+  return a.origen === 'manual';
+}
+
+// "Casera · 245 kcal / 100 g", "Arcor · 443 kcal / 100 g", "Aproximado · 300 kcal / 100 g" o
+// "Cargado a mano · 380 kcal / 100 g".
 export function subtituloAlimento(a: Alimento): string {
   const origen =
     a.origen === 'casera'
       ? 'Casera'
       : a.origen === 'estimado'
         ? 'Aproximado'
+      : a.origen === 'manual'
+        ? 'Cargado a mano'
       : a.origen === 'propio'
         ? a.marca
           ? `${a.marca} · creado por vos`

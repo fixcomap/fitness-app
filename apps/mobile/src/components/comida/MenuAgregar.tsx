@@ -11,21 +11,26 @@ interface MenuAgregarProps {
   onBuscar: (comida: Comida) => void;
   onEscanear: (comida: Comida) => void;
   onFoto: (comida: Comida) => void;
+  onManual: (comida: Comida) => void;
   // Foto con IA: premium, con el mismo desbloqueo de desarrollo que el coach (useCoachHabilitado).
   fotoHabilitada: boolean;
   onDesbloquearDev: (() => void) | null; // solo en desarrollo
   onCerrar: () => void;
+  // iOS: el menú terminó de cerrarse (otro modal recién se puede abrir después).
+  onCerrado?: () => void;
 }
 
-// El "+" de cada comida: buscar, escanear o foto con IA (premium).
+// El "+" de cada comida: agregar manual, buscar, escanear o foto con IA (premium).
 export function MenuAgregar({
   comida,
   onBuscar,
   onEscanear,
   onFoto,
+  onManual,
   fotoHabilitada,
   onDesbloquearDev,
   onCerrar,
+  onCerrado,
 }: MenuAgregarProps) {
   const insets = useSafeAreaInsets();
   const elegir = (accion: (c: Comida) => void) => () => {
@@ -34,11 +39,23 @@ export function MenuAgregar({
     accion(comida);
   };
   return (
-    <Modal visible={comida !== null} transparent animationType="slide" onRequestClose={onCerrar}>
+    <Modal
+      visible={comida !== null}
+      transparent
+      animationType="slide"
+      onRequestClose={onCerrar}
+      onDismiss={onCerrado}
+    >
       <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
       <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.manija} />
         <Text style={styles.titulo}>Agregar {comida ? `a ${NOMBRE_COMIDA[comida].toLowerCase()}` : ''}</Text>
+        <Opcion
+          icono="create-outline"
+          titulo="Agregar manual"
+          detalle="Con los valores de la etiqueta"
+          onPress={elegir(onManual)}
+        />
         <Opcion icono="search" titulo="Buscar" detalle="Comidas caseras y productos" onPress={elegir(onBuscar)} />
         <Opcion
           icono="barcode-outline"
