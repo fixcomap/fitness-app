@@ -34,6 +34,7 @@ const CLAVE_DISPOSITIVO = 'dispositivo:v1';
 const CLAVE_CHAT_COACH = 'chatCoach:v1';
 const CLAVE_DESBLOQUEO_DEV = 'coachDesbloqueoDev:v1';
 const CLAVE_CONSEJOS_COACH = 'consejosCoach:v1';
+const CLAVE_PERMISO_SALUD_PEDIDO = 'permisoSaludPedido:v1';
 
 async function leerJson(clave: string): Promise<unknown> {
   try {
@@ -195,4 +196,13 @@ export async function leerConsejosCoach(): Promise<ConsejoGuardado[]> {
 
 export async function guardarConsejosCoach(consejos: readonly ConsejoGuardado[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_CONSEJOS_COACH, JSON.stringify(consejos));
+}
+
+// Si ya le pedimos a Health Connect el permiso de pasos (para distinguir "sin preguntar" de "denegado").
+export async function leerPermisoSaludPedido(): Promise<boolean> {
+  return (await leerJson(CLAVE_PERMISO_SALUD_PEDIDO)) === true;
+}
+
+export async function guardarPermisoSaludPedido(): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_PERMISO_SALUD_PEDIDO, JSON.stringify(true));
 }
