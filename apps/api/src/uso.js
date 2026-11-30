@@ -58,6 +58,10 @@ function crearUsoDiario(pool) {
       );
       return rows.length > 0 ? { permitido: true, usados: rows[0].usados } : { permitido: false, usados: limite };
     },
+    // Borra el usuario y, en cascada, todo su uso diario (DELETE /usuario). No falla si no existía.
+    async borrar(usuario) {
+      await pool.query('DELETE FROM usuarios WHERE id = $1', [usuario]);
+    },
     // Devuelve un uso (cuando la IA falló y no fue culpa del usuario).
     async devolver(usuario, tipo) {
       const col = columna(tipo);

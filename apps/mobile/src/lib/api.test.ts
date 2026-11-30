@@ -167,4 +167,25 @@ describe('cliente', () => {
     const e = await errorDe(p);
     expect(e).not.toBeInstanceOf(ErrorApi);
   });
+
+  test('DELETE /usuario sin cuerpo y con X-Dispositivo; 204 es que salió bien', async () => {
+    const { falso, pedidos } = fetchFalso(204, undefined);
+    await expect(cliente(falso).borrarUsuario()).resolves.toBeUndefined();
+    expect(pedidos).toHaveLength(1);
+    expect(pedidos[0].url).toBe('http://192.168.0.10:3000/usuario');
+    expect(pedidos[0].init.method).toBe('DELETE');
+    expect(pedidos[0].init.headers).toEqual({ 'X-Dispositivo': ID });
+    expect(pedidos[0].init.body).toBeUndefined();
+  });
+
+  test('borrarUsuario: los errores de la API y de red se propagan', async () => {
+    expect(await errorDe(cliente(fetchFalso(500, { error: 'Error interno' }).falso).borrarUsuario())).toMatchObject({
+      tipo: 'servidor',
+    });
+    const sinRed = (async () => {
+      throw new TypeError('Network request failed');
+    }) as unknown as typeof fetch;
+    expect(await errorDe(cliente(sinRed).borrarUsuario())).toMatchObject({ tipo: 'red' });
+    expect(await errorDe(cliente(fetchFalso(204, undefined).falso, '').borrarUsuario())).toMatchObject({ tipo: 'sin-url' });
+  });
 });

@@ -163,6 +163,13 @@ export function leerIdDispositivo(): Promise<string> {
   return idDispositivo;
 }
 
+// "Borrar mis datos": todo lo que la app guardó en el celu, incluido el ID de dispositivo
+// (la próxima vez que se use la API se crea uno nuevo).
+export async function borrarTodoEnCelu(): Promise<void> {
+  await AsyncStorage.clear();
+  idDispositivo = null;
+}
+
 // La charla con el coach (los últimos 40 mensajes, con el estado de cada acción).
 export async function leerChatCoach(): Promise<MensajeGuardado[]> {
   return leerChatGuardado(await leerJson(CLAVE_CHAT_COACH));

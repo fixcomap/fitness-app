@@ -4,6 +4,7 @@ const helmet = require('helmet');
 const { LIMITES, SALTOS_PROXY, crearLimitador } = require('./limites');
 const { crearUsoDiario } = require('./uso');
 const { crearRutasIa } = require('./rutasIa');
+const { crearRutasUsuario } = require('./rutasUsuario');
 const { LIMITES_DIARIOS_POR_DEFECTO } = require('./ia/config');
 
 // limites: para que los tests usen otros números; por defecto, los de limites.js.
@@ -30,6 +31,7 @@ function crearApp({
 
   // Las rutas de IA leen su propio cuerpo (la foto pesa más que el límite general).
   app.use(crearRutasIa({ ia, uso, limitesDiarios, limites: todosLosLimites }));
+  app.use(crearRutasUsuario({ uso }));
 
   app.use(express.json({ limit: '10kb' }));
 

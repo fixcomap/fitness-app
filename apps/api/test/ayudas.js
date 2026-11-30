@@ -45,6 +45,9 @@ function usoEnMemoria() {
     async devolver(usuario, tipo) {
       usos.set(clave(usuario, tipo), Math.max(0, (usos.get(clave(usuario, tipo)) ?? 0) - 1));
     },
+    async borrar(usuario) {
+      for (const k of [...usos.keys()]) if (k.startsWith(`${usuario}:`)) usos.delete(k);
+    },
   };
 }
 

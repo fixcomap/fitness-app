@@ -7,6 +7,7 @@ import { ProveedorComidas } from './src/estado/Comidas';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
 import { ProveedorPerfil, usePerfil } from './src/estado/Perfil';
+import { ProveedorReinicio } from './src/estado/Reinicio';
 import { Raiz } from './src/navigation/Raiz';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { colores } from './src/theme/tema';
@@ -44,9 +45,11 @@ function Puerta() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <ProveedorPerfil>
-        <Puerta />
-      </ProveedorPerfil>
+      <ProveedorReinicio>
+        <ProveedorPerfil>
+          <Puerta />
+        </ProveedorPerfil>
+      </ProveedorReinicio>
       <StatusBar style="light" />
     </SafeAreaProvider>
   );

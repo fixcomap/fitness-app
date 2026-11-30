@@ -2,7 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
@@ -12,7 +23,16 @@ import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
-import { guardarVideosReportados, leerVideosReportados } from '../lib/almacenamiento';
+import { useReiniciarApp } from '../estado/Reinicio';
+import { crearClienteApi } from '../lib/api';
+import {
+  borrarTodoEnCelu,
+  guardarVideosReportados,
+  leerIdDispositivo,
+  leerVideosReportados,
+} from '../lib/almacenamiento';
+import { cancelarAvisoDescanso } from '../lib/avisoDescanso';
+import { borrarMisDatos, mensajeErrorBorrado } from '../lib/borrarDatos';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
 import {
   borradorDe,
@@ -110,6 +130,10 @@ export function PerfilScreen({ onVolver }: { onVolver: () => void }) {
           </View>
         </Seccion>
 
+        <Seccion titulo="Tus datos">
+          <BorrarMisDatos />
+        </Seccion>
+
         {__DEV__ && (
           <Seccion titulo="Desarrollo">
             <Pressable
@@ -169,6 +193,72 @@ function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) 
 const VALIDACION = { nivelYLugarOpcionales: true };
 
 // Datos, objetivos, nivel y lugar editables. Al guardar, las metas se recalculan solas (salen del perfil).
+// Borra todo: lo del servidor (DELETE /usuario) y, si salió bien, lo del celu. Pide confirmar dos veces.
+function BorrarMisDatos() {
+  const reiniciar = useReiniciarApp();
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const [borrando, setBorrando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const borrar = async () => {
+    setBorrando(true);
+    setError(null);
+    try {
+      await borrarMisDatos({
+        borrarEnServidor: () => cliente.borrarUsuario(),
+        borrarEnCelu: () =>
+          reiniciar(async () => {
+            await cancelarAvisoDescanso();
+            await borrarTodoEnCelu();
+          }),
+      });
+    } catch (e) {
+      setError(mensajeErrorBorrado(e));
+      setBorrando(false);
+    }
+  };
+
+  const confirmarDeNuevo = () =>
+    Alert.alert('¿Seguro?', 'Se borra todo y no se puede deshacer.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Sí, borrar todo', style: 'destructive', onPress: borrar },
+    ]);
+
+  const confirmar = () =>
+    Alert.alert(
+      '¿Borrar todos tus datos?',
+      'Se borran de este celu tu perfil, tus rutinas, entrenos, comidas, pasos y la charla con el coach, y del ' +
+        'servidor lo que guardamos sobre tu uso del coach. La app vuelve a empezar de cero.',
+      [
+        { text: 'Cancelar', style: 'cancel' },
+        { text: 'Borrar', style: 'destructive', onPress: confirmarDeNuevo },
+      ],
+    );
+
+  return (
+    <View style={styles.tarjeta}>
+      <Text style={styles.ayuda}>
+        Casi todo lo que cargás queda solo en este celu. En el servidor guardamos únicamente cuántas veces por día
+        usás el coach y la foto.
+      </Text>
+      <Pressable
+        onPress={confirmar}
+        disabled={borrando}
+        style={({ pressed }) => [styles.botonBorrar, (pressed || borrando) && styles.presionado]}
+        accessibilityRole="button"
+        accessibilityState={{ disabled: borrando, busy: borrando }}
+      >
+        {borrando ? (
+          <ActivityIndicator color={colores.acento} />
+        ) : (
+          <Text style={styles.textoBorrar}>Borrar mis datos</Text>
+        )}
+      </Pressable>
+      {error && <Text style={styles.errorBorrar}>{error}</Text>}
+    </View>
+  );
+}
+
 function FormularioPerfil({ perfil, onGuardar }: { perfil: PerfilUsuario; onGuardar: (p: PerfilUsuario) => void }) {
   const [borrador, setBorrador] = useState<BorradorPerfil>(() => borradorDe(perfil));
   const [cambiado, setCambiado] = useState(false);
@@ -308,6 +398,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textoGuardar: { color: colores.texto, fontSize: 16, fontWeight: '800' },
+  botonBorrar: {
+    marginTop: espacios.m,
+    height: 52,
+    borderRadius: radios.pill,
+    borderWidth: 1,
+    borderColor: colores.acento,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  textoBorrar: { color: colores.acento, fontSize: 16, fontWeight: '800' },
+  errorBorrar: { color: colores.acentoSuave, fontSize: 13, lineHeight: 19, marginTop: espacios.s },
   botonDesarrollo: {
     height: 52,
     borderRadius: radios.pill,
