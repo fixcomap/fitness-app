@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { MenuAgregar } from '../components/comida/MenuAgregar';
@@ -10,12 +12,15 @@ import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
+import { DESHACER_MS } from '../lib/coach/acciones';
 import {
+  copiarComida,
   diaComidas,
   etiquetaDia,
   NOMBRE_COMIDA,
   nutrientesRegistro,
   restarDias,
+  sacarRegistros,
   type Comida,
   type RegistroComida,
   type SeccionDiario,
@@ -47,8 +52,11 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   const [editando, setEditando] = useState<RegistroComida | null>(null);
   // Desplegadas a mano; si no, se despliegan las que tienen algo.
   const [desplegadas, setDesplegadas] = useState<Partial<Record<Comida, boolean>>>({});
+  // La última copia a hoy, mientras se puede deshacer.
+  const [copia, setCopia] = useState<{ titulo: string; ids: string[]; vence: number } | null>(null);
+  const insets = useSafeAreaInsets();
 
-  const { registros, editar, borrar, corregirValores } = useComidas();
+  const { registros, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
   const { perfil, config, totalDelDia } = useDatosDelDia();
   const { historial } = useEntreno();
   // La foto con IA es premium, con el mismo desbloqueo de desarrollo que el coach.
@@ -70,6 +78,26 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     [config.metaPasos, totalDelDia, dia, perfil, historial, delDia.totales],
   );
   const disponible = kcal.objetivo + kcal.actividad;
+
+  // Al vencer el deshacer, el aviso se va.
+  useEffect(() => {
+    if (!copia) return;
+    const espera = setTimeout(() => setCopia((c) => (c === copia ? null : c)), Math.max(0, copia.vence - Date.now()));
+    return () => clearTimeout(espera);
+  }, [copia]);
+
+  const copiarAHoy = (comida: Comida) => {
+    const ahora = new Date();
+    const r = copiarComida(registros, dia, comida, hoy, ahora, hoy);
+    if (r.copiados.length === 0) return;
+    reemplazarRegistros(r.registros);
+    const n = r.copiados.length;
+    setCopia({
+      titulo: `${NOMBRE_COMIDA[comida].toLowerCase()} a hoy (${n} ${n === 1 ? 'alimento' : 'alimentos'})`,
+      ids: r.copiados,
+      vence: ahora.getTime() + DESHACER_MS,
+    });
+  };
   const restantes = kcalRestantes(kcal);
 
   return (
@@ -124,10 +152,27 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
             desplegada={desplegadas[s.comida] ?? s.registros.length > 0}
             onAlternar={() => setDesplegadas((d) => ({ ...d, [s.comida]: !(d[s.comida] ?? s.registros.length > 0) }))}
             onAgregar={() => setMenu(s.comida)}
+            // Sólo mirando un día anterior y si hay algo para copiar.
+            onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
             onTocar={setEditando}
           />
         ))}
       </ScrollView>
+
+      {copia && (
+        // Arriba de la barra de pestañas (flotante: 62 de alto + su margen).
+        <View style={[styles.avisoCopia, { bottom: 62 + Math.max(insets.bottom, 10) + 8 }]}>
+          <AvisoDeshacer
+            prefijo="Copiado"
+            titulo={copia.titulo}
+            vence={copia.vence}
+            onDeshacer={() => {
+              reemplazarRegistros(sacarRegistros(registros, copia.ids));
+              setCopia(null);
+            }}
+          />
+        </View>
+      )}
 
       <MenuAgregar
         comida={menu}
@@ -205,12 +250,14 @@ function Seccion({
   desplegada,
   onAlternar,
   onAgregar,
+  onCopiarAHoy,
   onTocar,
 }: {
   seccion: SeccionDiario;
   desplegada: boolean;
   onAlternar: () => void;
   onAgregar: () => void;
+  onCopiarAHoy: (() => void) | null;
   onTocar: (r: RegistroComida) => void;
 }) {
   const nombre = NOMBRE_COMIDA[seccion.comida];
@@ -228,6 +275,18 @@ function Seccion({
           <Text style={styles.nombreSeccion}>{nombre}</Text>
           <Text style={styles.kcalSeccion}>{formatearNumero(seccion.totales.kcal)} kcal</Text>
         </Pressable>
+        {onCopiarAHoy && (
+          <Pressable
+            onPress={onCopiarAHoy}
+            hitSlop={6}
+            style={({ pressed }) => [styles.copiar, pressed && styles.presionado]}
+            accessibilityRole="button"
+            accessibilityLabel={`Copiar ${nombre.toLowerCase()} a hoy`}
+          >
+            <Ionicons name="copy-outline" size={15} color={colores.texto} />
+            <Text style={styles.textoCopiar}>Copiar a hoy</Text>
+          </Pressable>
+        )}
         <Pressable
           onPress={onAgregar}
           hitSlop={6}
@@ -320,6 +379,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  copiar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    height: 32,
+    paddingHorizontal: 10,
+    borderRadius: radios.pill,
+    backgroundColor: colores.tarjetaElevada,
+  },
+  textoCopiar: { color: colores.texto, fontSize: 13, fontWeight: '700' },
+  avisoCopia: { position: 'absolute', left: 0, right: 0 },
   vacio: { color: colores.textoSecundario, fontSize: 14, paddingVertical: 12 },
   item: {
     flexDirection: 'row',

@@ -59,6 +59,35 @@ export function agregarRegistro(
   return [...registros.filter((r) => r.dia > limite), nuevo];
 }
 
+// Copia lo de una comida de un día a la misma comida de otro (el "Copiar a hoy"), en el mismo orden.
+// Devuelve el diario nuevo y los ids de las copias, para poder deshacer sólo eso.
+export function copiarComida(
+  registros: readonly RegistroComida[],
+  desde: string,
+  comida: Comida,
+  hacia: string,
+  ahora: Date,
+  hoy: string,
+  crearId: (i: number) => string = (i) => `${ahora.getTime()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
+): { registros: RegistroComida[]; copiados: string[] } {
+  const originales = registros
+    .filter((r) => r.dia === desde && r.comida === comida)
+    .sort((a, b) => a.creado.localeCompare(b.creado));
+  if (desde === hacia || originales.length === 0) return { registros: [...registros], copiados: [] };
+  // Un ms de diferencia entre copias, así se mantiene el orden en que se habían cargado.
+  const copias = originales.map((r, i) =>
+    nuevoRegistro(hacia, comida, r.alimento, r.cantidad, new Date(ahora.getTime() + i), crearId(i)),
+  );
+  const limite = restarDias(hoy, DIAS_GUARDADOS);
+  return { registros: [...registros.filter((r) => r.dia > limite), ...copias], copiados: copias.map((c) => c.id) };
+}
+
+// Deshacer una copia: saca justo esos registros, sin tocar lo que se haya cargado mientras.
+export function sacarRegistros(registros: readonly RegistroComida[], ids: readonly string[]): RegistroComida[] {
+  const fuera = new Set(ids);
+  return registros.filter((r) => !fuera.has(r.id));
+}
+
 export function editarRegistro(
   registros: readonly RegistroComida[],
   id: string,
