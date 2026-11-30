@@ -68,8 +68,34 @@ test('claude sin ANTHROPIC_API_KEY queda apagado sin romper', () => {
   assert.match(c.motivo, /ANTHROPIC_API_KEY/);
 });
 
-test('los proveedores con clave no se aceptan en producción', () => {
-  assert.throws(() => leerConfigIa({ IA_PROVEEDOR: 'gemini', GEMINI_API_KEY: 'x' }, { esProduccion: true }));
+test('gemini con la key de AI Studio no se acepta en producción', () => {
+  assert.throws(
+    () => leerConfigIa({ IA_PROVEEDOR: 'gemini', GEMINI_API_KEY: 'x' }, { esProduccion: true }),
+    /solo para desarrollo/,
+  );
+});
+
+test('claude en producción: con ANTHROPIC_API_KEY arranca con la API de Anthropic directa', () => {
+  const env = { IA_PROVEEDOR: 'claude', ANTHROPIC_API_KEY: 'clave-de-prueba' };
+  const c = leerConfigIa(env, { esProduccion: true });
+  delete c.limitesDiarios;
+  assert.deepStrictEqual(c, {
+    proveedor: 'claude',
+    familia: 'claude',
+    modeloFoto: 'claude-haiku-5-5',
+    modeloCoach: 'claude-haiku-5-5',
+    clave: 'clave-de-prueba',
+    vertex: null,
+  });
+});
+
+test('claude en producción sin ANTHROPIC_API_KEY: la API no arranca, y el error no incluye ninguna clave', () => {
+  for (const ANTHROPIC_API_KEY of [undefined, '']) {
+    assert.throws(
+      () => leerConfigIa({ IA_PROVEEDOR: 'claude', ANTHROPIC_API_KEY }, { esProduccion: true }),
+      /^Error: Falta ANTHROPIC_API_KEY: con IA_PROVEEDOR=claude en producción es obligatoria$/,
+    );
+  }
 });
 
 test('Vertex: sin claves, con proyecto obligatorio y región global por defecto', () => {
@@ -80,11 +106,11 @@ test('Vertex: sin claves, con proyecto obligatorio y región global por defecto'
   assert.strictEqual(c.clave, null);
 });
 
-test('producción: vertex-claude y vertex-gemini sí; claude, gemini y falso no', () => {
+test('producción: claude, vertex-claude y vertex-gemini sí; gemini y falso no', () => {
   const prod = (env) => leerConfigIa({ IA_VERTEX_PROYECTO: 'fixcomap-core', ...env }, { esProduccion: true });
+  assert.strictEqual(prod({ IA_PROVEEDOR: 'claude', ANTHROPIC_API_KEY: 'x' }).proveedor, 'claude');
   assert.strictEqual(prod({ IA_PROVEEDOR: 'vertex-claude' }).proveedor, 'vertex-claude');
   assert.strictEqual(prod({ IA_PROVEEDOR: 'vertex-gemini' }).proveedor, 'vertex-gemini');
-  assert.throws(() => prod({ IA_PROVEEDOR: 'claude', ANTHROPIC_API_KEY: 'x' }), /solo para desarrollo/);
   assert.throws(() => prod({ IA_PROVEEDOR: 'gemini', GEMINI_API_KEY: 'x' }), /solo para desarrollo/);
   assert.throws(() => prod({ IA_PROVEEDOR: 'falso' }), /solo para desarrollo/);
 });
