@@ -59,7 +59,7 @@ export function ActividadScreen({ onAbrirPerfil }: { onAbrirPerfil: () => void }
           </View>
         </View>
 
-        <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} />
+        <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} onAbrirAjustes={fuente.abrirAjustes} />
 
         {/* Pasos de hoy y de la semana */}
         <View style={styles.tarjeta}>
