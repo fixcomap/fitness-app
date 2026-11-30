@@ -1,16 +1,18 @@
 // Configuración de la IA a partir de las variables de entorno. Función pura: recibe el env.
 //
 // IA_PROVEEDOR:
-//   gemini         Gemini API con GEMINI_API_KEY (solo desarrollo local)
-//   claude         Claude con ANTHROPIC_API_KEY (solo desarrollo local)
-//   vertex-gemini  Gemini en Vertex AI (producción: cuenta de servicio de Cloud Run, sin claves)
+//   gemini         Gemini API con GEMINI_API_KEY (la key gratis de AI Studio: solo desarrollo local)
+//   claude         API de Anthropic directa con ANTHROPIC_API_KEY (desarrollo y producción)
+//   vertex-gemini  Gemini en Vertex AI (cuenta de servicio de Cloud Run, sin claves)
 //   vertex-claude  Claude en Vertex AI (ídem)
 //   falso          respuestas fijas, sin red ni costo, para probar la app (solo desarrollo, ver falso.js)
 //   vacío          IA apagada: las rutas de IA responden 503
-// En producción solo se aceptan los de Vertex.
+// En producción se aceptan claude, vertex-claude y vertex-gemini: para pasar de uno a otro alcanza con
+// cambiar IA_PROVEEDOR. Con claude en producción, ANTHROPIC_API_KEY es obligatoria (si falta, la API no
+// arranca); en desarrollo, sin la clave el proveedor queda apagado.
 
 const PROVEEDORES = ['gemini', 'claude', 'vertex-gemini', 'vertex-claude', 'falso'];
-const SOLO_DESARROLLO = ['gemini', 'claude', 'falso'];
+const SOLO_DESARROLLO = ['gemini', 'falso'];
 const CON_CLAVE = { gemini: 'GEMINI_API_KEY', claude: 'ANTHROPIC_API_KEY' };
 
 // Modelos por defecto si no se indican IA_MODELO_FOTO / IA_MODELO_COACH.
@@ -86,10 +88,16 @@ function leerConfigIa(env, { esProduccion = false } = {}) {
 
   const variableClave = CON_CLAVE[proveedor];
   if (SOLO_DESARROLLO.includes(proveedor) && esProduccion) {
-    throw new Error(`IA_PROVEEDOR=${proveedor} es solo para desarrollo: en producción se usa Vertex AI`);
+    throw new Error(
+      `IA_PROVEEDOR=${proveedor} es solo para desarrollo: en producción se usa claude, vertex-claude o vertex-gemini`,
+    );
   }
-  // Sin la clave, ese proveedor queda apagado sin romper la API.
   if (variableClave && !env[variableClave]) {
+    // En producción la clave es obligatoria. El mensaje nombra la variable, nunca su valor.
+    if (esProduccion) {
+      throw new Error(`Falta ${variableClave}: con IA_PROVEEDOR=${proveedor} en producción es obligatoria`);
+    }
+    // En desarrollo, sin la clave ese proveedor queda apagado sin romper la API.
     return { proveedor: null, motivo: `falta ${variableClave}`, limitesDiarios };
   }
 
