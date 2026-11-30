@@ -16,7 +16,7 @@ UnaMás no tiene cuentas de usuario: no te pedimos email, teléfono ni contrase�
 - tu perfil: nombre o apodo, sexo, edad, altura, peso, objetivos, nivel, dónde entrenás y tus metas de calorías, proteínas y pasos;
 - tus rutinas, tus sesiones de entrenamiento y su historial;
 - tu diario de comidas, los alimentos que creaste y los productos que escaneaste;
-- tus pasos y minutos activos, los que lee el sensor y los que cargás a mano;
+- tus pasos y minutos activos, los que lee el sensor (o Health Connect, en Android) y los que cargás a mano;
 - la charla con el coach y los consejos del día;
 - tu configuración y los videos que marcaste como rotos.
 
@@ -78,7 +78,8 @@ Todos son opcionales: si decís que no, la app funciona igual, salvo esa funció
 
 - **Cámara:** para escanear códigos de barras y sacarle una foto a tu plato.
 - **Fotos:** para elegir la foto de un plato de tu galería. Solo se usa la que elegís.
-- **Movimiento / actividad física:** para contar tus pasos y tus minutos activos en la app. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
+- **Movimiento / actividad física (iPhone):** para contar tus pasos y tus minutos activos en la app. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
+- **Health Connect: pasos (Android):** para contar tus pasos y tus minutos activos, leemos de Health Connect los pasos que guardan tu celular, tu reloj u otras apps. Solo pedimos permiso para **leer pasos**: no leemos ningún otro dato de salud y no escribimos nada en Health Connect. Los pasos se usan dentro de la app y quedan en tu celular. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas. No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Podés quitar el permiso cuando quieras desde Health Connect; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Health Connect.
 - **Notificaciones:** para avisarte cuando termina el descanso entre series. Son avisos que programa el propio celular: no te mandamos notificaciones desde un servidor.
 
 ## 9. Tus derechos
