@@ -47,6 +47,12 @@
           "microphonePermission": false
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1be4aa19-75ab-43cc-be74-4193c07faaf1"
+      }
+    },
+    "owner": "fixcomap"
   }
 }
