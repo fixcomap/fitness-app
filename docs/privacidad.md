@@ -53,7 +53,7 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
 
 - **Google Cloud** (Google): aloja nuestro servidor (Cloud Run, en la región europe-west1, Bélgica) y sus registros.
 - **Claude, de Anthropic, a través de Vertex AI de Google**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Lo usamos por medio de Vertex AI, con el endpoint global. Google no usa estos datos para entrenar modelos.
-- **Neon** (Neon Inc.): aloja nuestra base de datos, con el identificador del dispositivo y los contadores de uso. [REVISAR: región de Neon]
+- **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo y los contadores de uso.
 - **Open Food Facts** (asociación sin fines de lucro, Francia): recibe el código de barras o el texto que buscás. No le mandamos tu identificador.
 - **YouTube** (Google): los videos de los ejercicios se muestran con el reproductor de YouTube en su modo de privacidad mejorada (youtube-nocookie.com), que solo se carga cuando tocás el video. Igual, YouTube puede guardar datos en el dispositivo al reproducirlo, según su propia [política de privacidad](https://policies.google.com/privacy). Las miniaturas de los videos se cargan desde los servidores de YouTube (i.ytimg.com), que reciben tu IP.
 
@@ -61,7 +61,7 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
 
 ## 6. Transferencias fuera de tu país o de la UE
 
-Nuestro servidor está en la Unión Europea (Bélgica). Pero el servicio de IA usa el endpoint global de Vertex AI: tus fotos y mensajes pueden procesarse en cualquier región donde Google tenga capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos). Neon, Open Food Facts y YouTube también pueden procesar datos fuera de tu país. [REVISAR: región de Neon]
+Nuestro servidor y nuestra base de datos están en la Unión Europea (Bélgica y Alemania). Pero el servicio de IA usa el endpoint global de Vertex AI: tus fotos y mensajes pueden procesarse en cualquier región donde Google tenga capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos). Open Food Facts y YouTube también pueden procesar datos fuera de tu país.
 
 Para esas transferencias nos apoyamos en las garantías de esos proveedores: las cláusulas contractuales tipo de la Comisión Europea y, cuando corresponde, el Marco de Privacidad de Datos UE-EE. UU.
 
