@@ -5,11 +5,19 @@ import { avisoPara } from '../../lib/actividad/avisos';
 import type { EstadoFuente } from '../../lib/actividad/consultas';
 import { colores } from '../../theme/tema';
 
-export function AvisoFuenteActividad({ estado, onPermitir }: { estado: EstadoFuente; onPermitir: () => void }) {
+interface Props {
+  estado: EstadoFuente;
+  onPermitir: () => void;
+  // Ajustes propios de la fuente (Health Connect). Si no hay, se abren los Ajustes de la app.
+  onAbrirAjustes?: () => void;
+}
+
+export function AvisoFuenteActividad({ estado, onPermitir, onAbrirAjustes }: Props) {
   const aviso = avisoPara(estado, Platform.OS);
   if (!aviso) return null;
 
-  const alTocar = aviso.boton?.accion === 'ajustes' ? () => Linking.openSettings() : onPermitir;
+  const abrirAjustes = onAbrirAjustes ?? (() => Linking.openSettings());
+  const alTocar = aviso.boton?.accion === 'ajustes' ? abrirAjustes : onPermitir;
 
   return (
     <View style={styles.tarjeta}>
