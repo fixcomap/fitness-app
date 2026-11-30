@@ -20,7 +20,7 @@ export function avisoPara(estado: EstadoFuente, plataforma: string): Aviso | nul
         titulo: 'Contá tus pasos solo',
         texto:
           'Usamos el sensor de movimiento del celu para contar tus pasos y tus minutos activos. ' +
-          'Los datos no salen de tu teléfono.',
+          'Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.',
         boton: { texto: 'Permitir', accion: 'permitir' },
       };
     case 'denegado':

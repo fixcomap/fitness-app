@@ -25,7 +25,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "Usamos el sensor de movimiento para contar tus pasos y tus minutos activos. Los datos no salen de tu celu."
+          "motionPermission": "Usamos el sensor de movimiento para contar tus pasos y tus minutos activos. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas."
         }
       ],
       "@react-native-community/datetimepicker",
