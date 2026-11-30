@@ -100,4 +100,44 @@ describe('minutosActivosDelDia', () => {
     await minutosActivosDelDia(fuente, new Date(2026, 10, 24), AHORA);
     expect(consultas).toHaveLength(24);
   });
+
+  describe('con una fuente que da los intervalos de una vez', () => {
+    test('una sola consulta de intervalos de 10 min, hasta ahora', async () => {
+      const { fuente, consultas } = crearFuenteFalsa();
+      const pasosPorIntervalos = jest.fn(async () => [1200, 999, 1000, 0, 600]);
+      const minutos = await minutosActivosDelDia({ ...fuente, pasosPorIntervalos }, AHORA, AHORA);
+      expect(minutos).toBe(20); // 1200 y 1000 llegan a 100 pasos/min; 999 no
+      expect(pasosPorIntervalos).toHaveBeenCalledWith(new Date(2026, 10, 25), AHORA, 10);
+      expect(consultas).toHaveLength(0);
+    });
+
+    test('un día pasado pide el día completo', async () => {
+      const { fuente } = crearFuenteFalsa();
+      const pasosPorIntervalos = jest.fn(async () => []);
+      await minutosActivosDelDia({ ...fuente, pasosPorIntervalos }, new Date(2026, 10, 24), AHORA);
+      expect(pasosPorIntervalos).toHaveBeenCalledWith(new Date(2026, 10, 24), new Date(2026, 10, 25), 10);
+    });
+
+    test('valores inválidos cuentan como 0', async () => {
+      const { fuente } = crearFuenteFalsa();
+      const pasosPorIntervalos = jest.fn(async () => [Number.NaN, -5000, 1500]);
+      expect(await minutosActivosDelDia({ ...fuente, pasosPorIntervalos }, AHORA, AHORA)).toBe(10);
+    });
+
+    test('si falla da 0 y no consulta intervalo por intervalo', async () => {
+      const { fuente, consultas } = crearFuenteFalsa();
+      const pasosPorIntervalos = jest.fn(async (): Promise<number[]> => {
+        throw new Error('falló');
+      });
+      expect(await minutosActivosDelDia({ ...fuente, pasosPorIntervalos }, AHORA, AHORA)).toBe(0);
+      expect(consultas).toHaveLength(0);
+    });
+
+    test('un día que todavía no empezó no consulta', async () => {
+      const { fuente } = crearFuenteFalsa();
+      const pasosPorIntervalos = jest.fn(async () => []);
+      expect(await minutosActivosDelDia({ ...fuente, pasosPorIntervalos }, new Date(2026, 10, 26), AHORA)).toBe(0);
+      expect(pasosPorIntervalos).not.toHaveBeenCalled();
+    });
+  });
 });
