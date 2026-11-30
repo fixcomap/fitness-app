@@ -141,17 +141,31 @@ describe('errores', () => {
 });
 
 describe('candado premium', () => {
+  // Los casos fijan premiumPrueba = false para no depender del entorno donde corren los tests.
   test('premium siempre puede', () => {
-    expect(coachHabilitado(true, false, false)).toBe(true);
+    expect(coachHabilitado(true, false, false, false)).toBe(true);
   });
 
   test('en desarrollo se puede desbloquear', () => {
-    expect(coachHabilitado(false, true, true)).toBe(true);
-    expect(coachHabilitado(false, false, true)).toBe(false);
+    expect(coachHabilitado(false, true, true, false)).toBe(true);
+    expect(coachHabilitado(false, false, true, false)).toBe(false);
   });
 
   test('en un build de producción el desbloqueo no cuenta', () => {
-    expect(coachHabilitado(false, true, false)).toBe(false);
+    expect(coachHabilitado(false, true, false, false)).toBe(false);
+  });
+
+  test('con premium de prueba (APK de preview) está habilitado aunque no sea desarrollo', () => {
+    expect(coachHabilitado(false, false, false, true)).toBe(true);
+  });
+
+  test('sin premium de prueba, un build de producción sin premium queda bloqueado', () => {
+    expect(coachHabilitado(false, false, false, false)).toBe(false);
+  });
+
+  test('sin la variable de entorno, el premium de prueba está apagado', () => {
+    expect(process.env.EXPO_PUBLIC_PREMIUM_PRUEBA).toBeUndefined();
+    expect(coachHabilitado(false, false, false)).toBe(false);
   });
 });
 
