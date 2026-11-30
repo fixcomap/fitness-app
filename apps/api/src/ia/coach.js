@@ -14,6 +14,8 @@ const NOMBRE_RUTINA_POR_DEFECTO = 'Rutina del coach';
 const MAXIMO_TEXTO = 4000;
 // La app guarda más, pero a la IA van solo los últimos: alcanza para la charla y acota el costo.
 const MAXIMO_MENSAJES_IA = 10;
+// La app es para mayores de 16 (igual que EDAD_MINIMA en apps/mobile/src/lib/perfil.ts).
+const EDAD_MINIMA = 16;
 
 const entero = (min, max) => z.number().int().min(min).max(max);
 const dia = entero(0, 6);
@@ -34,7 +36,7 @@ const esquemaContexto = z.object({
   perfil: z.object({
     nombre: texto(30).optional(),
     sexo: z.enum(['hombre', 'mujer']),
-    edad: entero(14, 100),
+    edad: entero(EDAD_MINIMA, 100),
     alturaCm: z.number().min(120).max(230),
     pesoKg: z.number().min(30).max(300),
     objetivoPeso: z.enum(['bajar', 'mantener', 'subir']),
@@ -178,6 +180,7 @@ module.exports = {
   MAXIMO_EJERCICIOS_RUTINA,
   SERIES,
   MAXIMO_MENSAJES_IA,
+  EDAD_MINIMA,
   mensajesParaIa,
   esquemaPedidoCoach,
   esquemaPedidoConsejo,

@@ -3,6 +3,7 @@ const assert = require('node:assert');
 const {
   MAXIMO_NOMBRE_RUTINA,
   MAXIMO_MENSAJES_IA,
+  EDAD_MINIMA,
   mensajesParaIa,
   esquemaPedidoCoach,
   recortarNombre,
@@ -61,6 +62,18 @@ const pedidoValido = () => ({
 
 test('acepta un pedido válido', () => {
   assert.strictEqual(esquemaPedidoCoach.safeParse(pedidoValido()).success, true);
+});
+
+test('la edad mínima es 16', () => {
+  assert.strictEqual(EDAD_MINIMA, 16);
+  const conEdad = (edad) => {
+    const pedido = pedidoValido();
+    pedido.contexto.perfil.edad = edad;
+    return esquemaPedidoCoach.safeParse(pedido).success;
+  };
+  assert.strictEqual(conEdad(16), true);
+  assert.strictEqual(conEdad(15), false);
+  assert.strictEqual(conEdad(14), false);
 });
 
 test('rechaza pedidos sin mensajes, con el último del coach o con datos inválidos (hoy, ids de rutina)', () => {
