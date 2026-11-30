@@ -73,4 +73,4 @@ function crearUsoDiario(pool) {
   };
 }
 
-module.exports = { leerDispositivo, exigirDispositivo, respuestaLimiteDiario, crearUsoDiario };
+module.exports = { HOY, leerDispositivo, exigirDispositivo, respuestaLimiteDiario, crearUsoDiario };
