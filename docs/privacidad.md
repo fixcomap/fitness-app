@@ -1,0 +1,102 @@
+# Política de privacidad de UnaMás
+
+Última actualización: [REVISAR: fecha de publicación]
+
+UnaMás es una app para entrenar, registrar lo que comés y tu actividad diaria, con un coach que funciona con inteligencia artificial. Esta política explica qué datos usa la app, para qué y con quién se comparten.
+
+## 1. Quién es responsable
+
+Fixcomap (Elias Prieto) es responsable del tratamiento de tus datos.
+Contacto: **elias@fixcomap.com**
+
+## 2. La idea general: casi todo queda en tu celular
+
+UnaMás no tiene cuentas de usuario: no te pedimos email, teléfono ni contraseña. Casi todo lo que cargás se guarda **solo en tu celular**:
+
+- tu perfil: nombre o apodo, sexo, edad, altura, peso, objetivos, nivel, dónde entrenás y tus metas de calorías, proteínas y pasos;
+- tus rutinas, tus sesiones de entrenamiento y su historial;
+- tu diario de comidas, los alimentos que creaste y los productos que escaneaste;
+- tus pasos y minutos activos, los que lee el sensor y los que cargás a mano;
+- la charla con el coach y los consejos del día;
+- tu configuración y los videos que marcaste como rotos.
+
+Nosotros no tenemos copia de estos datos.
+
+## 3. Qué datos salen de tu celular y para qué
+
+Solo cuando usás alguna de estas funciones:
+
+| Función | Qué se envía | Para qué |
+|---|---|---|
+| **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
+| **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas | Que el coach te responda con tus datos reales |
+| **Consejo del día** | El mismo resumen, la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
+| **Escanear o buscar un producto** | El código de barras o el texto que buscaste | Traer los valores nutricionales de Open Food Facts |
+| **Ver el video de un ejercicio** | Lo que YouTube recibe de cualquier reproductor (tu IP y datos técnicos del dispositivo) | Mostrar el video |
+
+Cada pedido al coach y a la foto lleva un **identificador aleatorio del dispositivo**: un código que genera la app la primera vez que la usás. No está ligado a tu nombre, a tu cuenta de Google o Apple ni a tu número de teléfono. Lo usamos solo para contar cuántos usos diarios del coach y de la foto llevás.
+
+Algunos de estos datos (peso, comidas, actividad física) son **datos de salud**. Los enviamos solo cuando vos usás el coach o la foto, y solo para darte la respuesta.
+
+## 4. Qué guardamos en nuestro servidor
+
+En nuestra base de datos guardamos solamente:
+
+- el identificador aleatorio del dispositivo y la fecha en que se usó por primera vez;
+- cuántas fotos, mensajes y consejos usaste cada día (solo los números).
+
+**No guardamos** tus fotos, tus mensajes, las respuestas del coach ni tus datos de perfil. Las fotos y los mensajes se procesan en el momento y se descartan.
+
+Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes ni tus fotos.
+
+## 5. Con quién compartimos datos
+
+- **Google Cloud** (Google): aloja nuestro servidor (Cloud Run, en la región europe-west1, Bélgica) y sus registros.
+- **Claude, de Anthropic, a través de Vertex AI de Google**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Lo usamos por medio de Vertex AI, con el endpoint global. Google no usa estos datos para entrenar modelos.
+- **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo y los contadores de uso.
+- **Open Food Facts** (asociación sin fines de lucro, Francia): recibe el código de barras o el texto que buscás. No le mandamos tu identificador.
+- **YouTube** (Google): los videos de los ejercicios se muestran con el reproductor de YouTube en su modo de privacidad mejorada (youtube-nocookie.com), que solo se carga cuando tocás el video. Igual, YouTube puede guardar datos en el dispositivo al reproducirlo, según su propia [política de privacidad](https://policies.google.com/privacy). Las miniaturas de los videos se cargan desde los servidores de YouTube (i.ytimg.com), que reciben tu IP.
+
+**No hay publicidad, no usamos herramientas de analítica ni de rastreo, y no vendemos ni alquilamos tus datos.**
+
+## 6. Transferencias fuera de tu país o de la UE
+
+Nuestro servidor y nuestra base de datos están en la Unión Europea (Bélgica y Alemania). Pero el servicio de IA usa el endpoint global de Vertex AI: tus fotos y mensajes pueden procesarse en cualquier región donde Google tenga capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos). Open Food Facts y YouTube también pueden procesar datos fuera de tu país.
+
+Para esas transferencias nos apoyamos en las garantías de esos proveedores: las cláusulas contractuales tipo de la Comisión Europea y, cuando corresponde, el Marco de Privacidad de Datos UE-EE. UU.
+
+## 7. Cuánto tiempo guardamos los datos
+
+- **En tu celular:** hasta que los borres desde la app o la desinstales.
+- **Fotos y mensajes enviados al coach:** no los guardamos. Se procesan y se descartan.
+- **Contadores de uso:** 90 días. Después se borran solos, y también el identificador si no usaste el coach ni la foto en ese tiempo.
+- **Logs del servidor:** 30 días.
+
+## 8. Permisos que pide la app
+
+Todos son opcionales: si decís que no, la app funciona igual, salvo esa función.
+
+- **Cámara:** para escanear códigos de barras y sacarle una foto a tu plato.
+- **Fotos:** para elegir la foto de un plato de tu galería. Solo se usa la que elegís.
+- **Movimiento / actividad física:** para contar tus pasos y tus minutos activos en la app. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
+- **Notificaciones:** para avisarte cuando termina el descanso entre series. Son avisos que programa el propio celular: no te mandamos notificaciones desde un servidor.
+
+## 9. Tus derechos
+
+Podés acceder a tus datos, corregirlos o borrarlos, oponerte a su uso, limitarlo o llevártelos (portabilidad).
+
+- **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular y lo que guardamos en el servidor sobre tu uso del coach.
+- **Ver o corregir:** tus datos están en la app y los podés editar ahí.
+- Para cualquier otro pedido, escribinos a **elias@fixcomap.com**.
+
+El tratamiento se basa en tu consentimiento y en la necesidad de darte el servicio que pedís. Podés retirar el consentimiento cuando quieras: alcanza con dejar de usar el coach y la foto, o con borrar tus datos.
+
+Si estás en la UE, podés reclamar ante la autoridad de protección de datos de tu país. En Argentina, ante la Agencia de Acceso a la Información Pública (AAIP).
+
+## 10. Menores
+
+UnaMás es para personas de **16 años o más**: la app no deja seguir con una edad menor. Si sabemos que un menor de 16 nos mandó datos, los borramos.
+
+## 11. Cambios en esta política
+
+Si cambiamos algo importante, lo vamos a avisar en la app antes de que entre en vigencia.

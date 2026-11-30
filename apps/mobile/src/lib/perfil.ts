@@ -40,9 +40,12 @@ export interface PerfilUsuario {
 
 // ── Rangos razonables ──
 
+// La app es para mayores de 16 (la API valida lo mismo: EDAD_MINIMA en apps/api/src/ia/coach.js).
+export const EDAD_MINIMA = 16;
+
 export const LIMITES = {
   nombre: { min: 1, max: 30 }, // caracteres
-  edad: { min: 14, max: 100 },
+  edad: { min: EDAD_MINIMA, max: 100 },
   alturaCm: { min: 120, max: 230 },
   pesoKg: { min: 30, max: 300 },
   diasEntrenoPorSemana: { min: 0, max: 7 },
@@ -118,7 +121,11 @@ export function erroresPerfil(b: BorradorPerfil, opciones: OpcionesValidacion = 
   if (nombre.length < LIMITES.nombre.min) errores.nombre = 'Escribí tu nombre.';
   else if (nombre.length > LIMITES.nombre.max) errores.nombre = `Hasta ${LIMITES.nombre.max} letras.`;
   if (!b.sexo) errores.sexo = 'Elegí una opción.';
-  const edad = errorNumero(leerNumero(b.edad, false), LIMITES.edad, 'años');
+  const edadNumero = leerNumero(b.edad, false);
+  const edad =
+    edadNumero !== null && edadNumero < EDAD_MINIMA
+      ? `La app es para mayores de ${EDAD_MINIMA} años.`
+      : errorNumero(edadNumero, LIMITES.edad, 'años');
   if (edad) errores.edad = edad;
   const altura = errorNumero(leerNumero(b.alturaCm, false), LIMITES.alturaCm, 'cm');
   if (altura) errores.alturaCm = altura;

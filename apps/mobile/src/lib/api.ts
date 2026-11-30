@@ -94,13 +94,15 @@ export interface ClienteApi {
   // no encontró comida en la foto.
   fotoComida: (foto: Blob, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
   consejo: (pedido: PedidoConsejo, senal?: AbortSignal) => Promise<Consejo>;
+  // "Borrar mis datos": borra lo que la API guarda de este dispositivo (DELETE /usuario).
+  borrarUsuario: (senal?: AbortSignal) => Promise<void>;
 }
 
-// Lo que se manda: JSON (el coach) o la foto tal cual (image/jpeg).
-type Cuerpo = { json: unknown } | { jpeg: Blob };
+// Lo que se manda: JSON (el coach), la foto tal cual (image/jpeg) o nada (DELETE).
+type Cuerpo = { json: unknown } | { jpeg: Blob } | null;
 
 export function crearClienteApi({ url = URL_API, fetch: pedir = fetch, dispositivo, esperaMs = ESPERA_MS }: OpcionesCliente): ClienteApi {
-  async function post(ruta: string, cuerpo: Cuerpo, senal?: AbortSignal): Promise<unknown> {
+  async function enviar(metodo: 'POST' | 'DELETE', ruta: string, cuerpo: Cuerpo, senal?: AbortSignal): Promise<unknown> {
     const destino = urlDe(url, ruta);
     if (!destino) throw new ErrorApi('sin-url', MENSAJES['sin-url']);
     const control = new AbortController();
@@ -115,20 +117,20 @@ export function crearClienteApi({ url = URL_API, fetch: pedir = fetch, dispositi
     try {
       let respuesta: Response;
       try {
+        const headers: Record<string, string> = { 'X-Dispositivo': await dispositivo() };
+        if (cuerpo) headers['Content-Type'] = 'jpeg' in cuerpo ? 'image/jpeg' : 'application/json';
         respuesta = await pedir(destino, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'jpeg' in cuerpo ? 'image/jpeg' : 'application/json',
-            'X-Dispositivo': await dispositivo(),
-          },
-          body: 'jpeg' in cuerpo ? cuerpo.jpeg : JSON.stringify(cuerpo.json),
+          method: metodo,
+          headers,
+          ...(cuerpo ? { body: 'jpeg' in cuerpo ? cuerpo.jpeg : JSON.stringify(cuerpo.json) } : {}),
           signal: control.signal,
         });
       } catch (e) {
         if (senal?.aborted) throw e; // lo canceló quien pidió: no es un error para mostrar
         throw new ErrorApi(porTiempo ? 'tiempo' : 'red', MENSAJES[porTiempo ? 'tiempo' : 'red']);
       }
-      const datos: unknown = await respuesta.json().catch(() => null);
+      // 204 (DELETE) no trae cuerpo.
+      const datos: unknown = respuesta.status === 204 ? null : await respuesta.json().catch(() => null);
       if (!respuesta.ok) throw errorDeRespuesta(respuesta.status, datos);
       return datos;
     } finally {
@@ -139,20 +141,23 @@ export function crearClienteApi({ url = URL_API, fetch: pedir = fetch, dispositi
 
   return {
     async coach(pedido, senal) {
-      const respuesta = leerRespuestaCoach(await post('/coach', { json: pedido }, senal));
+      const respuesta = leerRespuestaCoach(await enviar('POST', '/coach', { json: pedido }, senal));
       if (!respuesta) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
       return respuesta;
     },
     async fotoComida(foto, comida, senal) {
       const ruta = comida ? `/comida/foto?comida=${comida}` : '/comida/foto';
-      const items = leerResultadoFoto(await post(ruta, { jpeg: foto }, senal));
+      const items = leerResultadoFoto(await enviar('POST', ruta, { jpeg: foto }, senal));
       if (!items) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
       return items;
     },
     async consejo(pedido, senal) {
-      const consejo = leerRespuestaConsejo(await post('/coach/consejo', { json: pedido }, senal));
+      const consejo = leerRespuestaConsejo(await enviar('POST', '/coach/consejo', { json: pedido }, senal));
       if (!consejo) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
       return consejo;
+    },
+    async borrarUsuario(senal) {
+      await enviar('DELETE', '/usuario', null, senal);
     },
   };
 }

@@ -52,7 +52,7 @@ describe('erroresPerfil', () => {
   });
 
   test.each([
-    ['edad', '13'],
+    ['edad', '15'],
     ['edad', '101'],
     ['edad', '30,5'],
     ['alturaCm', '119'],
@@ -67,7 +67,9 @@ describe('erroresPerfil', () => {
 
   test('mensajes', () => {
     expect(erroresPerfil({ ...borrador, edad: '' }).edad).toBe('Escribí un número.');
-    expect(erroresPerfil({ ...borrador, edad: '120' }).edad).toBe('Tiene que estar entre 14 y 100 años.');
+    expect(erroresPerfil({ ...borrador, edad: '120' }).edad).toBe('Tiene que estar entre 16 y 100 años.');
+    expect(erroresPerfil({ ...borrador, edad: '15' }).edad).toBe('La app es para mayores de 16 años.');
+    expect(erroresPerfil({ ...borrador, edad: '16' }).edad).toBeUndefined();
     expect(erroresPerfil({ ...borrador, nombre: 'x'.repeat(31) }).nombre).toBe('Hasta 30 letras.');
   });
 
@@ -168,6 +170,7 @@ describe('leerPerfilGuardado', () => {
     expect(leerPerfilGuardado(null)).toBeNull();
     expect(leerPerfilGuardado([])).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, edad: 5 })).toBeNull();
+    expect(leerPerfilGuardado({ ...perfil, edad: 15 })).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, pesoKg: '75' })).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, sexo: 'otro' })).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, objetivo: 'cardio' })).toBeNull();

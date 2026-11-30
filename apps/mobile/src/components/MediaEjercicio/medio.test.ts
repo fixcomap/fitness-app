@@ -1,5 +1,15 @@
 import type { ParImagenes } from '../../data/imagenesEjercicios';
-import { dimensionesVideo, INTERVALO_IMAGENES_MS, medioDeEjercicio, miniaturaVideo, siguienteImagen } from './medio';
+import {
+  dimensionesVideo,
+  htmlReproductor,
+  INTERVALO_IMAGENES_MS,
+  medioDeEjercicio,
+  miniaturaVideo,
+  ORIGEN_REPRODUCTOR,
+  quedaEnElReproductor,
+  siguienteImagen,
+  urlEmbed,
+} from './medio';
 
 describe('medioDeEjercicio', () => {
   // En la app son números que devuelve require(); acá alcanza con cualquier fuente.
@@ -68,4 +78,36 @@ describe('dimensionesVideo', () => {
 
 test('miniaturaVideo arma la URL de la miniatura de YouTube', () => {
   expect(miniaturaVideo('Hbt2fEa2cTU')).toBe('https://i.ytimg.com/vi/Hbt2fEa2cTU/hqdefault.jpg');
+});
+
+describe('reproductor', () => {
+  test('el embed es de youtube-nocookie.com, con reproducción automática y en línea', () => {
+    expect(urlEmbed(' dQw4w9WgXcQ ')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?autoplay=1&playsinline=1&rel=0',
+    );
+  });
+
+  test('un id con caracteres raros no arma el embed', () => {
+    expect(urlEmbed('abc"><script>')).toBeNull();
+    expect(urlEmbed('a/b')).toBeNull();
+    expect(urlEmbed('')).toBeNull();
+    expect(htmlReproductor('a b')).toBeNull();
+  });
+
+  test('el HTML solo carga el iframe de youtube-nocookie.com', () => {
+    const html = htmlReproductor('dQw4w9WgXcQ') ?? '';
+    expect(html).toContain('src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?');
+    expect(html).not.toContain('<script');
+    expect(html).not.toMatch(/youtube\.com\/iframe_api|github\.io/);
+  });
+
+  test('la página propia y lo que pasa dentro del iframe se quedan en el reproductor', () => {
+    expect(quedaEnElReproductor('about:blank', true)).toBe(true);
+    expect(quedaEnElReproductor(ORIGEN_REPRODUCTOR, true)).toBe(true);
+    expect(quedaEnElReproductor('https://www.youtube-nocookie.com/embed/x', false)).toBe(true);
+  });
+
+  test('un link que saca la página principal a YouTube se abre afuera', () => {
+    expect(quedaEnElReproductor('https://www.youtube.com/watch?v=x', true)).toBe(false);
+  });
 });
