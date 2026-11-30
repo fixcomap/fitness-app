@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
@@ -26,6 +26,7 @@ import {
   type SeccionDiario,
 } from '../lib/comida/diario';
 import { esAproximado } from '../lib/comida/alimentos';
+import { diaTrasGesto, tomarGestoDia } from '../lib/comida/gestoDia';
 import { FUENTE_CORREGIDA } from '../lib/comida/aproximados';
 import { detalleCantidad } from '../lib/comida/porciones';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
@@ -55,6 +56,19 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   // La última copia a hoy, mientras se puede deshacer.
   const [copia, setCopia] = useState<{ titulo: string; ids: string[]; vence: number } | null>(null);
   const insets = useSafeAreaInsets();
+  const { width: ancho } = useWindowDimensions();
+
+  // Deslizar entre días: sólo un gesto claramente horizontal y lejos de los bordes (el "atrás" del sistema).
+  // En captura, para ganarle a los Pressable; una vez tomado, el scroll no se lo lleva.
+  const deslizar = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponderCapture: (_, g) => tomarGestoDia(g.x0, ancho, g.dx, g.dy),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderRelease: (_, g) => setDia(diaTrasGesto(dia, hoy, g.dx, g.vx)),
+      }),
+    [ancho, dia, hoy],
+  );
 
   const { registros, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
   const { perfil, config, totalDelDia } = useDatosDelDia();
@@ -102,62 +116,64 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
-      <ScrollView contentContainerStyle={styles.contenido}>
-        <View style={styles.encabezado}>
-          <Text style={styles.titulo} accessibilityRole="header">
-            Comida
-          </Text>
-          <View style={styles.navegacion}>
-            <BotonDia icono="chevron-back" etiqueta="Día anterior" onPress={() => setDia(restarDias(dia, 1))} />
-            <Text style={styles.dia}>{etiquetaDia(dia, hoy)}</Text>
-            <BotonDia
-              icono="chevron-forward"
-              etiqueta="Día siguiente"
-              deshabilitado={dia >= hoy}
-              onPress={() => setDia(restarDias(dia, -1))}
+      <View style={styles.flex} {...deslizar.panHandlers}>
+        <ScrollView contentContainerStyle={styles.contenido}>
+          <View style={styles.encabezado}>
+            <Text style={styles.titulo} accessibilityRole="header">
+              Comida
+            </Text>
+            <View style={styles.navegacion}>
+              <BotonDia icono="chevron-back" etiqueta="Día anterior" onPress={() => setDia(restarDias(dia, 1))} />
+              <Text style={styles.dia}>{etiquetaDia(dia, hoy)}</Text>
+              <BotonDia
+                icono="chevron-forward"
+                etiqueta="Día siguiente"
+                deshabilitado={dia >= hoy}
+                onPress={() => setDia(restarDias(dia, -1))}
+              />
+            </View>
+          </View>
+
+          {/* Resumen */}
+          <View style={styles.tarjeta}>
+            <View style={styles.filaKcal}>
+              <Text style={styles.kcalComidas}>
+                {formatearNumero(kcal.comidas)}
+                <Text style={styles.kcalObjetivo}> / {formatearNumero(disponible)} kcal</Text>
+              </Text>
+              <Text style={[styles.quedan, restantes === 0 && styles.pasado]}>
+                {restantes > 0
+                  ? `Te quedan ${formatearNumero(restantes)}`
+                  : `Pasaste ${formatearNumero(kcal.comidas - disponible)}`}
+              </Text>
+            </View>
+            <BarraProgreso porcentaje={porcentaje(kcal.comidas, disponible)} />
+            {kcal.actividad > 0 && (
+              <Text style={styles.nota}>
+                Objetivo {formatearNumero(kcal.objetivo)} + {formatearNumero(kcal.actividad)} de actividad
+              </Text>
+            )}
+            <View style={styles.macros}>
+              <Macro nombre="Proteínas" meta={macros.proteinas} color={COLOR_MACRO.proteinas} />
+              <Macro nombre="Carbos" meta={macros.carbos} color={COLOR_MACRO.carbos} />
+              <Macro nombre="Grasas" meta={macros.grasas} color={COLOR_MACRO.grasas} />
+            </View>
+          </View>
+
+          {delDia.secciones.map((s) => (
+            <Seccion
+              key={s.comida}
+              seccion={s}
+              desplegada={desplegadas[s.comida] ?? s.registros.length > 0}
+              onAlternar={() => setDesplegadas((d) => ({ ...d, [s.comida]: !(d[s.comida] ?? s.registros.length > 0) }))}
+              onAgregar={() => setMenu(s.comida)}
+              // Sólo mirando un día anterior y si hay algo para copiar.
+              onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
+              onTocar={setEditando}
             />
-          </View>
-        </View>
-
-        {/* Resumen */}
-        <View style={styles.tarjeta}>
-          <View style={styles.filaKcal}>
-            <Text style={styles.kcalComidas}>
-              {formatearNumero(kcal.comidas)}
-              <Text style={styles.kcalObjetivo}> / {formatearNumero(disponible)} kcal</Text>
-            </Text>
-            <Text style={[styles.quedan, restantes === 0 && styles.pasado]}>
-              {restantes > 0
-                ? `Te quedan ${formatearNumero(restantes)}`
-                : `Pasaste ${formatearNumero(kcal.comidas - disponible)}`}
-            </Text>
-          </View>
-          <BarraProgreso porcentaje={porcentaje(kcal.comidas, disponible)} />
-          {kcal.actividad > 0 && (
-            <Text style={styles.nota}>
-              Objetivo {formatearNumero(kcal.objetivo)} + {formatearNumero(kcal.actividad)} de actividad
-            </Text>
-          )}
-          <View style={styles.macros}>
-            <Macro nombre="Proteínas" meta={macros.proteinas} color={COLOR_MACRO.proteinas} />
-            <Macro nombre="Carbos" meta={macros.carbos} color={COLOR_MACRO.carbos} />
-            <Macro nombre="Grasas" meta={macros.grasas} color={COLOR_MACRO.grasas} />
-          </View>
-        </View>
-
-        {delDia.secciones.map((s) => (
-          <Seccion
-            key={s.comida}
-            seccion={s}
-            desplegada={desplegadas[s.comida] ?? s.registros.length > 0}
-            onAlternar={() => setDesplegadas((d) => ({ ...d, [s.comida]: !(d[s.comida] ?? s.registros.length > 0) }))}
-            onAgregar={() => setMenu(s.comida)}
-            // Sólo mirando un día anterior y si hay algo para copiar.
-            onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
-            onTocar={setEditando}
-          />
-        ))}
-      </ScrollView>
+          ))}
+        </ScrollView>
+      </View>
 
       {copia && (
         // Arriba de la barra de pestañas (flotante: 62 de alto + su margen).
