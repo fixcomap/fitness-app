@@ -1,6 +1,6 @@
 // Diario de comidas: lo que se comió cada día, por comida (desayuno, almuerzo…).
 // Cada registro guarda una copia del alimento, así el diario y "Recientes" andan sin internet.
-import { leerAlimento, type Alimento, type Nutrientes } from './alimentos';
+import { esManual, leerAlimento, type Alimento, type Nutrientes } from './alimentos';
 import { leerCantidad, nutrientesCantidad, sumarNutrientes, type Cantidad } from './porciones';
 
 export const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena', 'snacks'] as const;
@@ -59,6 +59,35 @@ export function agregarRegistro(
   return [...registros.filter((r) => r.dia > limite), nuevo];
 }
 
+// Copia lo de una comida de un día a la misma comida de otro (el "Copiar a hoy"), en el mismo orden.
+// Devuelve el diario nuevo y los ids de las copias, para poder deshacer sólo eso.
+export function copiarComida(
+  registros: readonly RegistroComida[],
+  desde: string,
+  comida: Comida,
+  hacia: string,
+  ahora: Date,
+  hoy: string,
+  crearId: (i: number) => string = (i) => `${ahora.getTime()}-${i}-${Math.random().toString(36).slice(2, 8)}`,
+): { registros: RegistroComida[]; copiados: string[] } {
+  const originales = registros
+    .filter((r) => r.dia === desde && r.comida === comida)
+    .sort((a, b) => a.creado.localeCompare(b.creado));
+  if (desde === hacia || originales.length === 0) return { registros: [...registros], copiados: [] };
+  // Un ms de diferencia entre copias, así se mantiene el orden en que se habían cargado.
+  const copias = originales.map((r, i) =>
+    nuevoRegistro(hacia, comida, r.alimento, r.cantidad, new Date(ahora.getTime() + i), crearId(i)),
+  );
+  const limite = restarDias(hoy, DIAS_GUARDADOS);
+  return { registros: [...registros.filter((r) => r.dia > limite), ...copias], copiados: copias.map((c) => c.id) };
+}
+
+// Deshacer una copia: saca justo esos registros, sin tocar lo que se haya cargado mientras.
+export function sacarRegistros(registros: readonly RegistroComida[], ids: readonly string[]): RegistroComida[] {
+  const fuera = new Set(ids);
+  return registros.filter((r) => !fuera.has(r.id));
+}
+
 export function editarRegistro(
   registros: readonly RegistroComida[],
   id: string,
@@ -95,12 +124,13 @@ export function diaComidas(registros: readonly RegistroComida[], dia: string): D
   return { secciones, totales: sumarNutrientes(secciones.map((s) => s.totales)) };
 }
 
-// Los últimos alimentos cargados, sin repetir, del más nuevo al más viejo.
+// Los últimos alimentos cargados, sin repetir, del más nuevo al más viejo. Sin los cargados a mano sólo
+// para un día: no son un alimento para volver a elegir (ni para que el coach los encuentre por nombre).
 export function alimentosRecientes(registros: readonly RegistroComida[], limite = 30): Alimento[] {
   const vistos = new Set<string>();
   const recientes: Alimento[] = [];
   for (const r of [...registros].sort((a, b) => b.creado.localeCompare(a.creado))) {
-    if (vistos.has(r.alimento.id)) continue;
+    if (vistos.has(r.alimento.id) || esManual(r.alimento)) continue;
     vistos.add(r.alimento.id);
     recientes.push(r.alimento);
     if (recientes.length >= limite) break;

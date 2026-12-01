@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { useComidas } from '../estado/Comidas';
 import { buscarCaseras, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
@@ -45,10 +46,11 @@ interface BuscarAlimentoScreenProps {
 // Facts; y los recientes. Si no está, se puede crear.
 export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrear }: BuscarAlimentoScreenProps) {
   const insets = useSafeAreaInsets();
-  const { registros, productos, propios, agregar, recordar } = useComidas();
+  const { registros, productos, propios, agregar, recordar, crearPropio } = useComidas();
   const [texto, setTexto] = useState('');
   const [pestana, setPestana] = useState<'resultados' | 'recientes'>('resultados');
   const [elegido, setElegido] = useState<{ alimento: Alimento; cantidad: Cantidad } | null>(null);
+  const [manual, setManual] = useState<AbiertaManual | null>(null); // "Cargalo a mano", con lo buscado
   const [envasados, setEnvasados] = useState<EstadoEnvasados>({ tipo: 'nada' });
   const [intento, setIntento] = useState(0); // "Reintentar" vuelve a buscar
   // Un producto sin datos que se está pidiendo por código, y el aviso si no se pudo.
@@ -238,15 +240,16 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
               <Text style={styles.textoVacio}>Buscando productos…</Text>
             </View>
           ) : (
+            // Al final de los resultados, y también cuando no hay ninguno.
             <Pressable
-              onPress={() => onCrear({ nombre: texto.trim() })}
+              onPress={() => setManual({ comida, nombreInicial: texto.trim() })}
               style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
               accessibilityRole="button"
             >
               <Ionicons name="create-outline" size={22} color={colores.acento} />
               <View style={styles.flex}>
-                <Text style={styles.textoCrear}>Crear alimento</Text>
-                <Text style={styles.subtitulo}>¿No está? Cargalo con los datos de la etiqueta.</Text>
+                <Text style={styles.textoCrear}>¿No lo encontrás? Cargalo a mano</Text>
+                <Text style={styles.subtitulo}>Con los valores de la etiqueta, por porción.</Text>
               </View>
             </Pressable>
           )
@@ -273,6 +276,17 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
           onVolver();
         }}
         onCerrar={() => setElegido(null)}
+      />
+
+      <HojaAgregarManual
+        abierta={manual}
+        onAgregar={(c, alimento, cantidad, guardar) => {
+          if (guardar) crearPropio(alimento);
+          agregar(dia, c, alimento, cantidad);
+          setManual(null);
+          onVolver();
+        }}
+        onCerrar={() => setManual(null)}
       />
     </View>
   );

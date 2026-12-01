@@ -3,12 +3,14 @@ import {
   agregarRegistro,
   alimentosRecientes,
   borrarRegistro,
+  copiarComida,
   diaComidas,
   editarRegistro,
   etiquetaDia,
   leerDiarioGuardado,
   nuevoRegistro,
   restarDias,
+  sacarRegistros,
   textoAgregarA,
   type RegistroComida,
 } from './diario';
@@ -83,6 +85,53 @@ test('agregar guarda sólo los últimos 120 días (con hoy)', () => {
   const limite = { ...r3, id: 'limite', dia: '2026-07-29' }; // hoy y los 119 días anteriores
   const nuevos = agregarRegistro([viejo, limite, r1], r2, '2026-11-25');
   expect(nuevos.map((r) => r.id)).toEqual(['limite', 'a', 'b']);
+});
+
+describe('copiarComida', () => {
+  const ahora = new Date(2026, 10, 26, 12);
+  const id = (i: number) => `copia-${i}`;
+
+  test('copia la comida a otro día, en el orden en que se cargó, con ids y hora nuevos', () => {
+    const { registros: nuevos, copiados } = copiarComida(registros, '2026-11-25', 'desayuno', '2026-11-26', ahora, '2026-11-26', id);
+    expect(copiados).toEqual(['copia-0', 'copia-1']);
+    expect(nuevos.slice(0, 3)).toEqual(registros);
+    const copias = diaComidas(nuevos, '2026-11-26').secciones[0].registros;
+    expect(copias.map((r) => [r.id, r.alimento.id, r.cantidad])).toEqual([
+      ['copia-0', 'mate', r1.cantidad],
+      ['copia-1', 'medialuna', r2.cantidad],
+    ]);
+    expect(copias.every((r) => r.dia === '2026-11-26' && r.comida === 'desayuno')).toBe(true);
+    expect(copias[0].creado < copias[1].creado).toBe(true);
+    // Lo del día original queda igual.
+    expect(diaComidas(nuevos, '2026-11-25').totales).toEqual(diaComidas(registros, '2026-11-25').totales);
+  });
+
+  test('sólo esa comida de ese día', () => {
+    const { copiados } = copiarComida(registros, '2026-11-24', 'cena', '2026-11-26', ahora, '2026-11-26', id);
+    expect(copiados).toEqual(['copia-0']);
+  });
+
+  test('sin nada que copiar, o al mismo día, no cambia nada', () => {
+    expect(copiarComida(registros, '2026-11-25', 'cena', '2026-11-26', ahora, '2026-11-26', id)).toEqual({
+      registros,
+      copiados: [],
+    });
+    expect(copiarComida(registros, '2026-11-25', 'desayuno', '2026-11-25', ahora, '2026-11-25', id).copiados).toEqual([]);
+  });
+
+  test('descarta los días más viejos que 120, como agregar', () => {
+    const viejo = { ...r3, id: 'viejo', dia: '2026-07-28' };
+    const { registros: nuevos } = copiarComida([viejo, r1], '2026-11-25', 'desayuno', '2026-11-25', ahora, '2026-11-25', id);
+    expect(nuevos).toEqual([viejo, r1]); // mismo día: no copia ni limpia
+    const otro = copiarComida([viejo, r1], '2026-11-25', 'desayuno', '2026-11-26', ahora, '2026-11-26', id);
+    expect(otro.registros.map((r) => r.id)).toEqual(['a', 'copia-0']);
+  });
+
+  test('deshacer saca sólo las copias, aunque se haya cargado algo después', () => {
+    const { registros: nuevos, copiados } = copiarComida(registros, '2026-11-25', 'desayuno', '2026-11-26', ahora, '2026-11-26', id);
+    const despues = [...nuevos, { ...r3, id: 'despues', dia: '2026-11-26' }];
+    expect(sacarRegistros(despues, copiados).map((r) => r.id)).toEqual(['b', 'a', 'c', 'despues']);
+  });
 });
 
 test('etiqueta del día', () => {
