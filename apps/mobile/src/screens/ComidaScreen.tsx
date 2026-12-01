@@ -1,6 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, useMemo, useState } from 'react';
-import { PanResponder, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+  type GestureResponderEvent,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
@@ -26,7 +35,7 @@ import {
   type SeccionDiario,
 } from '../lib/comida/diario';
 import { esAproximado } from '../lib/comida/alimentos';
-import { diaTrasGesto, tomarGestoDia } from '../lib/comida/gestoDia';
+import { diaAlSoltar, type PuntoToque } from '../lib/comida/gestoDia';
 import { FUENTE_CORREGIDA } from '../lib/comida/aproximados';
 import { detalleCantidad } from '../lib/comida/porciones';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
@@ -62,16 +71,23 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   const { width: ancho } = useWindowDimensions();
 
   // Deslizar entre días: sólo un gesto claramente horizontal y lejos de los bordes (el "atrás" del sistema).
-  // En captura, para ganarle a los Pressable; una vez tomado, el scroll no se lo lleva.
-  const deslizar = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponderCapture: (_, g) => tomarGestoDia(g.x0, ancho, g.dx, g.dy),
-        onPanResponderTerminationRequest: () => false,
-        onPanResponderRelease: (_, g) => setDia(diaTrasGesto(dia, hoy, g.dx, g.vx)),
-      }),
-    [ancho, dia, hoy],
-  );
+  // Con los toques crudos, que llegan siempre: un PanResponder no anda porque el ScrollView no suelta el
+  // toque una vez que scrolleó, y en un gesto horizontal siempre se cuela algo de scroll vertical.
+  const inicioToque = useRef<PuntoToque | null>(null);
+  const punto = (e: GestureResponderEvent): PuntoToque => ({
+    x: e.nativeEvent.pageX,
+    y: e.nativeEvent.pageY,
+    t: e.nativeEvent.timestamp,
+  });
+  const empezarToque = (e: GestureResponderEvent) => {
+    // Con dos dedos no es un deslizamiento.
+    inicioToque.current = e.nativeEvent.touches.length === 1 ? punto(e) : null;
+  };
+  const terminarToque = (e: GestureResponderEvent) => {
+    const inicio = inicioToque.current;
+    inicioToque.current = null;
+    if (inicio) setDia(diaAlSoltar(dia, hoy, inicio, punto(e), ancho));
+  };
 
   const { registros, agregar, crearPropio, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
   const { perfil, config, totalDelDia } = useDatosDelDia();
@@ -119,7 +135,12 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
-      <View style={styles.flex} {...deslizar.panHandlers}>
+      <View
+        style={styles.flex}
+        onTouchStart={empezarToque}
+        onTouchEnd={terminarToque}
+        onTouchCancel={() => (inicioToque.current = null)}
+      >
         <ScrollView contentContainerStyle={styles.contenido}>
           <View style={styles.encabezado}>
             <Text style={styles.titulo} accessibilityRole="header">

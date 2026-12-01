@@ -1,4 +1,4 @@
-import { diaTrasGesto, tomarGestoDia } from './gestoDia';
+import { diaAlSoltar, diaTrasGesto, tomarGestoDia } from './gestoDia';
 
 describe('tomarGestoDia', () => {
   const ancho = 390;
@@ -46,5 +46,35 @@ describe('diaTrasGesto', () => {
 
   test('la velocidad en contra del desplazamiento no cuenta', () => {
     expect(diaTrasGesto('2026-11-28', hoy, 30, -1)).toBe('2026-11-28');
+  });
+});
+
+describe('diaAlSoltar', () => {
+  const hoy = '2026-11-30';
+  const ancho = 390;
+  const inicio = { x: 200, y: 400, t: 1000 };
+
+  test('deslizar a la derecha desde el medio: el día anterior', () => {
+    expect(diaAlSoltar(hoy, hoy, inicio, { x: 300, y: 410, t: 1300 }, ancho)).toBe('2026-11-29');
+  });
+
+  test('a la izquierda: el siguiente, sin pasar de hoy', () => {
+    expect(diaAlSoltar('2026-11-28', hoy, inicio, { x: 100, y: 395, t: 1300 }, ancho)).toBe('2026-11-29');
+    expect(diaAlSoltar(hoy, hoy, inicio, { x: 50, y: 400, t: 1300 }, ancho)).toBe(hoy);
+  });
+
+  test('un toque o un scroll vertical no cambian el día', () => {
+    expect(diaAlSoltar(hoy, hoy, inicio, { x: 202, y: 401, t: 1100 }, ancho)).toBe(hoy);
+    expect(diaAlSoltar(hoy, hoy, inicio, { x: 260, y: 100, t: 1300 }, ancho)).toBe(hoy);
+  });
+
+  test('desde el borde, no (es el "atrás" del sistema)', () => {
+    expect(diaAlSoltar(hoy, hoy, { x: 10, y: 400, t: 1000 }, { x: 200, y: 400, t: 1300 }, ancho)).toBe(hoy);
+  });
+
+  test('corto pero rápido sí; corto y lento no', () => {
+    // 45 px en 60 ms (0,75 px/ms) contra 45 px en 400 ms.
+    expect(diaAlSoltar(hoy, hoy, inicio, { x: 245, y: 400, t: 1060 }, ancho)).toBe('2026-11-29');
+    expect(diaAlSoltar(hoy, hoy, inicio, { x: 245, y: 400, t: 1400 }, ancho)).toBe(hoy);
   });
 });
