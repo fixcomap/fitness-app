@@ -14,6 +14,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
+import { HojaCalendario } from '../components/comida/HojaCalendario';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { MenuAgregar } from '../components/comida/MenuAgregar';
 import { BarraProgreso } from '../components/progreso/Barras';
@@ -22,6 +23,7 @@ import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { DESHACER_MS } from '../lib/coach/acciones';
+import { diasConComidas } from '../lib/comida/calendario';
 import {
   copiarComida,
   diaComidas,
@@ -59,6 +61,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   const hoy = claveDia(new Date());
   const [dia, setDia] = useState(hoy);
   const [menu, setMenu] = useState<Comida | null>(null);
+  const [calendario, setCalendario] = useState(false);
   const [manual, setManual] = useState<AbiertaManual | null>(null);
   // En iOS un modal no abre mientras otro se está cerrando: "Agregar manual" espera a que cierre el menú.
   const [manualPendiente, setManualPendiente] = useState<Comida | null>(null);
@@ -96,6 +99,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   const { habilitado: fotoHabilitada, desbloquearDev } = useCoachHabilitado();
 
   const delDia = useMemo(() => diaComidas(registros, dia), [registros, dia]);
+  const conComidas = useMemo(() => diasConComidas(registros), [registros]);
   const { kcal, macros } = useMemo(
     () =>
       armarResumenDia({
@@ -148,7 +152,16 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
             </Text>
             <View style={styles.navegacion}>
               <BotonDia icono="chevron-back" etiqueta="Día anterior" onPress={() => setDia(restarDias(dia, 1))} />
+              <Pressable
+              onPress={() => setCalendario(true)}
+              hitSlop={6}
+              style={({ pressed }) => [styles.botonFecha, pressed && styles.presionado]}
+              accessibilityRole="button"
+              accessibilityLabel={`${etiquetaDia(dia, hoy)}. Elegir otro día`}
+            >
+              <Ionicons name="calendar-outline" size={16} color={colores.texto} />
               <Text style={styles.dia}>{etiquetaDia(dia, hoy)}</Text>
+            </Pressable>
               <BotonDia
                 icono="chevron-forward"
                 etiqueta="Día siguiente"
@@ -213,6 +226,18 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
           />
         </View>
       )}
+
+      <HojaCalendario
+        abierta={calendario}
+        dia={dia}
+        hoy={hoy}
+        conComidas={conComidas}
+        onElegir={(d) => {
+          setDia(d);
+          setCalendario(false);
+        }}
+        onCerrar={() => setCalendario(false)}
+      />
 
       <MenuAgregar
         comida={menu}
@@ -404,6 +429,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dia: { color: colores.texto, fontSize: 15, fontWeight: '700' },
+  botonFecha: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: radios.grande, padding: 20, gap: 12 },
   filaKcal: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
   kcalComidas: { color: colores.texto, fontSize: 38, fontWeight: '800', flexShrink: 1 },
