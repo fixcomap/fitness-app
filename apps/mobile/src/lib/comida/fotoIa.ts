@@ -77,11 +77,17 @@ export interface ItemResultado {
   extra?: OpcionExtra; // sumado en "¿Tenía algo de esto?" (no lo encontró la IA)
 }
 
+// Un ingrediente se toma de la base sólo con el mismo nombre o con una palabra de más ("Arroz" → "Arroz
+// blanco"); si no, queda aproximado con lo que estimó la IA ("Lentejas" no es "Guiso de lentejas").
+export const PALABRAS_DE_MAS_INGREDIENTE = 1;
+
 // Cada ingrediente en la base del celu, como un alimento más. Nunca otro plato de Recientes.
 function resolverIngredientes(ingredientes: readonly IngredienteFoto[], base: BaseLocal): Ingrediente[] {
   const sinPlatos = { ...base, recientes: base.recientes.filter((a) => a.origen !== 'plato') };
   return ingredientes.map((i) => {
-    const { alimento, cantidad } = buscarAlimentoDeItem(itemComidaDeFoto(i), sinPlatos, FUENTE_ESTIMADO_FOTO);
+    const { alimento, cantidad } = buscarAlimentoDeItem(itemComidaDeFoto(i), sinPlatos, FUENTE_ESTIMADO_FOTO, {
+      maximoPalabrasDeMas: PALABRAS_DE_MAS_INGREDIENTE,
+    });
     return { alimento, gramos: gramosDe(alimento, cantidad) };
   });
 }

@@ -94,10 +94,13 @@ export function alimentoEstimado(item: ItemComida, fuente: string = FUENTE_ESTIM
 }
 
 // `fuente`: la del alimento estimado si no está en la base (por defecto, la del coach).
+// `maximoPalabrasDeMas`: entre los parecidos, sólo los que tengan hasta esa cantidad de palabras de más (para
+// los ingredientes de un plato: "Lentejas" no es "Guiso de lentejas"). Si ninguno sirve, queda estimado.
 export function buscarAlimentoDeItem(
   item: ItemComida,
   base: BaseLocal,
   fuente: string = FUENTE_ESTIMADO_COACH,
+  { maximoPalabrasDeMas = Infinity }: { maximoPalabrasDeMas?: number } = {},
 ): AlimentoEncontrado {
   const listas: [DondeSeEncontro, readonly Alimento[]][] = [
     ['reciente', base.recientes],
@@ -120,6 +123,7 @@ export function buscarAlimentoDeItem(
   for (const [donde, lista] of listas) {
     for (const alimento of parecidosEn(lista, item)) {
       const deMas = palabrasDeMas(alimento.nombre, item.busqueda);
+      if (deMas > maximoPalabrasDeMas) continue;
       if (!mejor || deMas < mejor.deMas) mejor = { alimento, donde, deMas };
     }
   }

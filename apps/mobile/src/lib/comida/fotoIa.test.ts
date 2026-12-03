@@ -192,6 +192,25 @@ describe('resolverItemsFoto con ingredientes', () => {
     expect(plato(resolverItemsFoto([guiso('crudo')], vacia))[0].alimento.nombre).not.toBe('Lentejas hervidas');
   });
 
+  test('un ingrediente se toma de la base sólo con el mismo nombre o una palabra de más; si no, aproximado', () => {
+    const conIngrediente = (nombre: string, estado: IngredienteFoto['estado'] = 'no-aplica') =>
+      plato(resolverItemsFoto([foto({ nombre: 'Plato', ingredientes: [ingrediente(nombre, 100, { estado }), ingrediente('Zapallo', 80)] })], vacia))[0].alimento;
+    expect(conIngrediente('Arroz').id).toBe('casera:arroz'); // "Arroz blanco": una palabra de más
+    expect(conIngrediente('Mayonesa').id).toBe('casera:mayonesa'); // el mismo nombre
+    // "Guiso de lentejas" tiene dos palabras de más: no es el ingrediente "Lentejas"
+    const lentejas = conIngrediente('Lentejas', 'crudo');
+    expect(lentejas).toMatchObject({ nombre: 'Lentejas (crudo)', origen: 'estimado', fuente: FUENTE_ESTIMADO_FOTO });
+    expect(lentejas.kcal).toBe(200); // lo que estimó la IA, cada 100 g
+    expect(esAproximado(lentejas)).toBe(true);
+  });
+
+  test('el plato entero (no un ingrediente) se sigue buscando como antes, con cualquier parecido', () => {
+    // "Guiso" sólo se parece a guisos con dos palabras de más ("Guiso de carne"…): un plato sí los toma
+    expect(resolverItemsFoto([foto({ nombre: 'Guiso' })], vacia)[0].alimento.nombre).toMatch(/^Guiso de /);
+    const comoIngrediente = foto({ nombre: 'Plato', ingredientes: [ingrediente('Guiso', 100), ingrediente('Pan', 50)] });
+    expect(plato(resolverItemsFoto([comoIngrediente], vacia))[0].alimento.origen).toBe('estimado');
+  });
+
   test('si los ingredientes pesarían más de 2 kg, el plato va entero, como antes', () => {
     const grande = { ...hamburguesaFoto, ingredientes: [ingrediente('Pan', 1500), ingrediente('Queso', 600)] };
     const [item] = resolverItemsFoto([grande], vacia);
