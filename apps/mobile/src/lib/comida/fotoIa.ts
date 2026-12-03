@@ -6,6 +6,7 @@ import type { ItemComida } from '../coach/acciones';
 import { ErrorApi } from '../api';
 import type { Alimento } from './alimentos';
 import { agregarRegistro, nuevoRegistro, type Comida, type RegistroComida } from './diario';
+import type { OpcionExtra } from './extrasFoto';
 import type { Cantidad } from './porciones';
 import { LIMITES_ALIMENTO } from './propios';
 import type { ItemFoto } from './respuestaFoto';
@@ -60,6 +61,7 @@ export interface ItemResultado {
   cantidad: Cantidad; // editable en la pantalla
   donde: DondeSeEncontro; // 'estimado' = no estaba en la base: valores aproximados de la IA
   confianza: number;
+  extra?: OpcionExtra; // sumado en "¿Tenía algo de esto?" (no lo encontró la IA)
 }
 
 export function resolverItemsFoto(items: readonly ItemFoto[], base: BaseLocal): ItemResultado[] {

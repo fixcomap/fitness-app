@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AvisoIa, AVISO_FOTO } from '../components/AvisoIa';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { ControlPorcion } from '../components/comida/ControlPorcion';
+import { TarjetaExtrasFoto } from '../components/comida/TarjetaExtrasFoto';
 import { useComidas } from '../estado/Comidas';
 import { leerIdDispositivo } from '../lib/almacenamiento';
 import { crearClienteApi } from '../lib/api';
 import { DESHACER_MS } from '../lib/coach/acciones';
+import type { BaseLocal } from '../lib/coach/alimentoDeAccion';
 import { subtituloAlimento } from '../lib/comida/alimentos';
 import {
   alimentosRecientes,
@@ -192,6 +194,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
         <Resultado
           foto={estado.foto}
           items={estado.items}
+          base={base}
           comida={comida}
           onComida={setComida}
           onCambiarItems={(items) => setEstado({ ...estado, items })}
@@ -228,6 +231,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
 function Resultado({
   foto,
   items,
+  base,
   comida,
   onComida,
   onCambiarItems,
@@ -236,6 +240,7 @@ function Resultado({
 }: {
   foto: FotoLista;
   items: ItemResultado[];
+  base: BaseLocal;
   comida: Comida;
   onComida: (c: Comida) => void;
   onCambiarItems: (items: ItemResultado[]) => void;
@@ -298,6 +303,8 @@ function Resultado({
           </View>
         ))}
         {items.length === 0 && <Text style={styles.nota}>Quitaste todo. Volvé atrás para probar con otra foto.</Text>}
+
+        <TarjetaExtrasFoto items={items} base={base} onCambiarItems={onCambiarItems} />
       </ScrollView>
 
       <View style={[styles.pie, { paddingBottom: Math.max(margenAbajo, 16) }]}>

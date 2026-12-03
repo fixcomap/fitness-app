@@ -7,7 +7,8 @@ export type Cantidad =
 
 export const LIMITES_CANTIDAD = {
   unidades: { min: 0.5, max: 20, paso: 0.5 },
-  gramos: { min: 5, max: 2000, paso: 10 },
+  // desde 1 g: 5 ml de aceite son 4,6 g. El + y − van de a 5 hasta 50 g y de a 10 desde ahí (ver cambiarCantidad).
+  gramos: { min: 1, max: 2000, pasoFino: 5, hastaPasoFino: 50, paso: 10 },
 } as const;
 
 const redondear = (x: number, paso: number) => Math.round(x / paso) * paso;
@@ -63,14 +64,18 @@ export function sumarNutrientes(lista: readonly Nutrientes[]): Nutrientes {
   };
 }
 
-// El botón − o +: de a media unidad o de a 10 g, dentro de los límites.
+// El botón − o +: de a media unidad; en gramos, al múltiplo de 5 siguiente o anterior hasta 50 g y de 10
+// desde ahí (1 → 5 → 10 … 45 → 50 → 60; 23 → 25 o 20). Debajo de 5 g, el − va al mínimo (1 g).
 export function cambiarCantidad(cantidad: Cantidad, sentido: 1 | -1): Cantidad {
   if (cantidad.modo === 'unidades') {
     const l = LIMITES_CANTIDAD.unidades;
     return { ...cantidad, unidades: acotar(siguiente(cantidad.unidades, l.paso, sentido), l) };
   }
   const l = LIMITES_CANTIDAD.gramos;
-  return { modo: 'gramos', gramos: acotar(siguiente(cantidad.gramos, l.paso, sentido), l) };
+  const g = cantidad.gramos;
+  const fino = sentido > 0 ? g < l.hastaPasoFino : g <= l.hastaPasoFino;
+  const nuevo = siguiente(g, fino ? l.pasoFino : l.paso, sentido);
+  return { modo: 'gramos', gramos: acotar(nuevo < l.pasoFino ? l.min : nuevo, l) };
 }
 
 // Pasar de unidades a gramos (o al revés) manteniendo más o menos lo mismo.
@@ -85,7 +90,7 @@ export function cambiarModo(alimento: Alimento, cantidad: Cantidad, modo: Cantid
   return { modo: 'unidades', unidades, porcion: 0 };
 }
 
-// Los gramos escritos a mano: entero entre 5 y 2.000, o null.
+// Los gramos escritos a mano: entero entre 1 y 2.000, o null.
 export function leerGramos(texto: string): number | null {
   const limpio = texto.trim().replace(/\./g, '');
   if (!/^\d+$/.test(limpio)) return null;
@@ -96,6 +101,23 @@ export function leerGramos(texto: string): number | null {
 // 1.5 → "1,5"; 2 → "2".
 export function formatearDecimal(x: number): string {
   return String(Math.round(x * 10) / 10).replace('.', ',');
+}
+
+// Lo que muestra el campo de gramos: "30", "4,6" (5 ml de aceite). Con String(4.6) sería "4.6", y
+// leerGramos lo leería como 46 (el punto es de miles).
+export const textoGramos = (gramos: number) => formatearDecimal(gramos);
+
+// Al salir del campo: los gramos nuevos, o null si no se escribió nada distinto (o no es válido).
+export function gramosEscritos(texto: string, actuales: number): number | null {
+  return texto.trim() === textoGramos(actuales) ? null : leerGramos(texto);
+}
+
+// Ancho del campo de gramos, en veces el tamaño de letra (con dígitos de ancho fijo). Se le da un ancho
+// explícito porque en iOS el TextInput no siempre se re-mide cuando el valor cambia con + y −, y cortaba
+// el último dígito ("3" en vez de "30").
+export function anchoGramos(texto: string): number {
+  const ancho = [...texto].reduce((total, c) => total + (/\d/.test(c) ? 0.65 : 0.35), 0);
+  return Math.max(ancho, 1.3) + 0.1;
 }
 
 // "1 milanesa", "1,5 milanesas", "200 g".

@@ -12,6 +12,9 @@ import {
   sumarNutrientes,
   textoCantidad,
   type Cantidad,
+  anchoGramos,
+  gramosEscritos,
+  textoGramos,
 } from './porciones';
 
 // Los valores del diseño (milanesa de carne al horno, 245 kcal cada 100 g).
@@ -66,12 +69,35 @@ describe('cambiarCantidad', () => {
     expect(cambiarCantidad({ ...una, unidades: 20 }, 1)).toEqual({ ...una, unidades: 20 });
   });
 
-  test('gramos de a 10, al múltiplo siguiente', () => {
-    expect(cambiarCantidad({ modo: 'gramos', gramos: 100 }, 1)).toEqual({ modo: 'gramos', gramos: 110 });
-    expect(cambiarCantidad({ modo: 'gramos', gramos: 155 }, 1)).toEqual({ modo: 'gramos', gramos: 160 });
-    expect(cambiarCantidad({ modo: 'gramos', gramos: 155 }, -1)).toEqual({ modo: 'gramos', gramos: 150 });
-    expect(cambiarCantidad({ modo: 'gramos', gramos: 10 }, -1)).toEqual({ modo: 'gramos', gramos: 5 });
-    expect(cambiarCantidad({ modo: 'gramos', gramos: 5 }, 1)).toEqual({ modo: 'gramos', gramos: 10 });
+  const gramos = (g: number, sentido: 1 | -1) =>
+    (cambiarCantidad({ modo: 'gramos', gramos: g }, sentido) as { gramos: number }).gramos;
+
+  test('gramos de a 10 desde 50 g, al múltiplo siguiente o anterior', () => {
+    expect(gramos(100, 1)).toBe(110);
+    expect(gramos(155, 1)).toBe(160);
+    expect(gramos(155, -1)).toBe(150);
+    expect(gramos(200, 1)).toBe(210);
+    expect(gramos(1995, 1)).toBe(2000);
+    expect(gramos(2000, 1)).toBe(2000);
+  });
+
+  test('gramos de a 5 hasta 50 g; fuera de múltiplo, al siguiente o anterior de 5', () => {
+    expect(gramos(23, 1)).toBe(25);
+    expect(gramos(23, -1)).toBe(20);
+    expect(gramos(45, 1)).toBe(50);
+    expect(gramos(50, 1)).toBe(60);
+    expect(gramos(52, 1)).toBe(60);
+    expect(gramos(55, -1)).toBe(50);
+    expect(gramos(60, -1)).toBe(50);
+    expect(gramos(50, -1)).toBe(45);
+  });
+
+  test('debajo de 5 g: el + va a 5 y el − al mínimo (1 g)', () => {
+    expect(gramos(1, 1)).toBe(5);
+    expect(gramos(4.6, 1)).toBe(5);
+    expect(gramos(4.6, -1)).toBe(1);
+    expect(gramos(5, -1)).toBe(1);
+    expect(gramos(1, -1)).toBe(1);
   });
 });
 
@@ -91,7 +117,8 @@ describe('cambiarModo', () => {
 test('leer gramos escritos a mano', () => {
   expect(leerGramos('150')).toBe(150);
   expect(leerGramos('1.200')).toBe(1200);
-  expect(leerGramos('4')).toBeNull();
+  expect(leerGramos('4')).toBe(4);
+  expect(leerGramos('0')).toBeNull();
   expect(leerGramos('2001')).toBeNull();
   expect(leerGramos('12,5')).toBeNull();
 });
@@ -111,4 +138,49 @@ test('leer la cantidad guardada', () => {
   expect(leerCantidad({ ...una, unidades: 0 }, milanesa)).toBeNull();
   expect(leerCantidad({ modo: 'gramos', gramos: 9000 }, milanesa)).toBeNull();
   expect(leerCantidad('x', milanesa)).toBeNull();
+});
+
+describe('campo de gramos desde 1 g (bug en iPhone: se veía 1, 10, 20, 3, 4, 50, 6, 70, 8)', () => {
+  const recorrer = (desde: number, sentido: 1 | -1, veces: number) => {
+    let c: Cantidad = { modo: 'gramos', gramos: desde };
+    const textos: string[] = [];
+    for (let i = 0; i < veces; i++) {
+      c = cambiarCantidad(c, sentido);
+      textos.push(textoGramos((c as { gramos: number }).gramos));
+    }
+    return textos;
+  };
+
+  test('con + desde 1 g: de a 5 hasta 50 y de a 10 después, siempre con todos los dígitos', () => {
+    expect(['1', ...recorrer(1, 1, 13)]).toEqual([
+      '1', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '60', '70', '80',
+    ]);
+  });
+
+  test('con − desde 80 g: de a 10 hasta 50, de a 5 hasta 5, después 1 y se queda ahí', () => {
+    expect(recorrer(80, -1, 15)).toEqual([
+      '70', '60', '50', '45', '40', '35', '30', '25', '20', '15', '10', '5', '1', '1', '1',
+    ]);
+    // 5 ml de aceite: + va a 5 y − al mínimo
+    expect(recorrer(4.6, 1, 1)).toEqual(['5']);
+    expect(recorrer(4.6, -1, 1)).toEqual(['1']);
+  });
+
+  test('el campo tiene ancho para todos sus dígitos (no depende de que iOS lo re-mida)', () => {
+    for (const texto of ['1', '10', '20', '30', '40', '50', '60', '70', '80', '4,6', '27,6', '2000']) {
+      const digitos = texto.replace(/\D/g, '').length;
+      expect(anchoGramos(texto)).toBeGreaterThanOrEqual(digitos * 0.65);
+    }
+    expect(anchoGramos('30')).toBe(anchoGramos('10')); // mismos dígitos, mismo ancho (tabulares)
+    expect(anchoGramos('100')).toBeGreaterThan(anchoGramos('30'));
+  });
+
+  test('decimales con coma; tocar el campo y salir sin escribir no cambia 4,6 g por 46 g', () => {
+    expect(textoGramos(4.6)).toBe('4,6');
+    expect(textoGramos(27.6)).toBe('27,6');
+    expect(gramosEscritos('4,6', 4.6)).toBeNull();
+    expect(gramosEscritos('30', 30)).toBeNull();
+    expect(gramosEscritos('12', 4.6)).toBe(12);
+    expect(gramosEscritos('abc', 30)).toBeNull();
+  });
 });
