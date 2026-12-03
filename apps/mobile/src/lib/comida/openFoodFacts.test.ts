@@ -22,7 +22,10 @@ import {
   armarResultados,
   BUSQUEDA_VACIA,
   claveItem,
+  categoriaOff,
   claveProducto,
+  esNombreLatino,
+  kcalCorregidas,
   textoVerMas,
   type ItemResultado,
   consultaBusqueda,
@@ -34,6 +37,7 @@ import {
   leerRespuestaProducto,
   recordarProducto,
   urlBusqueda,
+  USER_AGENT_OFF,
   urlProducto,
 } from './openFoodFacts';
 
@@ -232,10 +236,12 @@ describe('envasados en ml (bebidas)', () => {
 });
 
 describe('búsqueda', () => {
-  test('los productos con kcal y, aparte, los que no las tienen', () => {
-    // De los 6 resultados, 2 vienen sin kcal (Milka Oreo y Bon o Bon).
+  test('los productos con kcal y, aparte, los que no las tienen y los de datos dudosos', () => {
+    // De los 6 resultados, 2 vienen sin kcal (Milka Oreo y Bon o Bon) y 1 con kcal que no cierran con los
+    // macros (un alfajor de 207 kcal: los macros dan 176).
     const r = leerRespuestaBusqueda(busquedaAlfajor);
-    expect(r.alimentos.map((a) => a.codigo)).toEqual(['77965134', '77958341', '7798196060047', '77957023']);
+    expect(r.alimentos.map((a) => a.codigo)).toEqual(['77965134', '77958341', '7798196060047']);
+    expect(r.dudosos?.map((a) => a.codigo)).toEqual(['77957023']);
     expect(r.alimentos[1]).toMatchObject({ nombre: 'Alfajor', marca: 'Vimar', kcal: 355 });
     expect(r.sinDatos).toEqual([
       expect.objectContaining({ codigo: '7622300835620', nombre: 'Alfajor Milka Oreo', marca: 'Milka' }),
@@ -411,5 +417,86 @@ describe('límites de Open Food Facts', () => {
     expect(duracionCacheCodigo({ tipo: 'no-encontrado' })).toBeLessThan(
       duracionCacheCodigo(leerRespuestaProducto(productoOk)),
     );
+  });
+});
+
+describe('filtro de Open Food Facts en vivo', () => {
+  const producto = (nombre: string, nutriments: Record<string, number>, extra: Record<string, unknown> = {}) => ({
+    code: '7790895000000',
+    product_name: nombre,
+    brands: 'Marca',
+    nutriments,
+    ...extra,
+  });
+  const leer = (...hits: unknown[]) => leerRespuestaBusqueda({ hits });
+  const coca = { 'energy-kcal_100g': 42, carbohydrates_100g: 10.6, proteins_100g: 0, fat_100g: 0 };
+
+  test('kJ cargados como kcal: se pasan a kcal (180 → 43)', () => {
+    expect(kcalCorregidas(180, { proteinas: 0, carbos: 10.6, grasas: 0 })).toBeCloseTo(43, 0);
+    expect(kcalCorregidas(42, { proteinas: 0, carbos: 10.6, grasas: 0 })).toBe(42);
+    // si tampoco cierran en kcal, o casi no tiene, quedan como estaban
+    expect(kcalCorregidas(500, { proteinas: 0, carbos: 10.6, grasas: 0 })).toBe(500);
+    expect(kcalCorregidas(20, { proteinas: 0, carbos: 0, grasas: 0 })).toBe(20);
+    const [a] = leer(producto('Coca Cola', { ...coca, 'energy-kcal_100g': 180 })).alimentos;
+    expect(a.kcal).toBe(43);
+  });
+
+  test('valores que no cierran: datos dudosos', () => {
+    const r = leer(producto('Coca Cola', { ...coca, 'energy-kcal_100g': 139 }));
+    expect(r.alimentos).toEqual([]);
+    expect(r.dudosos?.map((a) => a.nombre)).toEqual(['Coca Cola']);
+  });
+
+  test('absurdos para su categoría (por las de Open Food Facts): datos dudosos', () => {
+    const sodas = { categories_tags: ['en:beverages', 'en:sodas', 'en:colas'] };
+    // 139 kcal con 34,8 g de azúcar cierra, pero no es una gaseosa común
+    const cara = producto('Coca Cola', { ...coca, 'energy-kcal_100g': 139, carbohydrates_100g: 34.8 }, sodas);
+    expect(leer(cara).dudosos).toHaveLength(1);
+    expect(leer(producto('Coca Cola', coca, sodas)).alimentos).toHaveLength(1);
+    // una zero con 42 kcal
+    expect(leer(producto('Coca Cola Zero', coca, sodas)).dudosos).toHaveLength(1);
+    // sin categoría reconocida, sólo se mira que cierren
+    expect(leer(producto('Algo', { ...coca, 'energy-kcal_100g': 139, carbohydrates_100g: 34.8 })).alimentos).toHaveLength(1);
+  });
+
+  test('categoría por las de Open Food Facts: gaseosas (zero por el nombre) y cervezas (no las sin alcohol)', () => {
+    expect(categoriaOff(['en:sodas'], 'Sprite')).toBe('gaseosa');
+    expect(categoriaOff(['en:colas'], 'Coca-Cola Sin Azúcar')).toBe('gaseosa-zero');
+    expect(categoriaOff(['en:beers'], 'Quilmes Clásica')).toBe('cerveza');
+    expect(categoriaOff(['en:beers', 'en:non-alcoholic-beers'], 'Quilmes 0.0')).toBeUndefined();
+    expect(categoriaOff(['en:beers'], 'Heineken 0,0')).toBeUndefined();
+    expect(categoriaOff(['en:yogurts'], 'Yogur')).toBeUndefined();
+    expect(categoriaOff(undefined, 'Algo')).toBeUndefined();
+  });
+
+  test('nombres en otro alfabeto, afuera (con datos o sin)', () => {
+    expect(esNombreLatino('Coca-Cola Zero 2,25 L')).toBe(true);
+    expect(esNombreLatino('Ñoquis de papá')).toBe(true);
+    expect(esNombreLatino('โค้ก')).toBe(false);
+    expect(esNombreLatino('可口可乐 Coca')).toBe(false);
+    expect(esNombreLatino('Кока-Кола')).toBe(false);
+    expect(esNombreLatino('Coca Cola 🥤')).toBe(true);
+    const r = leer(producto('โค้ก ออริจินัล', coca), { code: '7790895000001', product_name: 'Кока-Кола' });
+    expect(r).toEqual({ alimentos: [], sinDatos: [], dudosos: [] });
+  });
+
+  test('los dudosos van detrás de "Ver más", marcados, antes de los sin datos y sin repetir lo de arriba', () => {
+    const [bien] = leer(producto('Coca Cola', coca)).alimentos;
+    const [dudoso] = leer({ ...producto('Fanta', { ...coca, 'energy-kcal_100g': 139 }), code: '7790895000002' }).dudosos ?? [];
+    const repetido = { ...dudoso, id: 'off:3', codigo: '3', nombre: 'COCA COLA' };
+    const sinDatos = { codigo: '4', nombre: 'Sprite', marca: null, imagen: null };
+    const r = armarResultados([], { alimentos: [bien], sinDatos: [sinDatos], dudosos: [dudoso, repetido] }, BUSQUEDA_VACIA);
+    expect(r.principales.map(claveItem)).toEqual([bien.id]);
+    expect(r.mas).toEqual([
+      { tipo: 'alimento', alimento: dudoso, dudoso: true },
+      { tipo: 'sin-datos', producto: sinDatos },
+    ]);
+    expect(textoVerMas(r.mas)).toBe('Ver más (1 con datos dudosos, 1 sin datos)');
+    expect(textoVerMas(r.mas.slice(0, 1))).toBe('Ver más (1 con datos dudosos)');
+  });
+
+  test('pide las categorías y se identifica como la app', () => {
+    expect(urlBusqueda('coca', true)).toContain('categories_tags');
+    expect(USER_AGENT_OFF).toBe('UnaMas/0.1 (elias@fixcomap.com)');
   });
 });

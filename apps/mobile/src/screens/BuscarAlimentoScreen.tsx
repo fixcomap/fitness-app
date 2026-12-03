@@ -135,7 +135,7 @@ export function BuscarAlimentoScreen({
     return armarResultados(locales, { alimentos: usados, sinDatos: [] }, BUSQUEDA_VACIA, guardados);
   }, [actual, envasados, locales, consulta, productos, propios]);
 
-  // "Ver más" (los sin datos) vale para la búsqueda en que se tocó: al cambiar lo que se busca, se cierra.
+  // "Ver más" (los dudosos y los sin datos) vale para la búsqueda en que se tocó: al cambiar lo que se busca, se cierra.
   const [verMasDe, setVerMasDe] = useState<string | null>(null);
   const verMas = verMasDe === consulta;
   const hayMas = pestana === 'resultados' && !verMas && resultados.mas.length > 0;
@@ -261,7 +261,7 @@ export function BuscarAlimentoScreen({
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         renderItem={({ item }) =>
           item.tipo === 'alimento' ? (
-            <Fila alimento={item.alimento} onPress={() => abrir(item.alimento)} />
+            <Fila alimento={item.alimento} dudoso={item.dudoso === true} onPress={() => abrir(item.alimento)} />
           ) : (
             <FilaSinDatos
               producto={item.producto}
@@ -367,7 +367,8 @@ export function BuscarAlimentoScreen({
   );
 }
 
-function Fila({ alimento, onPress }: { alimento: Alimento; onPress: () => void }) {
+// dudoso: sus valores no cierran o son absurdos; se puede cargar igual, pero se avisa.
+function Fila({ alimento, dudoso, onPress }: { alimento: Alimento; dudoso: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -380,6 +381,7 @@ function Fila({ alimento, onPress }: { alimento: Alimento; onPress: () => void }
         </Text>
         <Text style={styles.subtitulo} numberOfLines={1}>
           {subtituloAlimento(alimento)}
+          {dudoso && <Text style={styles.sinDatos}> · Datos dudosos</Text>}
         </Text>
       </View>
       <BotonFavorito alimento={alimento} tamano={20} />

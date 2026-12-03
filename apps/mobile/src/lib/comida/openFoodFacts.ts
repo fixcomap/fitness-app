@@ -1,9 +1,10 @@
 // Productos envasados de Open Food Facts (base pública, sin clave).
 // Acá sólo se arman las direcciones y se leen las respuestas; el pedido está en clienteOff.ts.
 import { buscarAlimentos, leerAlimento, sinSinonimos, normalizar, textoBusqueda, type Alimento, type Porcion } from './alimentos';
+import { cierranLasKcal, kcalDeMacros, revisarValores, type CategoriaComun } from './plausibilidad';
 
 // Lo pide su documentación: un User-Agent que identifique a la app.
-export const USER_AGENT_OFF = 'FitnessApp/0.1 (fixcomap.com)';
+export const USER_AGENT_OFF = 'UnaMas/0.1 (elias@fixcomap.com)';
 
 const CAMPOS = [
   'code',
@@ -17,6 +18,7 @@ const CAMPOS = [
   'quantity',
   'product_quantity_unit',
   'image_front_small_url',
+  'categories_tags',
 ].join(',');
 
 // Código de barras: de 8 a 14 dígitos (EAN-8, UPC, EAN-13, GTIN-14).
@@ -117,8 +119,14 @@ export function alimentoDesdeOff(producto: unknown): Alimento | null {
   const codigo = texto(p.code);
   const nombre = texto(p.product_name_es) || texto(p.product_name);
   const n = (typeof p.nutriments === 'object' && p.nutriments !== null ? p.nutriments : {}) as Record<string, unknown>;
-  const kcal = numero(n['energy-kcal_100g']);
-  if (!codigo || !nombre || kcal === null) return null;
+  const declaradas = numero(n['energy-kcal_100g']);
+  if (!codigo || !nombre || declaradas === null) return null;
+  const kcal = kcalCorregidas(declaradas, {
+    proteinas: numero(n.proteins_100g) ?? 0,
+    carbos: numero(n.carbohydrates_100g) ?? 0,
+    grasas: numero(n.fat_100g) ?? 0,
+    alcohol: numero(n.alcohol_100g) ?? undefined,
+  });
   const porcion = leerPorcionOff(p.serving_size, p.serving_quantity);
   // Valida rangos (por ejemplo, macros de más de 100 g cada 100 g).
   return leerAlimento({
@@ -139,6 +147,64 @@ export function alimentoDesdeOff(producto: unknown): Alimento | null {
 }
 
 const redondear = (x: number) => Math.round(x * 10) / 10;
+
+export const KJ_POR_KCAL = 4.184;
+// Con menos de esto por los macros no se puede saber si son kJ (casi no tiene kcal).
+const MINIMO_KCAL_PARA_KJ = 10;
+
+// Las kcal declaradas, o pasadas a kcal si cargaron los kJ como kcal: no cierran con los macros, pero
+// divididas por 4,184 sí (una gaseosa de "180 kcal" con 10,6 g de azúcar son 43 kcal).
+export function kcalCorregidas(
+  kcal: number,
+  macros: { proteinas: number; carbos: number; grasas: number; alcohol?: number },
+): number {
+  const valores = { kcal, ...macros };
+  if (cierranLasKcal(valores) || kcalDeMacros(valores) < MINIMO_KCAL_PARA_KJ) return kcal;
+  const enKcal = kcal / KJ_POR_KCAL;
+  return cierranLasKcal({ ...valores, kcal: enKcal }) ? enKcal : kcal;
+}
+
+// La categoría de un producto, para saber si sus kcal son razonables: sólo las que se reconocen bien por las
+// categorías de Open Food Facts (gaseosas y cervezas). Las zero, light o sin azúcar, por el nombre.
+const ES_ZERO = /\b(zero|light|diet|sin azucar|sin azucares|free|cero)\b/;
+const ES_SIN_ALCOHOL = /\b(sin alcohol|0 0|0 alc|00)\b/;
+export function categoriaOff(categorias: unknown, nombre: string): CategoriaComun | undefined {
+  const tags = Array.isArray(categorias) ? categorias.filter((t): t is string => typeof t === 'string') : [];
+  const n = textoBusqueda(nombre);
+  if (tags.includes('en:beers') && !tags.includes('en:non-alcoholic-beers') && !ES_SIN_ALCOHOL.test(n)) {
+    return 'cerveza';
+  }
+  if (['en:sodas', 'en:colas', 'en:carbonated-soft-drinks'].some((t) => tags.includes(t))) {
+    return ES_ZERO.test(n) || tags.includes('en:diet-sodas') ? 'gaseosa-zero' : 'gaseosa';
+  }
+  return undefined;
+}
+
+// Por qué los valores de un producto de la búsqueda son dudosos (no cierran con los macros, o son absurdos
+// para su categoría), o null si son creíbles. El alimento ya viene con las kcal corregidas si eran kJ.
+export function dudaOff(producto: Record<string, unknown>, alimento: Alimento): string | null {
+  const n = (typeof producto.nutriments === 'object' && producto.nutriments !== null
+    ? producto.nutriments
+    : {}) as Record<string, unknown>;
+  const revision = revisarValores(
+    { ...alimento, alcohol: numero(n.alcohol_100g) ?? undefined },
+    categoriaOff(producto.categories_tags, alimento.nombre),
+  );
+  return revision.ok ? null : revision.motivo;
+}
+
+// Si el nombre está en alfabeto latino: los de otros alfabetos (tailandés, chino, cirílico, árabe…) no se
+// muestran. Cuenta letras: los números, signos y emojis no deciden.
+export function esNombreLatino(nombre: string): boolean {
+  let latinas = 0;
+  let otras = 0;
+  for (const letra of nombre) {
+    const codigo = letra.codePointAt(0) ?? 0;
+    if (/[A-Za-zÀ-ɏḀ-ỿ]/.test(letra)) latinas++;
+    else if (codigo >= 0x0370 && codigo < 0x1f000 && !(codigo >= 0x2000 && codigo <= 0x2bff)) otras++;
+  }
+  return otras === 0 || latinas > otras;
+}
 
 // Un producto que está en Open Food Facts pero sin kcal (o con valores imposibles). No se
 // esconde: se muestra para completarlo con los datos de la etiqueta.
@@ -182,9 +248,10 @@ export function leerRespuestaProducto(json: unknown): ResultadoCodigo {
 export interface ResultadoBusquedaOff {
   alimentos: Alimento[]; // con kcal
   sinDatos: ProductoSinDatos[]; // con nombre pero sin kcal
+  dudosos?: Alimento[]; // con kcal, pero que no cierran con los macros o son absurdas (ver dudaOff)
 }
 
-export const BUSQUEDA_VACIA: ResultadoBusquedaOff = { alimentos: [], sinDatos: [] };
+export const BUSQUEDA_VACIA: ResultadoBusquedaOff = { alimentos: [], sinDatos: [], dudosos: [] };
 
 // La respuesta de la búsqueda: los productos con kcal y, aparte, los que tienen nombre pero no kcal.
 export function leerRespuestaBusqueda(json: unknown): ResultadoBusquedaOff {
@@ -193,23 +260,28 @@ export function leerRespuestaBusqueda(json: unknown): ResultadoBusquedaOff {
   if (!Array.isArray(hits)) return BUSQUEDA_VACIA;
   const alimentos: Alimento[] = [];
   const sinDatos: ProductoSinDatos[] = [];
+  const dudosos: Alimento[] = [];
   for (const hit of hits) {
     const alimento = alimentoDesdeOff(hit);
     const producto = alimento ? null : productoSinDatosDesdeOff(hit);
-    if (alimento) alimentos.push(alimento);
+    // Los de otro alfabeto, afuera: no los va a buscar nadie que escriba en castellano.
+    if (!esNombreLatino(alimento?.nombre ?? producto?.nombre ?? '')) continue;
+    if (alimento) (dudaOff(hit as Record<string, unknown>, alimento) ? dudosos : alimentos).push(alimento);
     else if (producto?.nombre) sinDatos.push(producto);
   }
-  return { alimentos, sinDatos };
+  return { alimentos, sinDatos, dudosos };
 }
 
+// dudoso: sus valores no cierran o son absurdos (se muestra detrás de "Ver más", marcado "datos dudosos").
 export type ItemResultado =
-  { tipo: 'alimento'; alimento: Alimento } | { tipo: 'sin-datos'; producto: ProductoSinDatos };
+  | { tipo: 'alimento'; alimento: Alimento; dudoso?: true }
+  | { tipo: 'sin-datos'; producto: ProductoSinDatos };
 
 export const claveItem = (item: ItemResultado) =>
   item.tipo === 'alimento' ? item.alimento.id : `sin-datos:${item.producto.codigo}`;
 
 // Lo que muestra el buscador: la lista principal y, detrás de "Ver más", lo que no conviene mostrar arriba
-// (los productos sin datos).
+// (los productos con datos dudosos y los sin datos).
 export interface ResultadosBuscador {
   principales: ItemResultado[];
   mas: ItemResultado[];
@@ -227,8 +299,9 @@ const completitud = (a: Alimento) => (a.porciones.length > 0 ? 2 : 0) + (a.image
 
 // Resultados del buscador: primero los locales (propios, caseras y comunes), después Argentina y después el
 // resto del mundo. Sin repetir productos: por id, por código, ni por nombre y marca (de los repetidos queda
-// el primero, con la ficha más completa). Los productos sin datos van detrás de "Ver más", salvo que ya
-// estén guardados (creados por el usuario o pedidos por código): entonces aparecen con sus datos.
+// el primero, con la ficha más completa). Los productos con datos dudosos y los sin datos van detrás de
+// "Ver más", salvo que ya estén guardados (creados por el usuario o pedidos por código): entonces aparecen
+// con sus datos.
 export function armarResultados(
   locales: readonly Alimento[],
   argentina: ResultadoBusquedaOff,
@@ -270,7 +343,21 @@ export function armarResultados(
     grupo.alimentos.forEach((a) => agregarAlimento(a, false));
     grupo.sinDatos.forEach(agregarSinDatos);
   }
-  // Los sin datos, también sin repetir por nombre y marca (ni con lo que ya está con datos).
+  // Los dudosos y los sin datos, también sin repetir por nombre y marca (ni con lo que ya está arriba).
+  for (const alimento of [...(argentina.dudosos ?? []), ...(mundo.dudosos ?? [])]) {
+    if (ids.has(alimento.id) || (alimento.codigo && codigos.has(alimento.codigo))) continue;
+    const guardado = alimento.codigo ? buscarPorCodigo(guardados, alimento.codigo) : null;
+    if (guardado) {
+      agregarAlimento(guardado, false);
+      continue;
+    }
+    const clave = claveProducto(alimento.nombre, alimento.marca);
+    if (porClave.has(clave)) continue;
+    ids.add(alimento.id);
+    if (alimento.codigo) codigos.add(alimento.codigo);
+    porClave.set(clave, -1);
+    mas.push({ tipo: 'alimento', alimento, dudoso: true });
+  }
   for (const producto of sinDatos) {
     const clave = producto.nombre ? claveProducto(producto.nombre, producto.marca) : `codigo:${producto.codigo}`;
     if (porClave.has(clave)) continue;
@@ -280,9 +367,15 @@ export function armarResultados(
   return { principales, mas };
 }
 
-// El botón de lo que está detrás de "Ver más": "Ver más (1 sin datos)".
+// El botón de lo que está detrás de "Ver más": "Ver más (2 con datos dudosos, 1 sin datos)".
 export function textoVerMas(mas: readonly ItemResultado[]): string {
-  return `Ver más (${mas.length} sin datos)`;
+  const dudosos = mas.filter((i) => i.tipo === 'alimento' && i.dudoso).length;
+  const sinDatos = mas.filter((i) => i.tipo === 'sin-datos').length;
+  const partes = [
+    ...(dudosos > 0 ? [`${dudosos} con datos dudosos`] : []),
+    ...(sinDatos > 0 ? [`${sinDatos} sin datos`] : []),
+  ];
+  return `Ver más (${partes.join(', ')})`;
 }
 
 // ── Productos ya usados (para escanear sin internet) ──
