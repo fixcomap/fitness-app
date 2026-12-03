@@ -89,6 +89,14 @@ export function pasoCantidad(alimento: Alimento, cantidad: Cantidad, sentido: 1 
   return { modo: 'gramos', gramos };
 }
 
+// Elegir otra porción del alimento (de cucharadita a cucharada, de taza a vaso): se mantiene cuántas
+// (1 cucharadita → 1 cucharada). Desde gramos, 1 de esa porción. Si no existe, no cambia.
+export function cambiarPorcion(alimento: Alimento, cantidad: Cantidad, porcion: number): Cantidad {
+  if (!alimento.porciones[porcion]) return cantidad;
+  const unidades = cantidad.modo === 'unidades' ? cantidad.unidades : 1;
+  return { modo: 'unidades', unidades, porcion };
+}
+
 // Pasar de unidades a gramos (o al revés) manteniendo más o menos lo mismo.
 export function cambiarModo(alimento: Alimento, cantidad: Cantidad, modo: Cantidad['modo']): Cantidad {
   if (cantidad.modo === modo) return cantidad;

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Alimento } from '../../lib/comida/alimentos';
 import {
   anchoGramos,
   cambiarModo,
+  cambiarPorcion,
   gramosDe,
   gramosEscritos,
   nutrientesCantidad,
@@ -24,7 +25,7 @@ interface ControlPorcionProps {
   compacto?: boolean; // en el escáner: sin selector Unidades/Gramos y con los macros en una línea
 }
 
-// Unidades o gramos, − y +, y las kcal y macros de esa cantidad.
+// Unidades o gramos, la porción (si hay más de una), − y +, y las kcal y macros de esa cantidad.
 export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false }: ControlPorcionProps) {
   const n = nutrientesCantidad(alimento, cantidad);
   const conUnidades = alimento.porciones.length > 0;
@@ -51,6 +52,33 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
             );
           })}
         </View>
+      )}
+
+      {/* Las porciones del alimento: cucharadita, cucharada, taza… */}
+      {!compacto && cantidad.modo === 'unidades' && alimento.porciones.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.porciones}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Porción"
+        >
+          {alimento.porciones.map((p, i) => {
+            const activa = cantidad.porcion === i;
+            return (
+              <Pressable
+                key={`${p.nombre}-${i}`}
+                onPress={() => onCambiar(cambiarPorcion(alimento, cantidad, i))}
+                style={[styles.chip, activa && styles.chipActivo]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: activa }}
+                accessibilityLabel={`${p.nombre}, ${formatearNumero(p.gramos)} gramos`}
+              >
+                <Text style={[styles.textoChip, activa && styles.textoChipActivo]}>{p.nombre}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
       )}
 
       <View style={styles.fila}>
@@ -165,6 +193,17 @@ const styles = StyleSheet.create({
   opcionActiva: { backgroundColor: colores.texto },
   textoOpcion: { color: colores.textoSecundario, fontSize: 15, fontWeight: '700' },
   textoOpcionActiva: { color: colores.textoSobreAcento },
+  porciones: { gap: 8 },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radios.pill,
+    borderWidth: 1,
+    borderColor: colores.borde,
+  },
+  chipActivo: { backgroundColor: colores.tarjetaElevada, borderColor: colores.texto },
+  textoChip: { color: colores.textoSecundario, fontSize: 14, fontWeight: '700' },
+  textoChipActivo: { color: colores.texto },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   centro: { flex: 1, alignItems: 'center', gap: 2 },
   centroCompacto: { alignItems: 'flex-start' },

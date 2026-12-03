@@ -2,6 +2,7 @@ import type { Alimento } from './alimentos';
 import {
   cambiarCantidad,
   cambiarModo,
+  cambiarPorcion,
   cantidadInicial,
   detalleCantidad,
   gramosDe,
@@ -113,6 +114,43 @@ describe('cambiarModo', () => {
   test('sin porciones, se queda en gramos', () => {
     const g: Cantidad = { modo: 'gramos', gramos: 100 };
     expect(cambiarModo(sinPorciones, g, 'unidades')).toBe(g);
+  });
+});
+
+describe('elegir la porción', () => {
+  // Manteca: cucharadita de 5 g y cucharada de 14 g.
+  const manteca: Alimento = {
+    ...milanesa,
+    porciones: [
+      { nombre: 'cucharadita', plural: 'cucharaditas', gramos: 5, estimada: true },
+      { nombre: 'cucharada', plural: 'cucharadas', gramos: 14, estimada: true },
+    ],
+  };
+  const cucharaditas = (unidades: number): Cantidad => ({ modo: 'unidades', unidades, porcion: 0 });
+
+  test('cambiar de porción mantiene cuántas (2 cucharaditas → 2 cucharadas), con los gramos de la nueva', () => {
+    const dos = cambiarPorcion(manteca, cucharaditas(2), 1);
+    expect(dos).toEqual({ modo: 'unidades', unidades: 2, porcion: 1 });
+    expect(gramosDe(manteca, dos)).toBe(28);
+    expect(textoCantidad(manteca, dos)).toBe('2 cucharadas');
+    expect(detalleCantidad(manteca, cambiarPorcion(manteca, cucharaditas(0.5), 1))).toBe('0,5 cucharadas · 7 g');
+  });
+
+  test('no siempre la primera: el − y + y el paso a gramos usan la porción elegida', () => {
+    const una = cambiarPorcion(manteca, cucharaditas(1), 1);
+    expect(cambiarCantidad(una, 1)).toEqual({ modo: 'unidades', unidades: 1.5, porcion: 1 });
+    expect(cambiarModo(manteca, una, 'gramos')).toEqual({ modo: 'gramos', gramos: 15 }); // 14 g, al múltiplo de 5
+  });
+
+  test('desde gramos, 1 de esa porción; una porción que no existe no cambia nada', () => {
+    expect(cambiarPorcion(manteca, { modo: 'gramos', gramos: 30 }, 1)).toEqual({ modo: 'unidades', unidades: 1, porcion: 1 });
+    expect(cambiarPorcion(manteca, cucharaditas(2), 5)).toEqual(cucharaditas(2));
+    expect(cambiarPorcion(sinPorciones, cucharaditas(2), 0)).toEqual(cucharaditas(2));
+  });
+
+  test('lo guardado con otra porción se lee bien', () => {
+    expect(leerCantidad({ modo: 'unidades', unidades: 3, porcion: 1 }, manteca)).toEqual({ modo: 'unidades', unidades: 3, porcion: 1 });
+    expect(leerCantidad({ modo: 'unidades', unidades: 3, porcion: 2 }, manteca)).toBeNull();
   });
 });
 
