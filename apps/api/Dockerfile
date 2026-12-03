@@ -16,8 +16,8 @@ FROM node:24-alpine
 ENV NODE_ENV=production \
     PORT=8080
 
-# Parches de seguridad de Alpine que la imagen de Node todavía no trae (busybox y ssl_client)
-RUN apk upgrade --no-cache busybox ssl_client
+# Parches de seguridad de Alpine que la imagen de Node todavía no trae: se actualizan todos los paquetes de la base
+RUN apk upgrade --no-cache
 
 # En ejecución no se usan gestores de paquetes: afuera npm, npx, yarn y corepack (y sus vulnerabilidades)
 RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
