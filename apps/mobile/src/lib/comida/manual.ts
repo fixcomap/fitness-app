@@ -81,3 +81,21 @@ export function alimentoManual(b: BorradorManual, id: string, guardar: boolean):
   if (!alimento || guardar) return alimento;
   return { ...alimento, id: `manual:${id}`, origen: 'manual', fuente: FUENTE_MANUAL };
 }
+
+// ── Guardar en mis alimentos / Agregar a favoritos ──
+
+// Un favorito tiene que quedar guardado: prender favoritos prende guardar, y apagar guardar apaga favoritos.
+export interface OpcionesGuardado {
+  guardar: boolean;
+  favorito: boolean;
+}
+
+export const OPCIONES_GUARDADO_INICIALES: OpcionesGuardado = { guardar: false, favorito: false };
+
+export function cambiarGuardar(o: OpcionesGuardado, guardar: boolean): OpcionesGuardado {
+  return { guardar, favorito: guardar && o.favorito };
+}
+
+export function cambiarFavorito(o: OpcionesGuardado, favorito: boolean): OpcionesGuardado {
+  return { guardar: o.guardar || favorito, favorito };
+}

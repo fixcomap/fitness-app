@@ -3,9 +3,12 @@ import { alimentosRecientes, nuevoRegistro } from './diario';
 import {
   alimentoManual,
   BORRADOR_MANUAL_VACIO,
+  cambiarFavorito,
+  cambiarGuardar,
   erroresManual,
   kcalSugeridas,
   NOMBRE_MANUAL,
+  OPCIONES_GUARDADO_INICIALES,
   type BorradorManual,
 } from './manual';
 import { detalleCantidad, nutrientesCantidad } from './porciones';
@@ -110,5 +113,24 @@ describe('alimentoManual', () => {
       nuevoRegistro('2026-11-30', 'merienda', suelto, cantidad, new Date(2026, 10, 30, 18), 'b'),
     ];
     expect(alimentosRecientes(registros).map((x) => x.id)).toEqual(['propio:guardado']);
+  });
+});
+
+describe('guardar en mis alimentos y agregar a favoritos', () => {
+  test('arrancan apagados', () => {
+    expect(OPCIONES_GUARDADO_INICIALES).toEqual({ guardar: false, favorito: false });
+  });
+
+  test('prender favoritos prende guardar', () => {
+    expect(cambiarFavorito(OPCIONES_GUARDADO_INICIALES, true)).toEqual({ guardar: true, favorito: true });
+  });
+
+  test('apagar favoritos deja guardar como estaba', () => {
+    expect(cambiarFavorito({ guardar: true, favorito: true }, false)).toEqual({ guardar: true, favorito: false });
+  });
+
+  test('apagar guardar apaga favoritos; prenderlo no prende favoritos', () => {
+    expect(cambiarGuardar({ guardar: true, favorito: true }, false)).toEqual({ guardar: false, favorito: false });
+    expect(cambiarGuardar(OPCIONES_GUARDADO_INICIALES, true)).toEqual({ guardar: true, favorito: false });
   });
 });

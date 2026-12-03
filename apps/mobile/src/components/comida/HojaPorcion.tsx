@@ -7,6 +7,7 @@ import { esAproximado, subtituloAlimento, type Alimento, type Nutrientes } from 
 import { nutrientesCantidad, type Cantidad } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
+import { BotonFavorito } from './BotonFavorito';
 import { ControlPorcion } from './ControlPorcion';
 import { CorregirValores } from './CorregirValores';
 
@@ -81,6 +82,7 @@ function Contenido({
           <Text style={styles.titulo}>{alimento.nombre}</Text>
           <Text style={styles.subtitulo}>{subtituloAlimento(alimento)}</Text>
         </View>
+        <BotonFavorito alimento={alimento} />
         <Pressable
           onPress={onCerrar}
           hitSlop={8}

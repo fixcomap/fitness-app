@@ -8,6 +8,7 @@ import { leerChatGuardado, type MensajeGuardado } from './coach/chat';
 import { leerConsejosGuardados, type ConsejoGuardado } from './coach/consejo';
 import type { Alimento } from './comida/alimentos';
 import { leerDiarioGuardado, type RegistroComida } from './comida/diario';
+import { leerFavoritosGuardados } from './comida/favoritos';
 import { leerProductosGuardados } from './comida/openFoodFacts';
 import { leerPropiosGuardados } from './comida/propios';
 import { leerConfiguracion, type Configuracion } from './configuracion';
@@ -30,6 +31,7 @@ const CLAVE_PERFIL = 'perfil:v1';
 const CLAVE_DIARIO_COMIDAS = 'diarioComidas:v1';
 const CLAVE_PRODUCTOS_OFF = 'productosOff:v1';
 const CLAVE_ALIMENTOS_PROPIOS = 'alimentosPropios:v1';
+const CLAVE_FAVORITOS = 'alimentosFavoritos:v1';
 const CLAVE_DISPOSITIVO = 'dispositivo:v1';
 const CLAVE_CHAT_COACH = 'chatCoach:v1';
 const CLAVE_DESBLOQUEO_DEV = 'coachDesbloqueoDev:v1';
@@ -144,6 +146,15 @@ export async function leerAlimentosPropios(): Promise<Alimento[]> {
 
 export async function guardarAlimentosPropios(propios: readonly Alimento[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_ALIMENTOS_PROPIOS, JSON.stringify(propios));
+}
+
+// Alimentos marcados con la estrella, el último marcado primero.
+export async function leerAlimentosFavoritos(): Promise<Alimento[]> {
+  return leerFavoritosGuardados(await leerJson(CLAVE_FAVORITOS));
+}
+
+export async function guardarAlimentosFavoritos(favoritos: readonly Alimento[]): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos));
 }
 
 // ID de dispositivo para la API (X-Dispositivo): se crea la primera vez y queda guardado.
