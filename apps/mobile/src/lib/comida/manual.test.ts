@@ -11,7 +11,7 @@ import {
   OPCIONES_GUARDADO_INICIALES,
   type BorradorManual,
 } from './manual';
-import { detalleCantidad, nutrientesCantidad } from './porciones';
+import { cantidadInicial, detalleCantidad, nutrientesCantidad } from './porciones';
 
 const borrador = (b: Partial<BorradorManual>): BorradorManual => ({ ...BORRADOR_MANUAL_VACIO, ...b });
 // Un alfajor: porción de 50 g, 220 kcal, 3 g de proteínas, 30 g de carbos y 10 g de grasas.
@@ -132,5 +132,29 @@ describe('guardar en mis alimentos y agregar a favoritos', () => {
   test('apagar guardar apaga favoritos; prenderlo no prende favoritos', () => {
     expect(cambiarGuardar({ guardar: true, favorito: true }, false)).toEqual({ guardar: false, favorito: false });
     expect(cambiarGuardar(OPCIONES_GUARDADO_INICIALES, true)).toEqual({ guardar: true, favorito: false });
+  });
+});
+
+describe('Agregar manual con la porción en ml', () => {
+  // Una gaseosa: porción de 250 ml, 105 kcal, todo carbos.
+  const gaseosa = borrador({ porcionGramos: '250', unidadPorcion: 'ml', proteinas: '0', carbos: '26', grasas: '0', kcal: '105' });
+
+  test('arranca en g', () => {
+    expect(BORRADOR_MANUAL_VACIO.unidadPorcion).toBe('g');
+    expect(alimentoManual(alfajor, '1', false)).not.toHaveProperty('liquido');
+  });
+
+  test('en ml queda líquido (densidad 1) y se carga en ml: la porción entera', () => {
+    for (const guardar of [false, true]) {
+      const a = alimentoManual(gaseosa, '1', guardar)!;
+      expect(a).toMatchObject({ densidad: 1, liquido: true, kcal: 42 });
+      expect(cantidadInicial(a)).toEqual({ modo: 'ml', ml: 250, litros: false });
+      expect(nutrientesCantidad(a, cantidadInicial(a)).kcal).toBe(105);
+      expect(detalleCantidad(a, cantidadInicial(a))).toBe('250 ml · 250 g');
+    }
+  });
+
+  test('el error de la porción, en ml', () => {
+    expect(erroresManual({ ...gaseosa, porcionGramos: '' }).porcionGramos).toBe('Escribí cuántos ml tiene la porción.');
   });
 });

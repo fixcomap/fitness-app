@@ -15,6 +15,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { InterruptorFavorito } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
+import { SelectorUnidadPorcion } from '../components/comida/SelectorUnidadPorcion';
 import { useComidas } from '../estado/Comidas';
 import type { Alimento } from '../lib/comida/alimentos';
 import { NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
@@ -138,7 +139,7 @@ export function CrearAlimentoScreen({
                 accessibilityState={{ selected: borrador.base === base }}
               >
                 <Text style={[styles.textoOpcion, borrador.base === base && styles.textoOpcionActiva]}>
-                  {base === '100g' ? 'Cada 100 g' : 'Por porción'}
+                  {base === '100g' ? `Cada 100 ${borrador.unidadPorcion}` : 'Por porción'}
                 </Text>
               </Pressable>
             ))}
@@ -148,10 +149,13 @@ export function CrearAlimentoScreen({
         <View style={styles.fila}>
           <CampoNumero
             etiqueta={porPorcion ? 'Porción' : 'Porción (opcional)'}
-            unidad="g"
+            unidad={borrador.unidadPorcion}
             valor={borrador.porcionGramos}
             error={errores.porcionGramos}
             onCambiar={(porcionGramos) => cambiar({ porcionGramos })}
+            accesorio={
+              <SelectorUnidadPorcion valor={borrador.unidadPorcion} onCambiar={(unidadPorcion) => cambiar({ unidadPorcion })} />
+            }
           />
           <Campo etiqueta="Se llama (opcional)" flex>
             <TextInput
@@ -169,8 +173,8 @@ export function CrearAlimentoScreen({
 
         <Text style={styles.subtitulo}>
           {porPorcion
-            ? `Por porción${borrador.porcionGramos.trim() ? ` de ${borrador.porcionGramos.trim()} g` : ''}`
-            : 'Cada 100 g'}
+            ? `Por porción${borrador.porcionGramos.trim() ? ` de ${borrador.porcionGramos.trim()} ${borrador.unidadPorcion}` : ''}`
+            : `Cada 100 ${borrador.unidadPorcion}`}
         </Text>
         <View style={styles.fila}>
           <CampoNumero
@@ -224,7 +228,7 @@ export function CrearAlimentoScreen({
 
         {porPorcion && vistaPrevia && (
           <Text style={styles.ayuda}>
-            Cada 100 g: {formatearNumero(vistaPrevia.kcal)} kcal · {formatearNumero(vistaPrevia.proteinas)} g prot. ·{' '}
+            Cada 100 {borrador.unidadPorcion}: {formatearNumero(vistaPrevia.kcal)} kcal · {formatearNumero(vistaPrevia.proteinas)} g prot. ·{' '}
             {formatearNumero(vistaPrevia.carbos)} g carbos · {formatearNumero(vistaPrevia.grasas)} g grasas
           </Text>
         )}
@@ -292,6 +296,7 @@ function CampoNumero({
   error,
   largo = 6,
   teclado = 'decimal-pad',
+  accesorio,
   onCambiar,
 }: {
   etiqueta: string;
@@ -300,6 +305,7 @@ function CampoNumero({
   error?: string;
   largo?: number;
   teclado?: KeyboardTypeOptions;
+  accesorio?: ReactNode; // en lugar de la unidad (la porción: g | ml)
   onCambiar: (valor: string) => void;
 }) {
   return (
@@ -313,7 +319,7 @@ function CampoNumero({
           style={styles.numero}
           accessibilityLabel={unidad ? `${etiqueta} en ${unidad}` : etiqueta}
         />
-        {unidad && <Text style={styles.unidad}>{unidad}</Text>}
+        {accesorio ?? (unidad && <Text style={styles.unidad}>{unidad}</Text>)}
       </View>
     </Campo>
   );

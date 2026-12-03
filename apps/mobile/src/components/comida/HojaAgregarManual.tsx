@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -29,11 +29,12 @@ import {
   type CampoManual,
   type OpcionesGuardado,
 } from '../../lib/comida/manual';
-import { nutrientesCantidad, type Cantidad } from '../../lib/comida/porciones';
-import { LIMITES_ALIMENTO } from '../../lib/comida/propios';
+import { cantidadInicial, nutrientesCantidad, type Cantidad } from '../../lib/comida/porciones';
+import { LIMITES_ALIMENTO, type UnidadPorcion } from '../../lib/comida/propios';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
 import { ControlPorcion } from './ControlPorcion';
+import { SelectorUnidadPorcion } from './SelectorUnidadPorcion';
 
 const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -98,7 +99,8 @@ function Contenido({
   onCerrar: () => void;
 }) {
   const [borrador, setBorrador] = useState<BorradorManual>({ ...BORRADOR_MANUAL_VACIO, nombre: nombreInicial });
-  const [cantidad, setCantidad] = useState<Cantidad>({ modo: 'unidades', unidades: 1, porcion: 0 });
+  // null: la inicial del alimento (1 porción, o sus ml si la porción es en ml), hasta que se toque.
+  const [elegida, setElegida] = useState<Cantidad | null>(null);
   const [opciones, setOpciones] = useState<OpcionesGuardado>(OPCIONES_GUARDADO_INICIALES);
   const { guardar, favorito } = opciones;
   const [intentado, setIntentado] = useState(false); // los errores se ven al tocar "Agregar"
@@ -107,11 +109,17 @@ function Contenido({
   // Con los valores completos, el alimento para "¿Cuánto comiste?" (el id no importa todavía).
   const vistaPrevia = alimentoManual(borrador, 'vista-previa', false);
   const cambiar = (campo: CampoManual) => (t: string) => setBorrador((b) => ({ ...b, [campo]: t }));
+  const cantidad = elegida ?? (vistaPrevia ? cantidadInicial(vistaPrevia) : null);
+  // Al pasar de g a ml (o al revés) se vuelve a la cantidad inicial: en ml arranca en ml.
+  const cambiarUnidad = (unidadPorcion: UnidadPorcion) => {
+    setBorrador((b) => ({ ...b, unidadPorcion }));
+    setElegida(null);
+  };
 
   const agregar = () => {
     const alimento = alimentoManual(borrador, nuevoId(), guardar);
     if (!alimento) return setIntentado(true);
-    onAgregar(comida, alimento, cantidad, opciones);
+    onAgregar(comida, alimento, elegida ?? cantidadInicial(alimento), opciones);
   };
 
   return (
@@ -136,11 +144,12 @@ function Contenido({
       <View style={styles.tabla}>
         <FilaValor
           etiqueta="Porción"
-          unidad="g"
+          unidad={borrador.unidadPorcion}
           valor={borrador.porcionGramos}
           error={errores.porcionGramos}
           onCambiar={cambiar('porcionGramos')}
           destacada
+          accesorio={<SelectorUnidadPorcion valor={borrador.unidadPorcion} onCambiar={cambiarUnidad} />}
         />
         <Text style={styles.porPorcion}>Cantidad por porción</Text>
         <FilaValor
@@ -195,8 +204,8 @@ function Contenido({
 
       <View style={styles.campo}>
         <Text style={styles.etiqueta}>¿Cuánto comiste?</Text>
-        {vistaPrevia ? (
-          <ControlPorcion alimento={vistaPrevia} cantidad={cantidad} onCambiar={setCantidad} />
+        {vistaPrevia && cantidad ? (
+          <ControlPorcion alimento={vistaPrevia} cantidad={cantidad} onCambiar={setElegida} />
         ) : (
           <Text style={styles.ayuda}>Completá la porción y los macros para elegir cuánto.</Text>
         )}
@@ -227,7 +236,7 @@ function Contenido({
         accessibilityRole="button"
       >
         <Text style={styles.textoBoton}>{textoBoton}</Text>
-        {vistaPrevia && (
+        {vistaPrevia && cantidad && (
           <Text style={styles.textoBoton}>{formatearNumero(nutrientesCantidad(vistaPrevia, cantidad).kcal)} kcal</Text>
         )}
       </Pressable>
@@ -261,6 +270,7 @@ function FilaValor({
   sugerencia = null,
   error,
   destacada = false,
+  accesorio,
   onCambiar,
 }: {
   etiqueta: string;
@@ -269,6 +279,7 @@ function FilaValor({
   sugerencia?: number | null;
   error?: string;
   destacada?: boolean;
+  accesorio?: ReactNode; // en lugar de la unidad (la porción: g | ml)
   onCambiar: (t: string) => void;
 }) {
   return (
@@ -287,7 +298,7 @@ function FilaValor({
             style={styles.numero}
             accessibilityLabel={`${etiqueta} en ${unidad}`}
           />
-          <Text style={styles.unidad}>{unidad}</Text>
+          {accesorio ?? <Text style={styles.unidad}>{unidad}</Text>}
         </View>
       </View>
       {error && (
