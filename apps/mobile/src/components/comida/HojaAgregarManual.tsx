@@ -40,6 +40,7 @@ const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).s
 export interface AbiertaManual {
   comida: Comida;
   nombreInicial?: string; // lo buscado, desde el buscador
+  textoBoton?: string; // por defecto, "Agregar al almuerzo"; para un ingrediente, "Agregar ingrediente"
 }
 
 interface HojaAgregarManualProps {
@@ -65,6 +66,7 @@ export function HojaAgregarManual({ abierta, onAgregar, onCerrar }: HojaAgregarM
               key={`${abierta.comida}-${abierta.nombreInicial ?? ''}`}
               comida={abierta.comida}
               nombreInicial={abierta.nombreInicial ?? ''}
+              textoBoton={abierta.textoBoton ?? textoAgregarA(abierta.comida)}
               onAgregar={onAgregar}
               onCerrar={onCerrar}
             />
@@ -78,11 +80,13 @@ export function HojaAgregarManual({ abierta, onAgregar, onCerrar }: HojaAgregarM
 function Contenido({
   comida,
   nombreInicial,
+  textoBoton,
   onAgregar,
   onCerrar,
 }: {
   comida: Comida;
   nombreInicial: string;
+  textoBoton: string;
   onAgregar: HojaAgregarManualProps['onAgregar'];
   onCerrar: () => void;
 }) {
@@ -215,7 +219,7 @@ function Contenido({
         style={({ pressed }) => [styles.boton, pressed && styles.presionado]}
         accessibilityRole="button"
       >
-        <Text style={styles.textoBoton}>{textoAgregarA(comida)}</Text>
+        <Text style={styles.textoBoton}>{textoBoton}</Text>
         {vistaPrevia && (
           <Text style={styles.textoBoton}>{formatearNumero(nutrientesCantidad(vistaPrevia, cantidad).kcal)} kcal</Text>
         )}
