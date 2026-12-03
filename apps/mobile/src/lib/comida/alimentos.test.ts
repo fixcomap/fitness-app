@@ -77,6 +77,16 @@ describe('base de comidas caseras', () => {
   });
 });
 
+test('pan de hamburguesa: el de USDA, por unidad de 44 g', () => {
+  const pan = ALIMENTOS_CASEROS.find((c) => c.id === 'casera:pan-hamburguesa');
+  expect(pan).toMatchObject({ nombre: 'Pan de hamburguesa', kcal: 279, proteinas: 9.8, carbos: 50.1, grasas: 3.9 });
+  expect(pan?.porciones).toEqual([{ nombre: 'pan', plural: 'panes', gramos: 44, estimada: true }]);
+  expect(caseras.find((c) => c.id === 'pan-hamburguesa')?.fuente.alimentos).toEqual([
+    { fdcId: 172796, descripcion: 'Rolls, hamburger or hotdog, plain', dataset: 'SR Legacy (2018)' },
+  ]);
+  expect(nombres(buscarCaseras('pan de hamburguesa'))[0]).toBe('Pan de hamburguesa');
+});
+
 test('aceite, manteca, mayonesa y salsas, por cucharada y cucharadita', () => {
   for (const id of ['aceite', 'manteca', 'mayonesa', 'salsa-tomate', 'salsa-blanca', 'salsa-golf']) {
     const a = ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`);
