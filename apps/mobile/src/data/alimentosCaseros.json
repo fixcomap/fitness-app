@@ -2172,6 +2172,12 @@
         "plural": "cucharaditas",
         "gramos": 5,
         "estimada": true
+      },
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 14,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -2181,6 +2187,171 @@
         {
           "fdcId": 173410,
           "descripcion": "Butter, salted",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "aceite",
+    "nombre": "Aceite de girasol",
+    "kcal": 884,
+    "proteinas": 0,
+    "carbos": 0,
+    "grasas": 100,
+    "porciones": [
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 13.5,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharadita",
+        "plural": "cucharaditas",
+        "gramos": 4.5,
+        "estimada": true
+      }
+    ],
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 171025,
+          "descripcion": "Oil, sunflower, linoleic, (approx. 65%)",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "mayonesa",
+    "nombre": "Mayonesa",
+    "kcal": 680,
+    "proteinas": 1,
+    "carbos": 0.6,
+    "grasas": 74.8,
+    "porciones": [
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 14,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharadita",
+        "plural": "cucharaditas",
+        "gramos": 5,
+        "estimada": true
+      }
+    ],
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 171009,
+          "descripcion": "Salad dressing, mayonnaise, regular",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "salsa-golf",
+    "nombre": "Salsa golf",
+    "kcal": 379,
+    "proteinas": 1.1,
+    "carbos": 14.6,
+    "grasas": 35.1,
+    "porciones": [
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 15,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharadita",
+        "plural": "cucharaditas",
+        "gramos": 5,
+        "estimada": true
+      }
+    ],
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": true,
+      "alimentos": [
+        {
+          "fdcId": 171402,
+          "descripcion": "Salad dressing, thousand island, commercial, regular",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "salsa-tomate",
+    "nombre": "Salsa de tomate",
+    "kcal": 50,
+    "proteinas": 1.4,
+    "carbos": 7.4,
+    "grasas": 1.6,
+    "porciones": [
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 15,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharadita",
+        "plural": "cucharaditas",
+        "gramos": 5,
+        "estimada": true
+      }
+    ],
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 171192,
+          "descripcion": "Sauce, pasta, spaghetti/marinara, ready-to-serve",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "salsa-blanca",
+    "nombre": "Salsa blanca",
+    "kcal": 147,
+    "proteinas": 3.8,
+    "carbos": 9.2,
+    "grasas": 10.6,
+    "porciones": [
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 15,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharadita",
+        "plural": "cucharaditas",
+        "gramos": 5,
+        "estimada": true
+      }
+    ],
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 174525,
+          "descripcion": "Sauce, homemade, white, medium",
           "dataset": "SR Legacy (2018)"
         }
       ]

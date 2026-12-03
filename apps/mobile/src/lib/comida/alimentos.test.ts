@@ -66,10 +66,22 @@ describe('base de comidas caseras', () => {
       'dulce de leche',
       'mate cocido con leche',
       'cafe con leche',
+      'aceite de girasol',
+      'mayonesa',
+      'salsa de tomate',
+      'salsa blanca',
+      'salsa golf',
     ]) {
       expect(todos).toContain(n);
     }
   });
+});
+
+test('aceite, manteca, mayonesa y salsas, por cucharada y cucharadita', () => {
+  for (const id of ['aceite', 'manteca', 'mayonesa', 'salsa-tomate', 'salsa-blanca', 'salsa-golf']) {
+    const a = ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`);
+    expect(a?.porciones.map((p) => p.nombre).sort()).toEqual(['cucharada', 'cucharadita']);
+  }
 });
 
 describe('buscarCaseras', () => {

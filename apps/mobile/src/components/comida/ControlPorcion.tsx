@@ -4,12 +4,14 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Alimento } from '../../lib/comida/alimentos';
 import {
+  anchoGramos,
   cambiarCantidad,
   cambiarModo,
   gramosDe,
-  leerGramos,
+  gramosEscritos,
   nutrientesCantidad,
   textoCantidad,
+  textoGramos,
   type Cantidad,
 } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
@@ -104,22 +106,24 @@ function EntradaGramos({
 }) {
   const [texto, setTexto] = useState<string | null>(null); // null = no se está escribiendo
   const aplicar = () => {
-    const leidos = texto === null ? null : leerGramos(texto);
+    const leidos = texto === null ? null : gramosEscritos(texto, gramos);
     if (leidos !== null) onCambiar({ modo: 'gramos', gramos: leidos });
     setTexto(null);
   };
+  const visible = texto ?? textoGramos(gramos);
+  const tamano = compacto ? TAMANO_COMPACTO : TAMANO_VALOR;
   return (
     <View style={styles.filaGramos}>
       <TextInput
-        value={texto ?? String(gramos)}
-        onFocus={() => setTexto(String(gramos))}
+        value={visible}
+        onFocus={() => setTexto(textoGramos(gramos))}
         onChangeText={setTexto}
         onBlur={aplicar}
         onSubmitEditing={aplicar}
         keyboardType="number-pad"
         selectTextOnFocus
         maxLength={5}
-        style={[styles.valor, compacto && styles.valorCompacto, styles.entrada]}
+        style={[styles.valor, compacto && styles.valorCompacto, styles.entrada, { width: anchoGramos(visible) * tamano }]}
         accessibilityLabel="Gramos"
       />
       <Text style={[styles.valor, compacto && styles.valorCompacto]}> g</Text>
@@ -150,6 +154,9 @@ function Macro({ gramos, nombre }: { gramos: number; nombre: string }) {
   );
 }
 
+const TAMANO_VALOR = 30;
+const TAMANO_COMPACTO = 22;
+
 const styles = StyleSheet.create({
   contenedor: { gap: 16 },
   presionado: { opacity: 0.7 },
@@ -161,10 +168,10 @@ const styles = StyleSheet.create({
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   centro: { flex: 1, alignItems: 'center', gap: 2 },
   centroCompacto: { alignItems: 'flex-start' },
-  valor: { color: colores.texto, fontSize: 30, fontWeight: '800' },
-  valorCompacto: { fontSize: 22 },
+  valor: { color: colores.texto, fontSize: TAMANO_VALOR, fontWeight: '800' },
+  valorCompacto: { fontSize: TAMANO_COMPACTO },
   filaGramos: { flexDirection: 'row', alignItems: 'baseline' },
-  entrada: { padding: 0, minWidth: 40, textAlign: 'right' },
+  entrada: { padding: 0, textAlign: 'right', fontVariant: ['tabular-nums'] },
   gramos: { color: colores.textoSecundario, fontSize: 14 },
   paso: {
     width: 52,
