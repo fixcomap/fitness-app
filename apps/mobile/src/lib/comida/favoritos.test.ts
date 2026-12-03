@@ -6,6 +6,8 @@ import {
   favoritosVigentes,
   leerFavoritosGuardados,
   MAXIMO_FAVORITOS,
+  pestanaInicial,
+  pestanasBuscador,
   puedeSerFavorito,
 } from './favoritos';
 
@@ -90,4 +92,11 @@ test('leer descarta lo inválido, lo que no puede ser favorito y los repetidos',
 test('etiqueta de la estrella según si ya es favorito', () => {
   expect(etiquetaFavorito('Milanesa', false)).toBe('Agregar Milanesa a favoritos');
   expect(etiquetaFavorito('Milanesa', true)).toBe('Sacar Milanesa de favoritos');
+});
+
+test('pestañas del buscador: Favoritos primero si hay alguno, al final si no', () => {
+  expect(pestanasBuscador(true)).toEqual(['favoritos', 'resultados', 'recientes']);
+  expect(pestanaInicial(true)).toBe('favoritos');
+  expect(pestanasBuscador(false)).toEqual(['resultados', 'recientes', 'favoritos']);
+  expect(pestanaInicial(false)).toBe('resultados');
 });

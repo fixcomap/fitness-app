@@ -10,6 +10,7 @@ import { useComidas } from '../estado/Comidas';
 import { buscarCaseras, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
 import { alimentosRecientes, NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
+import { NOMBRE_PESTANA, pestanaInicial, pestanasBuscador, type PestanaBuscador } from '../lib/comida/favoritos';
 import {
   armarResultados,
   BUSQUEDA_VACIA,
@@ -44,12 +45,13 @@ interface BuscarAlimentoScreenProps {
 }
 
 // Buscador: los alimentos propios y las comidas caseras (primero), y productos de Open Food
-// Facts; y los recientes. Si no está, se puede crear.
+// Facts; los favoritos y los recientes. Si no está, se puede crear.
 export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrear }: BuscarAlimentoScreenProps) {
   const insets = useSafeAreaInsets();
-  const { registros, productos, propios, agregar, recordar, crearPropio } = useComidas();
+  const { registros, productos, propios, favoritos, agregar, recordar, crearPropio } = useComidas();
   const [texto, setTexto] = useState('');
-  const [pestana, setPestana] = useState<'resultados' | 'recientes'>('resultados');
+  const [pestana, setPestana] = useState<PestanaBuscador>(() => pestanaInicial(favoritos.length > 0));
+  const pestanas = pestanasBuscador(favoritos.length > 0);
   const [elegido, setElegido] = useState<{ alimento: Alimento; cantidad: Cantidad } | null>(null);
   const [manual, setManual] = useState<AbiertaManual | null>(null); // "Cargalo a mano", con lo buscado
   const [envasados, setEnvasados] = useState<EstadoEnvasados>({ tipo: 'nada' });
@@ -69,6 +71,10 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
   const recientes = useMemo(
     () => alimentosRecientes(registros).map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
     [registros],
+  );
+  const listaFavoritos = useMemo(
+    () => favoritos.map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
+    [favoritos],
   );
 
   useEffect(() => {
@@ -103,7 +109,7 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
   }, [actual, envasados, locales, consulta, productos, propios]);
 
   const buscando = consulta.length >= MINIMO_LETRAS && (!actual || envasados.tipo === 'buscando');
-  const lista = pestana === 'resultados' ? resultados : recientes;
+  const lista = pestana === 'resultados' ? resultados : pestana === 'recientes' ? recientes : listaFavoritos;
   const abrir = (alimento: Alimento) => setElegido({ alimento, cantidad: cantidadInicial(alimento) });
 
   // Un producto sin datos: la búsqueda a veces no trae las kcal que el producto sí tiene, así que
@@ -183,7 +189,7 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
       </View>
 
       <View style={styles.pestanas} accessibilityRole="tablist">
-        {(['resultados', 'recientes'] as const).map((p) => (
+        {pestanas.map((p) => (
           <Pressable
             key={p}
             onPress={() => setPestana(p)}
@@ -192,7 +198,7 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
             accessibilityState={{ selected: pestana === p }}
           >
             <Text style={[styles.textoPestana, pestana === p && styles.textoPestanaActiva]}>
-              {p === 'resultados' ? 'Resultados' : 'Recientes'}
+              {NOMBRE_PESTANA[p]}
             </Text>
           </Pressable>
         ))}
@@ -257,13 +263,15 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
         }
         ListEmptyComponent={
           <Text style={styles.textoVacio}>
-            {pestana === 'recientes'
-              ? 'Acá aparecen los últimos alimentos que cargaste.'
-              : consulta.length === 0
-                ? 'Escribí qué comiste, o escaneá el código del envase.'
-                : actual && envasados.tipo === 'listo'
-                  ? 'No encontramos nada con ese nombre.'
-                  : ''}
+            {pestana === 'favoritos'
+              ? 'Tocá la estrella de un alimento para tenerlo siempre a mano acá.'
+              : pestana === 'recientes'
+                ? 'Acá aparecen los últimos alimentos que cargaste.'
+                : consulta.length === 0
+                  ? 'Escribí qué comiste, o escaneá el código del envase.'
+                  : actual && envasados.tipo === 'listo'
+                    ? 'No encontramos nada con ese nombre.'
+                    : ''}
           </Text>
         }
       />

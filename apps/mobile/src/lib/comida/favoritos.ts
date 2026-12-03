@@ -51,3 +51,23 @@ export function leerFavoritosGuardados(datos: unknown): Alimento[] {
 export function etiquetaFavorito(nombre: string, marcado: boolean): string {
   return marcado ? `Sacar ${nombre} de favoritos` : `Agregar ${nombre} a favoritos`;
 }
+
+// ── Pestañas del buscador ──
+
+export type PestanaBuscador = 'favoritos' | 'resultados' | 'recientes';
+
+export const NOMBRE_PESTANA: Record<PestanaBuscador, string> = {
+  favoritos: 'Favoritos',
+  resultados: 'Resultados',
+  recientes: 'Recientes',
+};
+
+// Con favoritos, su pestaña va primero y es la que se abre; sin ninguno, va al final (con el
+// texto que explica cómo agregarlos) y se abre en Resultados.
+export function pestanasBuscador(hayFavoritos: boolean): PestanaBuscador[] {
+  return hayFavoritos ? ['favoritos', 'resultados', 'recientes'] : ['resultados', 'recientes', 'favoritos'];
+}
+
+export function pestanaInicial(hayFavoritos: boolean): PestanaBuscador {
+  return pestanasBuscador(hayFavoritos)[0];
+}
