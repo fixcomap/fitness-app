@@ -10,8 +10,8 @@ function caserosParaApi(caseros) {
 
 function textoCaseros(nombres) {
   return (
-    'Comidas de la base de la app. Para nombrar los ingredientes, usá uno de estos nombres tal cual si es ' +
-    `ese alimento; si no está, un nombre común y corto:\n${nombres.join('\n')}`
+    'Comidas de la base de la app. Para nombrar las comidas y los ingredientes, usá uno de estos nombres tal cual ' +
+    `si es esa misma comida; si no está, un nombre común y corto:\n${nombres.join('\n')}`
   );
 }
 

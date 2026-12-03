@@ -179,6 +179,10 @@ test('crearProveedor: null si está apagada; arma el pedido sin conectarse', () 
 test('el prompt de la foto pide comida argentina, porciones conservadoras y no inventar', () => {
   assert.match(SISTEMA_FOTO, /milanesa/);
   assert.match(SISTEMA_FOTO, /empanada/);
+  // Nombres como se dicen en Argentina, y el del casero tal cual si coincide.
+  assert.match(SISTEMA_FOTO, /español rioplatense, como se dicen en Argentina: chipá \(no pão de queijo\)/);
+  assert.match(SISTEMA_FOTO, /tuco/);
+  assert.match(SISTEMA_FOTO, /Si una comida de la lista de la app es esa misma comida, usá su nombre tal cual/);
   assert.match(SISTEMA_FOTO, /conservadoras/);
   assert.match(SISTEMA_FOTO, /No agregues nada que no se vea/);
   // Ingredientes solo en platos compuestos, sumando el plato y con los nombres de la base.

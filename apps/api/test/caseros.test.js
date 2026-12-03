@@ -19,7 +19,7 @@ test('de cada comida casera queda solo el nombre', () => {
 
 test('el texto del prompt tiene un nombre por línea, después de la explicación', () => {
   const texto = textoCaseros(['Tomate', 'Pan francés']);
-  assert.match(texto, /^Comidas de la base de la app\. Para nombrar los ingredientes/);
+  assert.match(texto, /^Comidas de la base de la app\. Para nombrar las comidas y los ingredientes/);
   assert.ok(texto.endsWith(':\nTomate\nPan francés'));
   assert.ok(TEXTO_CASEROS.includes('\nAceite de girasol\n'));
 });
