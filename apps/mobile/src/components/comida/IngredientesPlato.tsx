@@ -11,12 +11,21 @@ interface IngredientesPlatoProps {
   ingredientes: readonly Ingrediente[];
   onCambiarGramos: (indice: number, gramos: number) => void;
   onQuitar: (indice: number) => void;
-  onAgregar: () => void; // abre el buscador para sumar un ingrediente
+  onAgregar?: () => void; // abre el buscador para sumar un ingrediente (sin esto, no se ofrece)
+  onCorregir?: (indice: number) => void; // en el diario: corregir los valores de un ingrediente aproximado
+  textoAproximado?: string; // debajo de un ingrediente aproximado
 }
 
 // "Ver ingredientes (5)": desplegable con cada ingrediente del plato, sus gramos (− y +) y un tacho, y al
 // final "+ Agregar ingrediente". Cambiar uno cambia lo que pesa y vale el plato; sacar el último saca el plato.
-export function IngredientesPlato({ ingredientes, onCambiarGramos, onQuitar, onAgregar }: IngredientesPlatoProps) {
+export function IngredientesPlato({
+  ingredientes,
+  onCambiarGramos,
+  onQuitar,
+  onAgregar,
+  onCorregir,
+  textoAproximado = 'Aproximado: estimado de la foto',
+}: IngredientesPlatoProps) {
   const [abierto, setAbierto] = useState(false);
   return (
     <View style={styles.contenedor}>
@@ -38,10 +47,13 @@ export function IngredientesPlato({ ingredientes, onCambiarGramos, onQuitar, onA
               <View style={styles.flex}>
                 <Text style={styles.nombre}>{ingrediente.alimento.nombre}</Text>
                 <Text style={styles.subtitulo}>
-                  {esAproximado(ingrediente.alimento)
-                    ? 'Aproximado: estimado de la foto'
-                    : subtituloAlimento(ingrediente.alimento)}
+                  {esAproximado(ingrediente.alimento) ? textoAproximado : subtituloAlimento(ingrediente.alimento)}
                 </Text>
+                {onCorregir && esAproximado(ingrediente.alimento) && (
+                  <Pressable onPress={() => onCorregir(j)} hitSlop={6} accessibilityRole="button">
+                    <Text style={styles.corregir}>Corregir valores</Text>
+                  </Pressable>
+                )}
               </View>
               <Pressable
                 onPress={() => onQuitar(j)}
@@ -61,7 +73,7 @@ export function IngredientesPlato({ ingredientes, onCambiarGramos, onQuitar, onA
             />
           </View>
         ))}
-      {abierto && (
+      {abierto && onAgregar && (
         <Pressable
           onPress={onAgregar}
           style={({ pressed }) => [styles.agregar, pressed && styles.presionado]}
@@ -97,6 +109,7 @@ const styles = StyleSheet.create({
     borderColor: colores.tarjetaElevada,
   },
   textoAgregar: { color: colores.acento, fontSize: 15, fontWeight: '700' },
+  corregir: { color: colores.oro, fontSize: 13, fontWeight: '700', marginTop: 4 },
   quitar: {
     width: 32,
     height: 32,

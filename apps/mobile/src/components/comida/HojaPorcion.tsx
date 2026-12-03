@@ -1,34 +1,71 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { esAproximado, subtituloAlimento, type Alimento, type Nutrientes } from '../../lib/comida/alimentos';
+import {
+  cambiarGramosIngrediente,
+  corregirIngredienteDe,
+  esAproximado,
+  escalarPlato,
+  esPlato,
+  gramosPlato,
+  platoCambiado,
+  quitarIngredienteDe,
+  subtituloAlimento,
+  type Alimento,
+  type Nutrientes,
+  type Plato,
+} from '../../lib/comida/alimentos';
+import { FUENTE_CORREGIDA } from '../../lib/comida/aproximados';
 import { nutrientesCantidad, type Cantidad } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
 import { BotonFavorito } from './BotonFavorito';
 import { ControlPorcion } from './ControlPorcion';
 import { CorregirValores } from './CorregirValores';
+import { IngredientesPlato } from './IngredientesPlato';
 
 interface HojaPorcionProps {
-  // null = cerrada. La cantidad inicial viene con el alimento (al editar, la ya cargada).
-  abierta: { alimento: Alimento; cantidad: Cantidad } | null;
+  // null = cerrada. La cantidad inicial viene con el alimento (al editar, la ya cargada). `guardado`: al
+  // editar un plato, como está en el diario (para avisar antes de cerrar con cambios sin guardar).
+  abierta: { alimento: Alimento; cantidad: Cantidad; guardado?: Alimento } | null;
   textoBoton: string; // "Agregar al almuerzo" o "Guardar cambios"
   onConfirmar: (alimento: Alimento, cantidad: Cantidad) => void;
   onBorrar?: () => void; // sólo al editar algo ya cargado
-  // Sólo al editar un alimento aproximado ya cargado: corregir sus valores cada 100 g.
-  onCorregirValores?: (valores: Nutrientes) => void;
+  // Sólo al editar algo ya cargado: corregir los valores cada 100 g de un alimento aproximado (el cargado
+  // o, en un plato, uno de sus ingredientes).
+  onCorregirValores?: (alimentoId: string, valores: Nutrientes) => void;
+  // En un plato ya cargado, "+ Agregar ingrediente": con el plato como está en la hoja (la hoja se cierra
+  // para abrir el buscador y vuelve con lo elegido).
+  onAgregarIngrediente?: (plato: Alimento, cantidad: Cantidad) => void;
   onCerrar: () => void;
 }
 
 // Hoja de porción: cuánto, y las kcal y macros de eso.
-export function HojaPorcion({ abierta, textoBoton, onConfirmar, onBorrar, onCorregirValores, onCerrar }: HojaPorcionProps) {
+export function HojaPorcion({
+  abierta,
+  textoBoton,
+  onConfirmar,
+  onBorrar,
+  onCorregirValores,
+  onAgregarIngrediente,
+  onCerrar,
+}: HojaPorcionProps) {
   const insets = useSafeAreaInsets();
+  const [sinGuardar, setSinGuardar] = useState(false);
+  // Con la X, el gesto de volver o tocando afuera: si el plato tiene cambios sin guardar, se pregunta.
+  const intentarCerrar = () => {
+    if (!sinGuardar) return onCerrar();
+    Alert.alert('¿Descartar los cambios?', undefined, [
+      { text: 'Seguir editando', style: 'cancel' },
+      { text: 'Descartar', style: 'destructive', onPress: onCerrar },
+    ]);
+  };
   return (
-    <Modal visible={abierta !== null} transparent animationType="slide" onRequestClose={onCerrar}>
+    <Modal visible={abierta !== null} transparent animationType="slide" onRequestClose={intentarCerrar}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
+        <Pressable style={styles.fondo} onPress={intentarCerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.manija} />
           {abierta && (
@@ -37,11 +74,14 @@ export function HojaPorcion({ abierta, textoBoton, onConfirmar, onBorrar, onCorr
               key={abierta.alimento.id}
               alimento={abierta.alimento}
               inicial={abierta.cantidad}
+              guardado={abierta.guardado}
+              onSinGuardar={setSinGuardar}
               textoBoton={textoBoton}
               onConfirmar={onConfirmar}
               onBorrar={onBorrar}
               onCorregirValores={onCorregirValores}
-              onCerrar={onCerrar}
+              onAgregarIngrediente={onAgregarIngrediente}
+              onCerrar={intentarCerrar}
             />
           )}
         </View>
@@ -50,28 +90,51 @@ export function HojaPorcion({ abierta, textoBoton, onConfirmar, onBorrar, onCorr
   );
 }
 
+// Un plato pesa lo que suman sus ingredientes.
+const cantidadDePlato = (plato: Plato): Cantidad => ({ modo: 'gramos', gramos: gramosPlato(plato.ingredientes) });
+
 function Contenido({
-  alimento,
+  alimento: original,
   inicial,
+  guardado,
+  onSinGuardar,
   textoBoton,
   onConfirmar,
   onBorrar,
   onCorregirValores,
+  onAgregarIngrediente,
   onCerrar,
 }: {
   alimento: Alimento;
   inicial: Cantidad;
+  guardado?: Alimento;
+  onSinGuardar: (sinGuardar: boolean) => void;
   textoBoton: string;
   onConfirmar: (alimento: Alimento, cantidad: Cantidad) => void;
   onBorrar?: () => void;
-  onCorregirValores?: (valores: Nutrientes) => void;
+  onCorregirValores?: HojaPorcionProps['onCorregirValores'];
+  onAgregarIngrediente?: HojaPorcionProps['onAgregarIngrediente'];
   onCerrar: () => void;
 }) {
+  // En un plato, lo que se edita en la hoja (sus ingredientes) se guarda al confirmar.
+  const [alimento, setAlimento] = useState(original);
   const [cantidad, setCantidad] = useState(inicial);
   const [verFuente, setVerFuente] = useState(false);
-  // Dentro de la misma hoja (otro modal encima no anda bien en iOS).
-  const [corrigiendo, setCorrigiendo] = useState(false);
+  // Dentro de la misma hoja (otro modal encima no anda bien en iOS). 'alimento' o el índice de un ingrediente.
+  const [corrigiendo, setCorrigiendo] = useState<'alimento' | number | null>(null);
   const corregible = onCorregirValores && esAproximado(alimento);
+  const plato = esPlato(alimento) ? alimento : null;
+  const cambiado = guardado !== undefined && platoCambiado(guardado, alimento);
+  useEffect(() => {
+    onSinGuardar(cambiado);
+    return () => onSinGuardar(false);
+  }, [cambiado, onSinGuardar]);
+  const cambiarPlato = (nuevo: Plato) => {
+    setAlimento(nuevo);
+    setCantidad(cantidadDePlato(nuevo));
+  };
+  const enCorreccion =
+    corrigiendo === 'alimento' ? alimento : corrigiendo !== null ? plato?.ingredientes[corrigiendo]?.alimento : undefined;
   const kcal = nutrientesCantidad(alimento, cantidad).kcal;
   const estimada = cantidad.modo === 'unidades' && alimento.porciones[cantidad.porcion]?.estimada;
 
@@ -94,18 +157,44 @@ function Contenido({
         </Pressable>
       </View>
 
-      {corrigiendo && onCorregirValores ? (
-        <CorregirValores
-          inicial={alimento}
-          onGuardar={(valores) => {
-            onCorregirValores(valores);
-            setCorrigiendo(false);
-          }}
-          onVolver={() => setCorrigiendo(false)}
-        />
+      {enCorreccion && onCorregirValores ? (
+        <>
+          {corrigiendo !== 'alimento' && <Text style={styles.corrigiendo}>{enCorreccion.nombre}</Text>}
+          <CorregirValores
+            inicial={enCorreccion}
+            onGuardar={(valores) => {
+              onCorregirValores(enCorreccion.id, valores);
+              if (plato) cambiarPlato(corregirIngredienteDe(plato, enCorreccion.id, valores, FUENTE_CORREGIDA));
+              else setAlimento({ ...alimento, ...valores, fuente: FUENTE_CORREGIDA });
+              setCorrigiendo(null);
+            }}
+            onVolver={() => setCorrigiendo(null)}
+          />
+        </>
       ) : (
         <>
-          <ControlPorcion alimento={alimento} cantidad={cantidad} onCambiar={setCantidad} />
+          {/* En un plato, el − y + cambian todos sus ingredientes en proporción. */}
+          <ControlPorcion
+            alimento={alimento}
+            cantidad={cantidad}
+            onCambiar={(c) => (plato && c.modo === 'gramos' ? cambiarPlato(escalarPlato(plato, c.gramos)) : setCantidad(c))}
+          />
+
+          {plato && (
+            <IngredientesPlato
+              ingredientes={plato.ingredientes}
+              onCambiarGramos={(j, gramos) => cambiarPlato(cambiarGramosIngrediente(plato, j, gramos))}
+              onQuitar={(j) => {
+                const sinUno = quitarIngredienteDe(plato, j);
+                // Sacar el último ingrediente es borrar el plato (si está cargado).
+                if (sinUno) cambiarPlato(sinUno);
+                else onBorrar?.();
+              }}
+              onAgregar={onAgregarIngrediente && (() => onAgregarIngrediente(plato, cantidad))}
+              onCorregir={onCorregirValores && ((j) => setCorrigiendo(j))}
+              textoAproximado="Aproximado: valores estimados"
+            />
+          )}
 
           <Pressable onPress={() => setVerFuente((v) => !v)} accessibilityRole="button">
             <Text style={styles.fuente} numberOfLines={verFuente ? undefined : 1}>
@@ -123,7 +212,7 @@ function Contenido({
           </Pressable>
 
           {corregible && (
-            <Pressable onPress={() => setCorrigiendo(true)} style={styles.borrar} accessibilityRole="button">
+            <Pressable onPress={() => setCorrigiendo('alimento')} style={styles.borrar} accessibilityRole="button">
               <Ionicons name="create-outline" size={18} color={colores.oro} />
               <Text style={[styles.textoBorrar, styles.textoCorregir]}>Corregir valores aproximados</Text>
             </Pressable>
@@ -173,4 +262,5 @@ const styles = StyleSheet.create({
   borrar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 6 },
   textoBorrar: { color: colores.acento, fontSize: 15, fontWeight: '700' },
   textoCorregir: { color: colores.oro },
+  corrigiendo: { color: colores.texto, fontSize: 16, fontWeight: '700' },
 });

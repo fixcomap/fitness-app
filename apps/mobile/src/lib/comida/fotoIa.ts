@@ -5,18 +5,22 @@ import { buscarAlimentoDeItem, type BaseLocal, type DondeSeEncontro } from '../c
 import type { ItemComida } from '../coach/acciones';
 import { ErrorApi } from '../api';
 import {
+  agregarIngredienteA,
+  cambiarGramosIngrediente,
   crearPlato,
   escalarPlato,
   esPlato,
   gramosPlato,
   MAXIMO_GRAMOS_PLATO,
   normalizar,
+  quitarIngredienteDe,
   type Alimento,
   type Ingrediente,
+  type Plato,
 } from './alimentos';
 import { agregarRegistro, nuevoRegistro, type Comida, type RegistroComida } from './diario';
 import type { OpcionExtra } from './extrasFoto';
-import { gramosDe, LIMITES_CANTIDAD, type Cantidad } from './porciones';
+import { gramosDe, type Cantidad } from './porciones';
 import { LIMITES_ALIMENTO } from './propios';
 import type { IngredienteFoto, ItemFoto } from './respuestaFoto';
 
@@ -109,7 +113,7 @@ export function resolverItemsFoto(items: readonly ItemFoto[], base: BaseLocal): 
 
 // ── Los ingredientes de un plato en el resultado ──
 
-const cantidadPlato = (plato: Alimento & { ingredientes: Ingrediente[] }): Cantidad => ({
+const cantidadPlato = (plato: Plato): Cantidad => ({
   modo: 'gramos',
   gramos: gramosPlato(plato.ingredientes),
 });
@@ -122,33 +126,24 @@ export function conCantidad(item: ItemResultado, cantidad: Cantidad): ItemResult
   return { ...item, alimento: plato, cantidad: cantidadPlato(plato) };
 }
 
-// Los ingredientes nuevos de un plato (uno con otros gramos o uno menos). Sin ingredientes, el ítem se va;
-// si pesaría de más, no cambia.
-function conIngredientes(item: ItemResultado, ingredientes: Ingrediente[]): ItemResultado | null {
-  if (!esPlato(item.alimento)) return item;
-  if (ingredientes.length === 0) return null;
-  if (gramosPlato(ingredientes) > MAXIMO_GRAMOS_PLATO) return item;
-  const { id, nombre, fuente } = item.alimento;
-  const plato = crearPlato({ id, nombre, fuente, ingredientes });
-  return { ...item, alimento: plato, cantidad: cantidadPlato(plato) };
-}
-
-const reemplazar = (items: readonly ItemResultado[], i: number, nuevo: ItemResultado | null) =>
-  items.flatMap((x, j) => (j !== i ? [x] : nuevo ? [nuevo] : []));
-
-// Los gramos de un ingrediente (su − y +, o escritos): el plato pasa a pesar lo que suman.
-export function cambiarIngrediente(
+// El plato i del resultado editado con `cambio` (null: se va el plato). Si no es un plato, no cambia nada.
+function editarPlatoDe(
   items: readonly ItemResultado[],
   i: number,
-  j: number,
-  gramos: number,
+  cambio: (plato: Plato) => Plato | null,
 ): ItemResultado[] {
   const item = items[i];
-  if (!item?.alimento.ingredientes?.[j]) return [...items];
-  const { min, max } = LIMITES_CANTIDAD.gramos;
-  const acotados = Math.min(max, Math.max(min, gramos));
-  const ingredientes = item.alimento.ingredientes.map((x, k) => (k === j ? { ...x, gramos: acotados } : x));
-  return reemplazar(items, i, conIngredientes(item, ingredientes));
+  if (!item || !esPlato(item.alimento)) return [...items];
+  const plato = cambio(item.alimento);
+  if (plato === item.alimento) return [...items];
+  return items.flatMap((x, j) =>
+    j !== i ? [x] : plato ? [{ ...item, alimento: plato, cantidad: cantidadPlato(plato) }] : [],
+  );
+}
+
+// Los gramos de un ingrediente (su − y +, o escritos): el plato pasa a pesar lo que suman.
+export function cambiarIngrediente(items: readonly ItemResultado[], i: number, j: number, gramos: number): ItemResultado[] {
+  return editarPlatoDe(items, i, (plato) => cambiarGramosIngrediente(plato, j, gramos));
 }
 
 // "+ Agregar ingrediente": lo elegido en el buscador va al final del plato, en gramos. Un plato no puede
@@ -159,18 +154,12 @@ export function agregarIngrediente(
   alimento: Alimento,
   gramos: number,
 ): ItemResultado[] {
-  const item = items[i];
-  if (!item?.alimento.ingredientes || alimento.origen === 'plato') return [...items];
-  const { min, max } = LIMITES_CANTIDAD.gramos;
-  const nuevo = { alimento, gramos: Math.min(max, Math.max(min, gramos)) };
-  return reemplazar(items, i, conIngredientes(item, [...item.alimento.ingredientes, nuevo]));
+  return editarPlatoDe(items, i, (plato) => agregarIngredienteA(plato, alimento, gramos));
 }
 
 // Sacar un ingrediente. Si era el último, se va el plato.
 export function quitarIngrediente(items: readonly ItemResultado[], i: number, j: number): ItemResultado[] {
-  const item = items[i];
-  if (!item?.alimento.ingredientes?.[j]) return [...items];
-  return reemplazar(items, i, conIngredientes(item, item.alimento.ingredientes.filter((_, k) => k !== j)));
+  return editarPlatoDe(items, i, (plato) => quitarIngredienteDe(plato, j));
 }
 
 // El diario con los alimentos de la foto agregados a esa comida (para "Agregar al diario"; el diario

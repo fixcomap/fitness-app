@@ -154,6 +154,60 @@ export function escalarPlato(plato: Plato, gramos: number): Plato {
   return crearPlato({ id: plato.id, nombre: plato.nombre, fuente: plato.fuente, ingredientes });
 }
 
+// ── Editar un plato (en la foto y en la hoja del diario) ──
+
+// Los gramos de un ingrediente: de 1 g a lo que puede pesar un plato.
+const gramosIngrediente = (gramos: number) => Math.min(MAXIMO_GRAMOS_PLATO, Math.max(1, gramos));
+
+// El plato con otros ingredientes. null si no queda ninguno (el plato se va); si pesaría de más, no cambia.
+export function platoConIngredientes(plato: Plato, ingredientes: readonly Ingrediente[]): Plato | null {
+  if (ingredientes.length === 0) return null;
+  if (gramosPlato(ingredientes) > MAXIMO_GRAMOS_PLATO) return plato;
+  return crearPlato({ id: plato.id, nombre: plato.nombre, fuente: plato.fuente, ingredientes: [...ingredientes] });
+}
+
+export function cambiarGramosIngrediente(plato: Plato, indice: number, gramos: number): Plato {
+  if (!plato.ingredientes[indice]) return plato;
+  const ingredientes = plato.ingredientes.map((x, k) => (k === indice ? { ...x, gramos: gramosIngrediente(gramos) } : x));
+  return platoConIngredientes(plato, ingredientes) ?? plato;
+}
+
+export function quitarIngredienteDe(plato: Plato, indice: number): Plato | null {
+  if (!plato.ingredientes[indice]) return plato;
+  return platoConIngredientes(plato, plato.ingredientes.filter((_, k) => k !== indice));
+}
+
+// "+ Agregar ingrediente": va al final. Un plato no puede ser ingrediente de otro.
+export function agregarIngredienteA(plato: Plato, alimento: Alimento, gramos: number): Plato {
+  if (alimento.origen === 'plato') return plato;
+  const ingredientes = [...plato.ingredientes, { alimento, gramos: gramosIngrediente(gramos) }];
+  return platoConIngredientes(plato, ingredientes) ?? plato;
+}
+
+// Corregir los valores de un ingrediente aproximado: cambia en el plato, que se recalcula.
+export function corregirIngredienteDe(plato: Plato, alimentoId: string, valores: Nutrientes, fuente: string): Plato {
+  if (!plato.ingredientes.some((i) => i.alimento.id === alimentoId && esAproximado(i.alimento))) return plato;
+  const ingredientes = plato.ingredientes.map((i) =>
+    i.alimento.id === alimentoId && esAproximado(i.alimento) ? { ...i, alimento: { ...i.alimento, ...valores, fuente } } : i,
+  );
+  return platoConIngredientes(plato, ingredientes) ?? plato;
+}
+
+// Si el plato de la hoja tiene cambios sin guardar respecto del cargado: otros ingredientes u otros gramos.
+// Corregir valores no cuenta: eso se guarda al toque.
+export function platoCambiado(guardado: Alimento, editado: Alimento): boolean {
+  if (!esPlato(guardado) || !esPlato(editado)) return false;
+  if (guardado.ingredientes.length !== editado.ingredientes.length) return true;
+  return guardado.ingredientes.some(
+    (g, k) => g.alimento.id !== editado.ingredientes[k].alimento.id || g.gramos !== editado.ingredientes[k].gramos,
+  );
+}
+
+// Un plato con algún ingrediente aproximado: el diario lo marca "aproximado".
+export function tieneIngredientesAproximados(a: Alimento): boolean {
+  return esPlato(a) && a.ingredientes.some((i) => esAproximado(i.alimento));
+}
+
 // Cargado a mano sólo para un día: no es un alimento para volver a elegir.
 export function esManual(a: Alimento): boolean {
   return a.origen === 'manual';

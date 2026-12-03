@@ -1,11 +1,18 @@
 // Platos compuestos (la hamburguesa de la foto): sus ingredientes en el modelo y en el diario.
 import {
+  agregarIngredienteA,
+  cambiarGramosIngrediente,
+  corregirIngredienteDe,
   crearPlato,
   esAproximado,
   escalarPlato,
   esPlato,
   leerAlimento,
+  platoCambiado,
+  platoConIngredientes,
+  quitarIngredienteDe,
   subtituloAlimento,
+  tieneIngredientesAproximados,
   valoresPlato,
   type Alimento,
   type Ingrediente,
@@ -20,6 +27,7 @@ import {
   nutrientesRegistro,
   type RegistroComida,
 } from './diario';
+import { corregirAproximado, FUENTE_CORREGIDA } from './aproximados';
 import { cantidadInicial, nutrientesDe, sumarNutrientes } from './porciones';
 
 const alimento = (id: string, valores: Partial<Alimento> = {}): Alimento => ({
@@ -182,5 +190,83 @@ describe('el plato en el diario', () => {
     expect(leido.alimento.origen).toBe('estimado');
     expect(leido.cantidad).toEqual({ modo: 'gramos', gramos: 150 });
     expect(nutrientesRegistro(leido)).toEqual(nutrientesRegistro(r));
+  });
+});
+
+describe('editar un plato (en la foto y en la hoja del diario)', () => {
+  test('cambiar los gramos de un ingrediente: el plato se recalcula; de 1 g a 2 kg', () => {
+    const plato = cambiarGramosIngrediente(hamburguesa, 1, 150);
+    expect(gramosDeIngredientes(plato)).toEqual([100, 150]);
+    expect(nutrientesDe(plato, 250).kcal).toBe(350);
+    expect(gramosDeIngredientes(cambiarGramosIngrediente(hamburguesa, 0, 0))).toEqual([1, 50]);
+    expect(cambiarGramosIngrediente(hamburguesa, 0, 5000)).toBe(hamburguesa); // pesaría más de 2 kg
+    expect(cambiarGramosIngrediente(hamburguesa, 7, 10)).toBe(hamburguesa);
+  });
+
+  test('quitar un ingrediente; sin ninguno, el plato se va', () => {
+    const sinMedalla = comoPlato(quitarIngredienteDe(hamburguesa, 1)!);
+    expect(sinMedalla).toMatchObject({ id: 'plato:1', nombre: 'Hamburguesa con pan', kcal: 200 });
+    expect(quitarIngredienteDe(sinMedalla, 0)).toBeNull();
+    expect(quitarIngredienteDe(hamburguesa, 5)).toBe(hamburguesa);
+    expect(platoConIngredientes(hamburguesa, [])).toBeNull();
+  });
+
+  test('agregar un ingrediente: va al final; un plato no puede ser ingrediente de otro', () => {
+    const queso = alimento('casera:queso', { kcal: 300, proteinas: 20, carbos: 2, grasas: 24 });
+    const conQueso = agregarIngredienteA(hamburguesa, queso, 20);
+    expect(conQueso.ingredientes.map((i) => i.alimento.id)).toEqual(['casera:pan', 'estimado:medalla', 'casera:queso']);
+    expect(nutrientesDe(conQueso, 170).kcal).toBe(310);
+    expect(agregarIngredienteA(hamburguesa, hamburguesa, 100)).toBe(hamburguesa);
+    expect(agregarIngredienteA(hamburguesa, queso, 3000)).toBe(hamburguesa); // pesaría más de 2 kg
+  });
+
+  test('es aproximado si algún ingrediente lo es', () => {
+    expect(tieneIngredientesAproximados(hamburguesa)).toBe(true);
+    expect(tieneIngredientesAproximados(comoPlato(quitarIngredienteDe(hamburguesa, 1)!))).toBe(false);
+    expect(tieneIngredientesAproximados(medalla)).toBe(false); // no es un plato
+  });
+
+  test('corregir un ingrediente aproximado: cambia sus valores y el plato se recalcula, con el mismo peso', () => {
+    const valores = { kcal: 250, proteinas: 18, carbos: 0, grasas: 20 };
+    const corregido = corregirIngredienteDe(hamburguesa, 'estimado:medalla', valores, FUENTE_CORREGIDA);
+    expect(corregido.ingredientes[1]).toEqual({ alimento: { ...medalla, ...valores, fuente: FUENTE_CORREGIDA }, gramos: 50 });
+    expect(nutrientesDe(corregido, 150).kcal).toBe(325);
+    // sólo lo aproximado: el pan (casero) no se corrige
+    expect(corregirIngredienteDe(hamburguesa, 'casera:pan', valores, FUENTE_CORREGIDA)).toBe(hamburguesa);
+  });
+
+  test('corregir en el diario llega a los ingredientes de los platos; el peso no cambia', () => {
+    const registros = [almuerzo(hamburguesa, 150), almuerzo(medalla, 100, 'r2'), almuerzo(pan, 50, 'r3')];
+    const valores = { kcal: 250, proteinas: 18, carbos: 0, grasas: 20 };
+    const [plato, sola, otro] = corregirAproximado(registros, 'estimado:medalla', valores);
+    expect(comoPlato(plato.alimento).ingredientes[1].alimento).toMatchObject({ kcal: 250, fuente: FUENTE_CORREGIDA });
+    expect(plato.cantidad).toEqual({ modo: 'gramos', gramos: 150 });
+    expect(nutrientesRegistro(plato).kcal).toBe(325);
+    expect(sola.alimento).toMatchObject({ kcal: 250, fuente: FUENTE_CORREGIDA });
+    expect(otro).toBe(registros[2]);
+    // un plato sin ese ingrediente queda igual
+    expect(corregirAproximado(registros, 'estimado:otra', valores)[0]).toBe(registros[0]);
+  });
+});
+
+describe('cambios sin guardar en la hoja del plato', () => {
+  const queso = alimento('casera:queso');
+  test('otros gramos, un ingrediente menos o uno más: hay cambios', () => {
+    expect(platoCambiado(hamburguesa, cambiarGramosIngrediente(hamburguesa, 0, 120))).toBe(true);
+    expect(platoCambiado(hamburguesa, quitarIngredienteDe(hamburguesa, 1)!)).toBe(true);
+    expect(platoCambiado(hamburguesa, agregarIngredienteA(hamburguesa, queso, 20))).toBe(true);
+    expect(platoCambiado(hamburguesa, escalarPlato(hamburguesa, 300))).toBe(true);
+  });
+
+  test('igual, o sólo con valores corregidos (eso ya se guardó): sin cambios', () => {
+    expect(platoCambiado(hamburguesa, hamburguesa)).toBe(false);
+    expect(platoCambiado(hamburguesa, crearPlato({ ...hamburguesa, ingredientes: [...ingredientes] }))).toBe(false);
+    const valores = { kcal: 250, proteinas: 18, carbos: 0, grasas: 20 };
+    expect(platoCambiado(hamburguesa, corregirIngredienteDe(hamburguesa, 'estimado:medalla', valores, FUENTE_CORREGIDA))).toBe(false);
+  });
+
+  test('lo que no es un plato nunca pregunta', () => {
+    expect(platoCambiado(pan, medalla)).toBe(false);
+    expect(platoCambiado(hamburguesa, pan)).toBe(false);
   });
 });
