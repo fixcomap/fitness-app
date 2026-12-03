@@ -13,6 +13,9 @@ const CAMPOS = [
   'nutriments',
   'serving_size',
   'serving_quantity',
+  'serving_quantity_unit',
+  'quantity',
+  'product_quantity_unit',
   'image_front_small_url',
 ].join(',');
 
@@ -92,7 +95,22 @@ export function leerPorcionOff(servingSize: unknown, servingQuantity: unknown): 
   return { nombre, plural: /[aeiou]$/.test(nombre) ? `${nombre}s` : `${nombre}es`, gramos, estimada: false };
 }
 
-// Un producto de Open Food Facts como alimento. null si no tiene nombre o no tiene kcal.
+// Unidades de volumen: ml, cl, dl, l (también "lt", "lts", "litro", "litros").
+const VOLUMEN = /^(ml|cl|dl|l|lt|lts|litros?)$/i;
+const CANTIDAD_EN_VOLUMEN = /\d+(?:[.,]\d+)?\s*(ml|cl|dl|l|lt|lts|litros?)\b/i;
+
+// Si el envase viene en ml o L (una bebida, una leche, un aceite): por la unidad que declara Open Food
+// Facts del envase o de la porción, o por el texto del contenido ("1,5 L", "200 ml").
+export function esLiquidoOff(producto: Record<string, unknown>): boolean {
+  if (VOLUMEN.test(texto(producto.product_quantity_unit)) || VOLUMEN.test(texto(producto.serving_quantity_unit))) {
+    return true;
+  }
+  return CANTIDAD_EN_VOLUMEN.test(texto(producto.quantity));
+}
+
+// Un producto de Open Food Facts como alimento. null si no tiene nombre o no tiene kcal. Si viene en ml,
+// es líquido con densidad 1: en las bebidas, Open Food Facts da los valores cada 100 ml, así que 100 ml
+// cuentan como esos 100 (y la porción "200 ml", como 200 g).
 export function alimentoDesdeOff(producto: unknown): Alimento | null {
   if (typeof producto !== 'object' || producto === null) return null;
   const p = producto as Record<string, unknown>;
@@ -116,6 +134,7 @@ export function alimentoDesdeOff(producto: unknown): Alimento | null {
     grasas: redondear(numero(n.fat_100g) ?? 0),
     porciones: porcion ? [porcion] : [],
     fuente: 'Open Food Facts',
+    ...(esLiquidoOff(p) && { densidad: 1, liquido: true }),
   });
 }
 
