@@ -1,5 +1,5 @@
 // Cuánto se come de un alimento (en unidades o en gramos) y sus kcal y macros.
-import type { Alimento, Nutrientes } from './alimentos';
+import { esPlato, gramosPlato, type Alimento, type Nutrientes } from './alimentos';
 
 export type Cantidad =
   | { modo: 'unidades'; unidades: number; porcion: number } // porcion: índice en alimento.porciones
@@ -17,8 +17,9 @@ const acotar = (x: number, { min, max }: { min: number; max: number }) => Math.m
 const siguiente = (x: number, paso: number, sentido: 1 | -1) =>
   sentido > 0 ? (Math.floor(x / paso + 1e-9) + 1) * paso : (Math.ceil(x / paso - 1e-9) - 1) * paso;
 
-// Lo que se propone al elegir un alimento: 1 unidad si tiene porciones, si no 100 g.
+// Lo que se propone al elegir un alimento: 1 unidad si tiene porciones, si no 100 g. Un plato, entero.
 export function cantidadInicial(alimento: Alimento): Cantidad {
+  if (esPlato(alimento)) return { modo: 'gramos', gramos: gramosPlato(alimento.ingredientes) };
   return alimento.porciones.length > 0
     ? { modo: 'unidades', unidades: 1, porcion: 0 }
     : { modo: 'gramos', gramos: 100 };

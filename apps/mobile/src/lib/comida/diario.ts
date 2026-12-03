@@ -1,6 +1,17 @@
 // Diario de comidas: lo que se comió cada día, por comida (desayuno, almuerzo…).
 // Cada registro guarda una copia del alimento, así el diario y "Recientes" andan sin internet.
-import { esManual, leerAlimento, type Alimento, type Nutrientes } from './alimentos';
+import {
+  crearPlato,
+  escalarPlato,
+  esManual,
+  esPlato,
+  gramosPlato,
+  leerAlimento,
+  MAXIMO_GRAMOS_PLATO,
+  type Alimento,
+  type Ingrediente,
+  type Nutrientes,
+} from './alimentos';
 import { leerCantidad, nutrientesCantidad, sumarNutrientes, type Cantidad } from './porciones';
 
 export const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena', 'snacks'] as const;
@@ -38,6 +49,16 @@ export interface RegistroComida {
 // Se guardan los últimos 120 días.
 export const DIAS_GUARDADOS = 120;
 
+// Un plato siempre pesa lo que suman sus ingredientes: si se pide otro peso, se escalan en proporción.
+// Los demás alimentos quedan como están.
+function platoConCantidad(alimento: Alimento, cantidad: Cantidad): { alimento: Alimento; cantidad: Cantidad } {
+  if (!esPlato(alimento)) return { alimento, cantidad };
+  const actuales = gramosPlato(alimento.ingredientes);
+  const pedidos = cantidad.modo === 'gramos' ? cantidad.gramos : actuales;
+  const plato = pedidos === actuales ? alimento : escalarPlato(alimento, pedidos);
+  return { alimento: plato, cantidad: { modo: 'gramos', gramos: gramosPlato(plato.ingredientes) } };
+}
+
 export function nuevoRegistro(
   dia: string,
   comida: Comida,
@@ -46,7 +67,7 @@ export function nuevoRegistro(
   ahora: Date,
   id = `${ahora.getTime()}-${Math.random().toString(36).slice(2, 8)}`,
 ): RegistroComida {
-  return { id, dia, comida, alimento, cantidad, creado: ahora.toISOString() };
+  return { id, dia, comida, ...platoConCantidad(alimento, cantidad), creado: ahora.toISOString() };
 }
 
 // Agrega el registro y descarta los días más viejos que DIAS_GUARDADOS.
@@ -93,7 +114,28 @@ export function editarRegistro(
   id: string,
   cambios: Partial<Pick<RegistroComida, 'cantidad' | 'comida'>>,
 ): RegistroComida[] {
-  return registros.map((r) => (r.id === id ? { ...r, ...cambios } : r));
+  return registros.map((r) => {
+    if (r.id !== id) return r;
+    const editado = { ...r, ...cambios };
+    return cambios.cantidad ? { ...editado, ...platoConCantidad(r.alimento, cambios.cantidad) } : editado;
+  });
+}
+
+// Cambia los ingredientes de un plato del diario (un ingrediente con otros gramos, o uno menos). El plato
+// pasa a pesar lo que suman; sin ingredientes, se borra el registro. Si pesaría de más, no cambia.
+export function editarPlato(
+  registros: readonly RegistroComida[],
+  id: string,
+  ingredientes: readonly Ingrediente[],
+): RegistroComida[] {
+  const registro = registros.find((r) => r.id === id);
+  if (!registro || !esPlato(registro.alimento)) return [...registros];
+  if (ingredientes.length === 0) return borrarRegistro(registros, id);
+  const gramos = gramosPlato(ingredientes);
+  if (gramos < 1 || gramos > MAXIMO_GRAMOS_PLATO) return [...registros];
+  const { id: alimentoId, nombre, fuente } = registro.alimento;
+  const alimento = crearPlato({ id: alimentoId, nombre, fuente, ingredientes: [...ingredientes] });
+  return registros.map((r) => (r.id === id ? { ...r, alimento, cantidad: { modo: 'gramos', gramos } } : r));
 }
 
 export function borrarRegistro(registros: readonly RegistroComida[], id: string): RegistroComida[] {
@@ -167,7 +209,11 @@ function leerRegistro(x: unknown): RegistroComida | null {
     return null;
   }
   const alimento = leerAlimento(r.alimento);
-  const cantidad = alimento && leerCantidad(r.cantidad, alimento);
+  // Un plato pesa lo que suman sus ingredientes, aunque se haya guardado otra cantidad.
+  const cantidad =
+    alimento && esPlato(alimento)
+      ? ({ modo: 'gramos', gramos: gramosPlato(alimento.ingredientes) } as const)
+      : alimento && leerCantidad(r.cantidad, alimento);
   if (!alimento || !cantidad) return null;
   return { id: r.id, dia: r.dia, comida: r.comida as Comida, alimento, cantidad, creado: r.creado };
 }

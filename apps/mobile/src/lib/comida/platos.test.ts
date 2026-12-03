@@ -1,0 +1,186 @@
+// Platos compuestos (la hamburguesa de la foto): sus ingredientes en el modelo y en el diario.
+import {
+  crearPlato,
+  esAproximado,
+  escalarPlato,
+  esPlato,
+  leerAlimento,
+  subtituloAlimento,
+  valoresPlato,
+  type Alimento,
+  type Ingrediente,
+} from './alimentos';
+import {
+  alimentosRecientes,
+  diaComidas,
+  editarPlato,
+  editarRegistro,
+  leerDiarioGuardado,
+  nuevoRegistro,
+  nutrientesRegistro,
+  type RegistroComida,
+} from './diario';
+import { cantidadInicial, nutrientesDe, sumarNutrientes } from './porciones';
+
+const alimento = (id: string, valores: Partial<Alimento> = {}): Alimento => ({
+  id,
+  nombre: id,
+  origen: 'casera',
+  marca: null,
+  codigo: null,
+  imagen: null,
+  kcal: 100,
+  proteinas: 10,
+  carbos: 10,
+  grasas: 1,
+  porciones: [],
+  fuente: 'prueba',
+  ...valores,
+});
+
+// Cada 100 g: pan 200 kcal (P 10 / C 20 / G 5) y medalla 100 kcal (P 20 / C 0 / G 2).
+const pan = alimento('casera:pan', { kcal: 200, proteinas: 10, carbos: 20, grasas: 5 });
+const medalla = alimento('estimado:medalla', { origen: 'estimado', kcal: 100, proteinas: 20, carbos: 0, grasas: 2 });
+const ingredientes: Ingrediente[] = [
+  { alimento: pan, gramos: 100 },
+  { alimento: medalla, gramos: 50 },
+];
+const hamburguesa = crearPlato({ id: 'plato:1', nombre: 'Hamburguesa con pan', fuente: 'Foto', ingredientes });
+const comoPlato = (a: Alimento) => {
+  if (!esPlato(a)) throw new Error('no es un plato');
+  return a;
+};
+const gramosDeIngredientes = (a: Alimento) => (a.ingredientes ?? []).map((i) => i.gramos);
+const hora = (h: number) => new Date(2026, 11, 3, h);
+const almuerzo = (a: Alimento, gramos: number, id = 'r1') =>
+  nuevoRegistro('2026-12-03', 'almuerzo', a, { modo: 'gramos', gramos }, hora(13), id);
+
+describe('el plato en el modelo', () => {
+  test('sus valores cada 100 g salen de los ingredientes', () => {
+    // 150 g: 250 kcal, P 20, C 20, G 6
+    expect(valoresPlato(ingredientes)).toEqual({ kcal: 166.67, proteinas: 13.33, carbos: 13.33, grasas: 4 });
+    expect(hamburguesa).toMatchObject({ origen: 'plato', porciones: [], kcal: 166.67, ingredientes });
+    expect(esPlato(hamburguesa)).toBe(true);
+    expect(esPlato(pan)).toBe(false);
+  });
+
+  test('entero, suma lo mismo que sus ingredientes', () => {
+    const suma = sumarNutrientes(ingredientes.map((i) => nutrientesDe(i.alimento, i.gramos)));
+    expect(nutrientesDe(hamburguesa, 150)).toEqual(suma);
+    expect(suma).toEqual({ kcal: 250, proteinas: 20, carbos: 20, grasas: 6 });
+  });
+
+  test('se propone entero y el subtítulo dice cuántos ingredientes tiene', () => {
+    expect(cantidadInicial(hamburguesa)).toEqual({ modo: 'gramos', gramos: 150 });
+    expect(subtituloAlimento(hamburguesa)).toBe('Plato con 2 ingredientes · 167 kcal / 100 g');
+  });
+
+  test('no es aproximado como plato: lo aproximado es cada ingrediente estimado', () => {
+    expect(esAproximado(hamburguesa)).toBe(false);
+    expect(esAproximado(medalla)).toBe(true);
+  });
+
+  test('escalarlo cambia todos los ingredientes en proporción, cada uno con al menos 1 g', () => {
+    expect(gramosDeIngredientes(escalarPlato(hamburguesa, 300))).toEqual([200, 100]);
+    expect(gramosDeIngredientes(escalarPlato(hamburguesa, 100))).toEqual([66.7, 33.3]);
+    expect(gramosDeIngredientes(escalarPlato(hamburguesa, 1.5))).toEqual([1, 1]);
+    expect(escalarPlato(hamburguesa, 300).kcal).toBe(166.67);
+  });
+});
+
+describe('el plato guardado', () => {
+  const guardado = () => JSON.parse(JSON.stringify(hamburguesa));
+
+  test('ida y vuelta por JSON', () => {
+    expect(leerAlimento(guardado())).toEqual(hamburguesa);
+  });
+
+  test('los valores se recalculan de los ingredientes', () => {
+    expect(leerAlimento({ ...guardado(), kcal: 999, grasas: 50 })).toEqual(hamburguesa);
+  });
+
+  test('con los ingredientes rotos queda aproximado, con los valores que tenía y sin ingredientes', () => {
+    const rotos = [
+      undefined,
+      [],
+      [{ alimento: pan, gramos: 0 }],
+      [{ alimento: { nombre: 'sin id' }, gramos: 10 }],
+      [{ alimento: hamburguesa, gramos: 100 }], // un plato no lleva otro plato
+      [{ alimento: pan, gramos: 1500 }, { alimento: medalla, gramos: 600 }], // pesaría más de 2 kg
+    ];
+    for (const ingredientesRotos of rotos) {
+      const leido = leerAlimento({ ...guardado(), ingredientes: ingredientesRotos });
+      expect(leido).toMatchObject({ id: 'plato:1', origen: 'estimado', kcal: 166.67, proteinas: 13.33 });
+      expect(leido).not.toHaveProperty('ingredientes');
+    }
+  });
+
+  test('los demás alimentos no llevan ingredientes, aunque los tengan guardados', () => {
+    expect(leerAlimento({ ...pan, ingredientes })).toEqual(pan);
+  });
+});
+
+describe('el plato en el diario', () => {
+  test('cargado entero queda igual, y cuenta lo mismo que sus ingredientes', () => {
+    const r = almuerzo(hamburguesa, 150);
+    expect(r.alimento).toBe(hamburguesa);
+    expect(r.cantidad).toEqual({ modo: 'gramos', gramos: 150 });
+    expect(nutrientesRegistro(r)).toEqual({ kcal: 250, proteinas: 20, carbos: 20, grasas: 6 });
+  });
+
+  test('cargado con otro peso: los ingredientes se escalan y el registro pesa lo que suman', () => {
+    const r = almuerzo(hamburguesa, 300);
+    expect(gramosDeIngredientes(r.alimento)).toEqual([200, 100]);
+    expect(r.cantidad).toEqual({ modo: 'gramos', gramos: 300 });
+    expect(nutrientesRegistro(r).kcal).toBe(500);
+  });
+
+  test('el − y + del plato (editar la cantidad) escalan los ingredientes; cambiar la comida no', () => {
+    const registros = [almuerzo(hamburguesa, 150)];
+    const [menos] = editarRegistro(registros, 'r1', { cantidad: { modo: 'gramos', gramos: 100 } });
+    expect(gramosDeIngredientes(menos.alimento)).toEqual([66.7, 33.3]);
+    expect(menos.cantidad).toEqual({ modo: 'gramos', gramos: 100 });
+    const [cena] = editarRegistro(registros, 'r1', { comida: 'cena' });
+    expect(cena.alimento).toBe(hamburguesa);
+    expect(cena.comida).toBe('cena');
+  });
+
+  test('editar un ingrediente: el plato pasa a pesar y valer lo que suman', () => {
+    const registros = [almuerzo(hamburguesa, 150), almuerzo(pan, 50, 'r2')];
+    const sinMedalla = [{ alimento: pan, gramos: 80 }];
+    const [plato, otro] = editarPlato(registros, 'r1', sinMedalla);
+    expect(plato.cantidad).toEqual({ modo: 'gramos', gramos: 80 });
+    expect(plato.alimento).toMatchObject({ id: 'plato:1', nombre: 'Hamburguesa con pan', kcal: 200, ingredientes: sinMedalla });
+    expect(nutrientesRegistro(plato).kcal).toBe(160);
+    expect(otro).toBe(registros[1]);
+  });
+
+  test('sin ingredientes se borra el registro; si pesaría de más o no es un plato, no cambia', () => {
+    const registros = [almuerzo(hamburguesa, 150), almuerzo(pan, 50, 'r2')];
+    expect(editarPlato(registros, 'r1', []).map((r) => r.id)).toEqual(['r2']);
+    expect(editarPlato(registros, 'r1', [{ alimento: pan, gramos: 2500 }])).toEqual(registros);
+    expect(editarPlato(registros, 'r2', ingredientes)).toEqual(registros);
+  });
+
+  test('en los totales del día y en Recientes, como cualquier alimento', () => {
+    const registros = [almuerzo(hamburguesa, 150), almuerzo(pan, 50, 'r2')];
+    expect(diaComidas(registros, '2026-12-03').totales.kcal).toBe(350);
+    expect(alimentosRecientes(registros).map((a) => a.id)).toContain('plato:1');
+  });
+
+  test('guardado con otra cantidad, al leerlo pesa lo que suman sus ingredientes', () => {
+    const guardado: RegistroComida = { ...almuerzo(hamburguesa, 150), cantidad: { modo: 'gramos', gramos: 400 } };
+    const [leido] = leerDiarioGuardado(JSON.parse(JSON.stringify([guardado])));
+    expect(leido.cantidad).toEqual({ modo: 'gramos', gramos: 150 });
+    expect(comoPlato(leido.alimento).ingredientes).toEqual(ingredientes);
+  });
+
+  test('guardado con los ingredientes rotos: queda aproximado y los totales no cambian', () => {
+    const r = almuerzo(hamburguesa, 150);
+    const roto = JSON.parse(JSON.stringify({ ...r, alimento: { ...r.alimento, ingredientes: [{ gramos: 3 }] } }));
+    const [leido] = leerDiarioGuardado([roto]);
+    expect(leido.alimento.origen).toBe('estimado');
+    expect(leido.cantidad).toEqual({ modo: 'gramos', gramos: 150 });
+    expect(nutrientesRegistro(leido)).toEqual(nutrientesRegistro(r));
+  });
+});
