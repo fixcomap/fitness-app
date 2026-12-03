@@ -7,8 +7,8 @@ export type Cantidad =
 
 export const LIMITES_CANTIDAD = {
   unidades: { min: 0.5, max: 20, paso: 0.5 },
-  // desde 1 g: 5 ml de aceite son 4,6 g. El + y − van de a 5 hasta 50 g y de a 10 desde ahí (ver cambiarCantidad).
-  gramos: { min: 1, max: 2000, pasoFino: 5, hastaPasoFino: 50, paso: 10 },
+  // desde 1 g: 5 ml de aceite son 4,6 g. El + y − van de a 5 hasta 100 g y de a 10 desde ahí (ver cambiarCantidad).
+  gramos: { min: 1, max: 2000, pasoFino: 5, hastaPasoFino: 100, paso: 10 },
 } as const;
 
 const redondear = (x: number, paso: number) => Math.round(x / paso) * paso;
@@ -65,8 +65,8 @@ export function sumarNutrientes(lista: readonly Nutrientes[]): Nutrientes {
   };
 }
 
-// El botón − o +: de a media unidad; en gramos, al múltiplo de 5 siguiente o anterior hasta 50 g y de 10
-// desde ahí (1 → 5 → 10 … 45 → 50 → 60; 23 → 25 o 20). Debajo de 5 g, el − va al mínimo (1 g).
+// El botón − o +: de a media unidad; en gramos, al múltiplo de 5 siguiente o anterior hasta 100 g y de 10
+// desde ahí (1 → 5 → 10 … 95 → 100 → 110; 23 → 25 o 20). Debajo de 5 g, el − va al mínimo (1 g).
 export function cambiarCantidad(cantidad: Cantidad, sentido: 1 | -1): Cantidad {
   if (cantidad.modo === 'unidades') {
     const l = LIMITES_CANTIDAD.unidades;

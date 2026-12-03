@@ -72,8 +72,10 @@ describe('cambiarCantidad', () => {
   const gramos = (g: number, sentido: 1 | -1) =>
     (cambiarCantidad({ modo: 'gramos', gramos: g }, sentido) as { gramos: number }).gramos;
 
-  test('gramos de a 10 desde 50 g, al múltiplo siguiente o anterior', () => {
+  test('gramos de a 10 desde 100 g, al múltiplo siguiente o anterior', () => {
     expect(gramos(100, 1)).toBe(110);
+    expect(gramos(110, -1)).toBe(100);
+    expect(gramos(103, 1)).toBe(110);
     expect(gramos(155, 1)).toBe(160);
     expect(gramos(155, -1)).toBe(150);
     expect(gramos(200, 1)).toBe(210);
@@ -81,15 +83,15 @@ describe('cambiarCantidad', () => {
     expect(gramos(2000, 1)).toBe(2000);
   });
 
-  test('gramos de a 5 hasta 50 g; fuera de múltiplo, al siguiente o anterior de 5', () => {
+  test('gramos de a 5 hasta 100 g; fuera de múltiplo, al siguiente o anterior de 5', () => {
     expect(gramos(23, 1)).toBe(25);
     expect(gramos(23, -1)).toBe(20);
-    expect(gramos(45, 1)).toBe(50);
-    expect(gramos(50, 1)).toBe(60);
-    expect(gramos(52, 1)).toBe(60);
-    expect(gramos(55, -1)).toBe(50);
-    expect(gramos(60, -1)).toBe(50);
-    expect(gramos(50, -1)).toBe(45);
+    expect(gramos(50, 1)).toBe(55);
+    expect(gramos(60, -1)).toBe(55);
+    expect(gramos(95, 1)).toBe(100);
+    expect(gramos(97, 1)).toBe(100);
+    expect(gramos(100, -1)).toBe(95);
+    expect(gramos(103, -1)).toBe(100);
   });
 
   test('debajo de 5 g: el + va a 5 y el − al mínimo (1 g)', () => {
@@ -151,15 +153,17 @@ describe('campo de gramos desde 1 g (bug en iPhone: se veía 1, 10, 20, 3, 4, 50
     return textos;
   };
 
-  test('con + desde 1 g: de a 5 hasta 50 y de a 10 después, siempre con todos los dígitos', () => {
-    expect(['1', ...recorrer(1, 1, 13)]).toEqual([
-      '1', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '60', '70', '80',
+  test('con + desde 1 g: de a 5 hasta 100 y de a 10 después, siempre con todos los dígitos', () => {
+    expect(['1', ...recorrer(1, 1, 23)]).toEqual([
+      '1', '5', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55', '60', '65', '70', '75', '80', '85',
+      '90', '95', '100', '110', '120', '130',
     ]);
   });
 
-  test('con − desde 80 g: de a 10 hasta 50, de a 5 hasta 5, después 1 y se queda ahí', () => {
-    expect(recorrer(80, -1, 15)).toEqual([
-      '70', '60', '50', '45', '40', '35', '30', '25', '20', '15', '10', '5', '1', '1', '1',
+  test('con − desde 130 g: de a 10 hasta 100, de a 5 hasta 5, después 1 y se queda ahí', () => {
+    expect(recorrer(130, -1, 26)).toEqual([
+      '120', '110', '100', '95', '90', '85', '80', '75', '70', '65', '60', '55', '50', '45', '40', '35', '30',
+      '25', '20', '15', '10', '5', '1', '1', '1', '1',
     ]);
     // 5 ml de aceite: + va a 5 y − al mínimo
     expect(recorrer(4.6, 1, 1)).toEqual(['5']);

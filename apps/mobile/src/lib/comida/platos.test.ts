@@ -355,7 +355,7 @@ describe('el − y + del plato entero (el bug de la tarta en el iPhone)', () => 
     }
   });
 
-  test('lo que no es un plato sigue con el paso de siempre (de a 10 arriba de 50 g)', () => {
+  test('lo que no es un plato sigue con el paso de siempre (de a 10 arriba de 100 g)', () => {
     expect(pasoCantidad(pan, { modo: 'gramos', gramos: 200 }, -1)).toEqual({ modo: 'gramos', gramos: 190 });
   });
 });
