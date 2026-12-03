@@ -24,6 +24,7 @@ import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
 import { useReiniciarApp } from '../estado/Reinicio';
+import { CREDITOS, FUENTES_DATOS } from '../lib/acercaDe';
 import { crearClienteApi } from '../lib/api';
 import {
   borrarTodoEnCelu,
@@ -134,6 +135,10 @@ export function PerfilScreen({ onVolver }: { onVolver: () => void }) {
           <BorrarMisDatos />
         </Seccion>
 
+        <Seccion titulo="Acerca de">
+          <AcercaDe />
+        </Seccion>
+
         {__DEV__ && (
           <Seccion titulo="Desarrollo">
             <Pressable
@@ -194,6 +199,30 @@ const VALIDACION = { nivelYLugarOpcionales: true };
 
 // Datos, objetivos, nivel y lugar editables. Al guardar, las metas se recalculan solas (salen del perfil).
 // Borra todo: lo del servidor (DELETE /usuario) y, si salió bien, lo del celu. Pide confirmar dos veces.
+// Las fuentes de los datos (con su licencia, como pide la de Open Food Facts) y los créditos.
+function AcercaDe() {
+  return (
+    <View style={[styles.tarjeta, styles.acercaDe]}>
+      <Text style={styles.subtitulo}>Fuentes de datos</Text>
+      {FUENTES_DATOS.map((f) => (
+        <View key={f.nombre} style={styles.fuente}>
+          <Pressable onPress={() => Linking.openURL(f.url)} hitSlop={4} accessibilityRole="link">
+            <Text style={styles.enlace}>{f.nombre}</Text>
+          </Pressable>
+          <Text style={styles.ayuda}>{f.usoEnLaApp}</Text>
+          <Text style={styles.ayuda}>Licencia: {f.licencia}</Text>
+        </View>
+      ))}
+      <Text style={[styles.subtitulo, styles.subtituloCreditos]}>Créditos</Text>
+      {CREDITOS.map((c) => (
+        <Text key={c.que} style={styles.ayuda}>
+          <Text style={styles.negrita}>{c.que}:</Text> {c.quien}
+        </Text>
+      ))}
+    </View>
+  );
+}
+
 function BorrarMisDatos() {
   const reiniciar = useReiniciarApp();
   const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
@@ -433,6 +462,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textoProbar: { color: colores.oro, fontSize: 14, fontWeight: '800' },
+  acercaDe: { gap: espacios.s },
+  subtitulo: { color: colores.texto, fontSize: 16, fontWeight: '800' },
+  subtituloCreditos: { marginTop: espacios.s },
+  fuente: { gap: 2 },
+  enlace: { color: colores.acento, fontSize: 15, fontWeight: '700' },
   pie: { alignItems: 'center', gap: 4, marginTop: espacios.s },
   textoPie: { color: colores.textoSecundario, fontSize: 12 },
 });

@@ -257,7 +257,7 @@
     "carbos": 4.5,
     "grasas": 3,
     "liquido": true,
-    "densidad": 1.03,
+    "densidad": 1,
     "porcion": {
       "texto": "1 vaso 200 ml",
       "cantidad": 200
@@ -279,7 +279,7 @@
     "carbos": 4.8,
     "grasas": 1,
     "liquido": true,
-    "densidad": 1.03,
+    "densidad": 1,
     "porcion": {
       "texto": "200ml",
       "cantidad": 200
@@ -301,7 +301,7 @@
     "carbos": 4.8,
     "grasas": 3,
     "liquido": true,
-    "densidad": 1.03,
+    "densidad": 1,
     "porcion": {
       "texto": "1 vaso (200 ml)",
       "cantidad": 200
@@ -323,7 +323,7 @@
     "carbos": 12.5,
     "grasas": 1.1,
     "liquido": true,
-    "densidad": 1.03,
+    "densidad": 1,
     "porcion": {
       "texto": "200 ml (1 vaso)",
       "cantidad": 200

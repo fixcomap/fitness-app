@@ -46,7 +46,9 @@ const CAMPOS_FICHA = [
 ].join(',');
 // Bebidas y lácteos que se toman: se cargan en ml.
 const CATEGORIAS_LIQUIDAS = new Set(['gaseosa', 'gaseosa-zero', 'agua-saborizada', 'jugo', 'cerveza', 'leche', 'chocolatada']);
-const DENSIDAD = { leche: 1.03, chocolatada: 1.03, yogur: 1.05 };
+// En las bebidas, Open Food Facts (y la etiqueta) dan los valores cada 100 ml: con densidad 1, 100 ml cuentan como
+// esos 100 (como hace la app con los envasados en ml). Con la densidad real se contarían de más.
+const DENSIDAD_LIQUIDOS = 1;
 
 const argumento = (nombre, porDefecto) => {
   const i = process.argv.indexOf(`--${nombre}`);
@@ -265,7 +267,7 @@ for (const [i, p] of productos.entries()) {
     proteinas: redondear1(v.proteinas),
     carbos: redondear1(v.carbos),
     grasas: redondear1(v.grasas),
-    ...(liquido ? { liquido: true, densidad: DENSIDAD[p.categoria] ?? 1 } : {}),
+    ...(liquido ? { liquido: true, densidad: DENSIDAD_LIQUIDOS } : {}),
     porcion:
       aMano?.porcion ?? (f.serving_size ? { texto: f.serving_size, cantidad: numero(f.serving_quantity) ?? null } : null),
     ...(aMano ? { verificado: { fecha: aMano.verificado, etiqueta: aMano.etiqueta } } : {}),

@@ -9,6 +9,7 @@ import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { useComidas } from '../estado/Comidas';
 import { ALIMENTOS_CASEROS, buscarAlimentos, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
+import { ALIMENTOS_COMUNES } from '../lib/comida/comunes';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
 import { alimentosRecientes, NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
 import { NOMBRE_PESTANA, pestanaInicial, pestanasBuscador, type PestanaBuscador } from '../lib/comida/favoritos';
@@ -29,7 +30,7 @@ import { colores, radios } from '../theme/tema';
 // Se busca en Open Food Facts después de dejar de escribir un rato, y desde 3 letras.
 const ESPERA_BUSQUEDA_MS = 400;
 const MINIMO_LETRAS = 3;
-// Cuántos alimentos locales (propios y caseras) se muestran como mucho.
+// Cuántos alimentos locales (propios, caseras y comunes) se muestran como mucho.
 const MAXIMO_LOCALES = 40;
 
 type EstadoEnvasados =
@@ -84,10 +85,10 @@ export function BuscarAlimentoScreen({
   useEffect(() => () => pedido.current?.abort(), []);
 
   const consulta = normalizar(texto);
-  // Propios y caseras juntos, lo más parecido arriba; si empatan, los propios (si alguien lo creó, es lo que
-  // busca).
+  // Propios, caseras y comunes de Argentina juntos, lo más parecido arriba; si empatan, los propios (si
+  // alguien lo creó, es lo que busca).
   const locales = useMemo(
-    () => buscarAlimentos(texto, [...propios, ...ALIMENTOS_CASEROS], MAXIMO_LOCALES),
+    () => buscarAlimentos(texto, [...propios, ...ALIMENTOS_CASEROS, ...ALIMENTOS_COMUNES], MAXIMO_LOCALES),
     [propios, texto],
   );
   const recientes = useMemo(
