@@ -35,8 +35,8 @@ test('ingredientes aceptados: cada uno dice si es un casero', () => {
 });
 
 test('ingredientes descartados: con el motivo de la API, y se listan igual', () => {
-  assert.deepStrictEqual(lineasIngredientes({ gramos: 300, ingredientes: [pan, medalla] }, caseros), [
-    '  ingredientes (2): descartados, suman 200 g y el plato tiene 300 g (más de ±15 %)',
+  assert.deepStrictEqual(lineasIngredientes({ gramos: 400, ingredientes: [pan, medalla] }, caseros), [
+    '  ingredientes (2): descartados, suman 200 g y el plato tiene 400 g (más de ±40 %)',
     '    - pan frances: 80 g, no-aplica, 218 kcal [casero]',
     '    - Medallón de carne: 120 g, cocido, 295 kcal [no está en los caseros]',
   ]);

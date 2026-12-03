@@ -7,8 +7,9 @@ const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena', 'snacks'];
 
 const MAXIMO_ITEMS = 20;
 const ESTADOS = ['crudo', 'cocido', 'no-aplica'];
-// Un plato compuesto: de 2 a 8 ingredientes cuyos gramos sumen los del plato (±15 %).
-const INGREDIENTES = { minimo: 2, maximo: 8, margenGramos: 0.15 };
+// Un plato compuesto: de 2 a 8 ingredientes. El plato pasa a ser su suma, salvo que sus gramos se alejen más
+// de ±40 % de los que estimó la IA para el plato (entonces algo salió mal y se descartan).
+const INGREDIENTES = { minimo: 2, maximo: 8, margenGramos: 0.4 };
 
 // Rangos razonables para una porción: lo que se sale de acá se descarta.
 const esquemaItem = z.object({
@@ -70,6 +71,18 @@ function revisarIngredientes(datos, gramosPlato) {
 
 const leerIngredientes = (datos, gramosPlato) => revisarIngredientes(datos, gramosPlato).ingredientes;
 
+// Gramos, kcal y macros de un plato compuesto: la suma de sus ingredientes ya redondeados.
+function sumaIngredientes(ingredientes) {
+  const suma = (campo) => ingredientes.reduce((total, i) => total + i[campo], 0);
+  return {
+    gramos: suma('gramos'),
+    kcal: suma('kcal'),
+    proteinas: redondear(suma('proteinas'), 1),
+    carbos: redondear(suma('carbos'), 1),
+    grasas: redondear(suma('grasas'), 1),
+  };
+}
+
 // El total se calcula acá (no se le cree a la IA): suma de los ítems ya redondeados.
 function totalFoto(items) {
   const suma = (campo) => items.reduce((total, item) => total + item[campo], 0);
@@ -92,7 +105,7 @@ function leerResultadoFoto(datos) {
     .map(({ item, r }) => {
       const redondeado = redondearItem(r.data);
       const ingredientes = leerIngredientes(item.ingredientes, redondeado.gramos);
-      return ingredientes ? { ...redondeado, ingredientes } : redondeado;
+      return ingredientes ? { ...redondeado, ...sumaIngredientes(ingredientes), ingredientes } : redondeado;
     })
     .slice(0, MAXIMO_ITEMS);
   return { items, total: totalFoto(items) };

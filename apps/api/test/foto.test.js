@@ -2,6 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { INGREDIENTES, leerResultadoFoto, MAXIMO_ITEMS } = require('../src/ia/foto');
 const { ErrorIa } = require('../src/ia/proveedor');
+const { esquemaSalidaFoto, jsonSchema } = require('../src/ia/esquemas');
 const express = require('express');
 const { crearRutasIa } = require('../src/rutasIa');
 const { LIMITES } = require('../src/limites');
@@ -77,6 +78,7 @@ const conIngredientes = (ingredientes, cambios = {}) => leerResultadoFoto({ item
 
 test('un plato compuesto trae sus ingredientes, redondeados como los ítems', () => {
   const item = conIngredientes([pan, medalla, queso]);
+  assert.strictEqual(item.ingredientes.length, 3);
   assert.deepStrictEqual(item.ingredientes[0], {
     nombre: 'Pan integral',
     estado: 'no-aplica',
@@ -90,8 +92,30 @@ test('un plato compuesto trae sus ingredientes, redondeados como los ítems', ()
     item.ingredientes.map((i) => i.estado),
     ['no-aplica', 'cocido', 'no-aplica'],
   );
-  // el total sigue siendo el de los ítems
-  assert.strictEqual(leerResultadoFoto({ items: [{ ...hamburguesa, ingredientes: [pan, medalla] }] }).total.kcal, 575);
+});
+
+test('el plato toma gramos, kcal y macros de la suma de sus ingredientes (no de lo que dijo la IA)', () => {
+  // La IA dijo 300 g y 650 kcal, pero sus ingredientes suman 220 g y 575 kcal (27 % menos: se aceptan).
+  const datos = { items: [{ ...hamburguesa, gramos: 300, kcal: 650, proteinas: 50, carbos: 40, grasas: 30, ingredientes: [pan, medalla, queso] }] };
+  const { items, total } = leerResultadoFoto(datos);
+  const { ingredientes, ...plato } = items[0];
+  assert.strictEqual(ingredientes.length, 3);
+  assert.deepStrictEqual(plato, {
+    nombre: 'Hamburguesa con pan integral',
+    gramos: 220,
+    kcal: 575,
+    proteinas: 41.8,
+    carbos: 36.3,
+    grasas: 28.7,
+    confianza: 0.8,
+  });
+  assert.strictEqual(total.kcal, 575);
+  assert.strictEqual(total.gramos, 220);
+});
+
+test('el esquema pide los ingredientes antes que los valores del plato', () => {
+  const campos = Object.keys(jsonSchema(esquemaSalidaFoto).properties.items.items.properties);
+  assert.deepStrictEqual(campos.slice(0, 3), ['nombre', 'ingredientes', 'gramos']);
 });
 
 test('sin ingredientes (lista vacía o sin el campo), el ítem queda como antes: sin la clave', () => {
@@ -111,14 +135,16 @@ test('ingredientes no confiables: se descartan todos y el plato queda entero', (
   descartados([pan, { ...medalla, estado: 'frito' }, queso]); // uno inválido
   descartados([pan, { ...medalla, kcal: -5 }, queso]);
   descartados([pan, medalla, { ...queso, gramos: 0.2 }]); // redondeado a 0 g
-  // los gramos no suman los del plato (220 g ± 15 %)
-  descartados([pan, medalla], { gramos: 260 });
-  descartados([pan, medalla, queso, { ...queso, gramos: 40 }]);
+  // 220 g de ingredientes, más de ±40 % de lo que la IA dijo del plato: queda el plato de la IA
+  descartados([pan, medalla, queso], { gramos: 400 });
+  descartados([pan, medalla, queso], { gramos: 150 });
+  assert.strictEqual(conIngredientes([pan, medalla, queso], { gramos: 400 }).kcal, 575);
 });
 
-test('los gramos de los ingredientes pueden diferir un poco de los del plato (hasta 15 %)', () => {
-  // 220 g de ingredientes para un plato de 250 g: 12 % de diferencia
-  assert.strictEqual(conIngredientes([pan, medalla, queso], { gramos: 250 }).ingredientes.length, 3);
+test('los gramos de los ingredientes pueden diferir hasta 40 % de los del plato', () => {
+  // 220 g de ingredientes: 360 g es 39 % más y 160 g, 38 % menos
+  assert.strictEqual(conIngredientes([pan, medalla, queso], { gramos: 360 }).gramos, 220);
+  assert.strictEqual(conIngredientes([pan, medalla, queso], { gramos: 160 }).gramos, 220);
 });
 
 test('como mucho MAXIMO_ITEMS ítems', () => {

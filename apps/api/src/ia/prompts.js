@@ -23,7 +23,7 @@ Ingredientes:
 - Para todo lo demás (milanesa, empanada, pizza, tarta, una fruta, una bebida) la lista de ingredientes va vacía.
 - Entre 2 y 8 ingredientes, solo los que se ven o son parte obvia del plato.
 - Cada ingrediente con sus gramos, si está crudo o cocido (o no-aplica, como el pan o el queso) y sus kcal y macros de esa cantidad, no por 100 g.
-- Los gramos de los ingredientes suman los gramos del plato, y sus kcal y macros suman las del plato.
+- Calculá primero los ingredientes y después poné como gramos, kcal y macros del plato la suma exacta de los de sus ingredientes.
 - Para el nombre de cada ingrediente, usá tal cual uno de la lista de comidas de la app si es ese alimento; si no está, un nombre común y corto ("pan integral", "carne vacuna cocida").`;
 
 const NOMBRE_COMIDA = {

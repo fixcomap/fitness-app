@@ -184,7 +184,8 @@ test('el prompt de la foto pide comida argentina, porciones conservadoras y no i
   // Ingredientes solo en platos compuestos, sumando el plato y con los nombres de la base.
   assert.match(SISTEMA_FOTO, /hamburguesa con pan, estofado de carne con papas/);
   assert.match(SISTEMA_FOTO, /la lista de ingredientes va vacía/);
-  assert.match(SISTEMA_FOTO, /suman los gramos del plato/);
+  assert.match(SISTEMA_FOTO, /Calculá primero los ingredientes/);
+  assert.match(SISTEMA_FOTO, /la suma exacta de los de sus ingredientes/);
   assert.match(SISTEMA_FOTO, /lista de comidas de la app/);
   assert.strictEqual(textoFoto('almuerzo'), 'Estimá qué hay en esta foto y cuánto. Es el almuerzo.');
   assert.strictEqual(textoFoto(null), 'Estimá qué hay en esta foto y cuánto.');
