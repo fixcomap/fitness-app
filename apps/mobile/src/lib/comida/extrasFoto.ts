@@ -104,6 +104,7 @@ export function eleccionDe(item: ItemResultado): { medida: Medida; cantidad: num
     const ml = item.extra === 'aceite' ? ML_ACEITE.find((m) => gramosDeMl(m) === c.gramos) : undefined;
     return ml === undefined ? null : { medida: 'ml', cantidad: ml };
   }
+  if (c.modo === 'ml') return null; // la tarjeta carga el aceite en gramos
   if (!cantidadesDe('cucharada').includes(c.unidades)) return null;
   const nombre = item.alimento.porciones[c.porcion]?.nombre;
   return nombre === 'cucharada' || nombre === 'cucharadita' ? { medida: nombre, cantidad: c.unidades } : null;
