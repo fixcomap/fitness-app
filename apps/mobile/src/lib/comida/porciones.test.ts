@@ -52,7 +52,7 @@ test('cantidad inicial: 1 unidad, o 100 g si no hay porciones', () => {
 test('gramos de unidades y de gramos', () => {
   expect(gramosDe(milanesa, { ...una, unidades: 1.5 })).toBe(225);
   expect(gramosDe(milanesa, { modo: 'gramos', gramos: 80 })).toBe(80);
-  expect(gramosDe(sinPorciones, una)).toBe(0);
+  expect(gramosDe(sinPorciones, { ...una, porcion: 9 })).toBe(0); // una porción que no tiene
 });
 
 test('kcal y macros de la porción (1 milanesa = 368 kcal, como en el diseño)', () => {
@@ -119,9 +119,16 @@ describe('cambiarModo', () => {
     expect(cambiarModo(milanesa, { modo: 'gramos', gramos: 20 }, 'unidades')).toEqual({ ...una, unidades: 0.5 });
   });
 
-  test('sin porciones, se queda en gramos', () => {
+  test('sin porción propia, a la genérica que más se acerca (100 g → ½ vaso, no 20 cucharaditas)', () => {
     const g: Cantidad = { modo: 'gramos', gramos: 100 };
-    expect(cambiarModo(sinPorciones, g, 'unidades')).toBe(g);
+    expect(cambiarModo(sinPorciones, g, 'unidades')).toEqual({ modo: 'unidades', unidades: 0.5, porcion: 3 });
+    expect(cambiarModo(sinPorciones, { modo: 'gramos', gramos: 15 }, 'unidades')).toEqual({ ...una, porcion: 1 });
+  });
+
+  test('un plato no tiene porciones: se queda en gramos', () => {
+    const plato = { ...sinPorciones, origen: 'plato' as const };
+    const g: Cantidad = { modo: 'gramos', gramos: 100 };
+    expect(cambiarModo(plato, g, 'unidades')).toBe(g);
   });
 });
 
@@ -304,7 +311,7 @@ describe('líquidos en ml y L', () => {
 
   test('las medidas: unidades si tiene porciones, gramos siempre, ml y L sólo los líquidos', () => {
     expect(medidasDe(leche)).toEqual(['unidades', 'gramos', 'ml', 'L']);
-    expect(medidasDe({ ...leche, porciones: [] })).toEqual(['gramos', 'ml', 'L']);
+    expect(medidasDe({ ...leche, porciones: [] })).toEqual(['unidades', 'gramos', 'ml', 'L']); // las genéricas
     expect(medidasDe(casera('miel'))).toEqual(['unidades', 'gramos']);
     expect(medidaDe(ml(240))).toBe('ml');
     expect(medidaDe(ml(240, true))).toBe('L');

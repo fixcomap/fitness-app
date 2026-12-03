@@ -14,6 +14,7 @@ import {
   mlEscritos,
   nutrientesCantidad,
   pasoCantidad,
+  porcionesDe,
   textoCantidad,
   textoGramos,
   textoLitros,
@@ -38,7 +39,8 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
   const n = nutrientesCantidad(alimento, cantidad);
   const medidas = medidasDe(alimento);
   const actual = medidaDe(cantidad);
-  const porcion = cantidad.modo === 'unidades' ? alimento.porciones[cantidad.porcion] : undefined;
+  const porciones = porcionesDe(alimento);
+  const porcion = cantidad.modo === 'unidades' ? porciones[cantidad.porcion] : undefined;
 
   return (
     <View style={styles.contenedor}>
@@ -63,7 +65,7 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
       )}
 
       {/* Las porciones del alimento: cucharadita, cucharada, taza… */}
-      {!compacto && cantidad.modo === 'unidades' && alimento.porciones.length > 1 && (
+      {!compacto && cantidad.modo === 'unidades' && porciones.length > 1 && (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -71,7 +73,7 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
           accessibilityRole="radiogroup"
           accessibilityLabel="Porción"
         >
-          {alimento.porciones.map((p, i) => {
+          {porciones.map((p, i) => {
             const activa = cantidad.porcion === i;
             return (
               <Pressable

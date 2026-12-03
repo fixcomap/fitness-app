@@ -16,7 +16,7 @@ import {
   type OpcionExtra,
 } from './extrasFoto';
 import { resolverItemsFoto, type ItemResultado } from './fotoIa';
-import { nutrientesCantidad } from './porciones';
+import { gramosDe, nutrientesCantidad } from './porciones';
 
 const vacia = { recientes: [], propios: [] };
 
@@ -57,11 +57,12 @@ describe('itemExtra', () => {
     expect(item.donde).toBe('reciente');
   });
 
-  test('si la porción no está en el alimento encontrado, en gramos (y ya no es una elección de la tarjeta)', () => {
+  test('si el alimento encontrado no tiene esa porción, usa la genérica (cucharada de 15 ml con su densidad)', () => {
     const sinPorciones: Alimento = { ...caseraDe('manteca'), id: 'propio:manteca', porciones: [] };
     const item = itemExtra('manteca', 'cucharada', 3, { recientes: [sinPorciones], propios: [] });
-    expect(item.cantidad).toEqual({ modo: 'gramos', gramos: 42 });
-    expect(eleccionDe(item)).toBeNull();
+    expect(item.cantidad).toEqual({ modo: 'unidades', unidades: 3, porcion: 1 }); // cucharadita, cucharada…
+    expect(gramosDe(item.alimento, item.cantidad)).toBeCloseTo(41, 0); // 3 × 13,65 g
+    expect(eleccionDe(item)).toEqual({ medida: 'cucharada', cantidad: 3 });
   });
 
   test('si faltara la casera en la base, avisa (es un error de la app)', () => {

@@ -1,8 +1,17 @@
 // Cuánto se come de un alimento (en unidades o en gramos) y sus kcal y macros.
-import { esPlato, gramosPlato, MAXIMO_GRAMOS_PLATO, minimoGramosPlato, type Alimento, type Nutrientes } from './alimentos';
+import {
+  esPlato,
+  gramosPlato,
+  MAXIMO_GRAMOS_PLATO,
+  minimoGramosPlato,
+  normalizar,
+  type Alimento,
+  type Nutrientes,
+  type Porcion,
+} from './alimentos';
 
 export type Cantidad =
-  | { modo: 'unidades'; unidades: number; porcion: number } // porcion: índice en alimento.porciones
+  | { modo: 'unidades'; unidades: number; porcion: number } // porcion: índice en porcionesDe(alimento)
   | { modo: 'gramos'; gramos: number }
   // Sólo en los líquidos. Se guarda en ml; litros: se ve y se escribe en L (1500 ml → "1,5 L").
   | { modo: 'ml'; ml: number; litros: boolean };
@@ -44,6 +53,47 @@ export function cantidadInicial(alimento: Alimento): Cantidad {
 // Gramos por ml: la del alimento, o 1 (como el agua) si no se conoce.
 export const densidadDe = (alimento: Alimento) => alimento.densidad ?? 1;
 
+// ── Porciones genéricas: cucharadita, cucharada, taza y vaso ──
+
+export const PORCIONES_GENERICAS = [
+  { nombre: 'cucharadita', plural: 'cucharaditas', ml: 5 },
+  { nombre: 'cucharada', plural: 'cucharadas', ml: 15 },
+  { nombre: 'taza', plural: 'tazas', ml: 240 },
+  { nombre: 'vaso', plural: 'vasos', ml: 200 },
+] as const;
+
+// Las llevan los alimentos con densidad (los líquidos siempre tienen) y los que no tienen porción propia
+// (un envasado sin porción, uno creado a mano). A una milanesa o una banana no les sirven; a un plato, tampoco.
+export function llevaGenericas(alimento: Alimento): boolean {
+  if (esPlato(alimento) || alimento.origen === 'plato') return false;
+  return alimento.densidad !== undefined || alimento.porciones.length === 0;
+}
+
+// Las porciones del alimento: las suyas y, después, las genéricas que no tenga ya con ese nombre (la taza
+// de leche de 250 g gana a la de 240 ml). En gramos con su densidad; sin densidad conocida, con 1 g/ml y
+// estimadas. Siempre en el mismo orden: el índice de una cantidad apunta acá.
+export function porcionesDe(alimento: Alimento): Porcion[] {
+  if (!llevaGenericas(alimento)) return alimento.porciones;
+  const propias = new Set(alimento.porciones.map((p) => normalizar(p.nombre)));
+  const genericas = PORCIONES_GENERICAS.filter((g) => !propias.has(g.nombre)).map((g) => ({
+    nombre: g.nombre,
+    plural: g.plural,
+    gramos: Math.round(g.ml * densidadDe(alimento) * 10) / 10,
+    estimada: alimento.densidad === undefined,
+  }));
+  return genericas.length > 0 ? [...alimento.porciones, ...genericas] : alimento.porciones;
+}
+
+export const porcionDe = (alimento: Alimento, indice: number): Porcion | undefined => porcionesDe(alimento)[indice];
+
+// Para guardar en el diario: si la cantidad usa una porción genérica, el alimento se guarda con todas sus
+// porciones, así lo guardado no depende de cómo se calculen las genéricas más adelante.
+export function conPorcionesDeCantidad(alimento: Alimento, cantidad: Cantidad): Alimento {
+  if (cantidad.modo !== 'unidades' || cantidad.porcion < alimento.porciones.length) return alimento;
+  const porciones = porcionesDe(alimento);
+  return porciones[cantidad.porcion] ? { ...alimento, porciones } : alimento;
+}
+
 // Al múltiplo del paso del −/+ (de 5 hasta 100 ml, de 10 arriba), dentro de los límites.
 function redondearMl(ml: number): number {
   const l = LIMITES_CANTIDAD.ml;
@@ -53,7 +103,7 @@ function redondearMl(ml: number): number {
 export function gramosDe(alimento: Alimento, cantidad: Cantidad): number {
   if (cantidad.modo === 'gramos') return cantidad.gramos;
   if (cantidad.modo === 'ml') return Math.round(cantidad.ml * densidadDe(alimento) * 10) / 10;
-  const porcion = alimento.porciones[cantidad.porcion];
+  const porcion = porcionDe(alimento, cantidad.porcion);
   return porcion ? cantidad.unidades * porcion.gramos : 0;
 }
 
@@ -131,7 +181,7 @@ export function pasoCantidad(alimento: Alimento, cantidad: Cantidad, sentido: 1 
 // Elegir otra porción del alimento (de cucharadita a cucharada, de taza a vaso): se mantiene cuántas
 // (1 cucharadita → 1 cucharada). Desde gramos, 1 de esa porción. Si no existe, no cambia.
 export function cambiarPorcion(alimento: Alimento, cantidad: Cantidad, porcion: number): Cantidad {
-  if (!alimento.porciones[porcion]) return cantidad;
+  if (!porcionDe(alimento, porcion)) return cantidad;
   const unidades = cantidad.modo === 'unidades' ? cantidad.unidades : 1;
   return { modo: 'unidades', unidades, porcion };
 }
@@ -140,7 +190,7 @@ export function cambiarPorcion(alimento: Alimento, cantidad: Cantidad, porcion: 
 // líquido.
 export function medidasDe(alimento: Alimento): Medida[] {
   return [
-    ...(alimento.porciones.length > 0 ? (['unidades'] as const) : []),
+    ...(porcionesDe(alimento).length > 0 ? (['unidades'] as const) : []),
     'gramos',
     ...(alimento.liquido ? (['ml', 'L'] as const) : []),
   ];
@@ -169,10 +219,19 @@ export function cambiarModo(alimento: Alimento, cantidad: Cantidad, modo: 'unida
   if (modo === 'gramos') {
     return { modo: 'gramos', gramos: acotar(redondear(gramosDe(alimento, cantidad), 5), LIMITES_CANTIDAD.gramos) };
   }
-  const porcion = alimento.porciones[0];
+  const indice = porcionParaGramos(alimento, gramosDe(alimento, cantidad));
+  const porcion = porcionDe(alimento, indice);
   if (!porcion) return cantidad; // sin porciones, sólo gramos
   const unidades = acotar(redondear(gramosDe(alimento, cantidad) / porcion.gramos, 0.5), LIMITES_CANTIDAD.unidades);
-  return { modo: 'unidades', unidades, porcion: 0 };
+  return { modo: 'unidades', unidades, porcion: indice };
+}
+
+// De gramos a unidades: la primera porción propia; si sólo tiene genéricas, la que más se acerca a 1 (100 g
+// de granola → ½ vaso, no 20 cucharaditas).
+function porcionParaGramos(alimento: Alimento, gramos: number): number {
+  if (alimento.porciones.length > 0) return 0;
+  const distancia = (p: Porcion) => Math.abs(Math.log(Math.max(gramos, 1) / p.gramos));
+  return porcionesDe(alimento).reduce((mejor, p, i, todas) => (distancia(p) < distancia(todas[mejor]) ? i : mejor), 0);
 }
 
 // Los gramos escritos a mano: entero entre 1 y 2.000, o null.
@@ -238,7 +297,7 @@ export function textoCantidad(alimento: Alimento, cantidad: Cantidad): string {
   if (cantidad.modo === 'ml') {
     return cantidad.litros ? `${textoLitros(cantidad.ml)} L` : `${formatearNumeroGramos(cantidad.ml)} ml`;
   }
-  const porcion = alimento.porciones[cantidad.porcion];
+  const porcion = porcionDe(alimento, cantidad.porcion);
   if (!porcion) return `${formatearNumeroGramos(gramosDe(alimento, cantidad))} g`;
   return `${formatearDecimal(cantidad.unidades)} ${cantidad.unidades === 1 ? porcion.nombre : porcion.plural}`;
 }
@@ -267,7 +326,7 @@ export function leerCantidad(x: unknown, alimento: Alimento): Cantidad | null {
     c.modo === 'unidades' &&
     enRango(c.unidades, LIMITES_CANTIDAD.unidades) &&
     Number.isInteger(c.porcion) &&
-    alimento.porciones[c.porcion as number] !== undefined
+    porcionDe(alimento, c.porcion as number) !== undefined
   ) {
     return { modo: 'unidades', unidades: c.unidades as number, porcion: c.porcion as number };
   }

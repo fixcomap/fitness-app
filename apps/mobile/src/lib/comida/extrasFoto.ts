@@ -5,6 +5,7 @@ import { buscarAlimentoDeItem, type BaseLocal } from '../coach/alimentoDeAccion'
 import type { ItemComida } from '../coach/acciones';
 import { ALIMENTOS_CASEROS, normalizar, type Alimento } from './alimentos';
 import { FUENTE_ESTIMADO_FOTO, type ItemResultado } from './fotoIa';
+import { porcionDe } from './porciones';
 
 export type OpcionExtra = 'aceite' | 'manteca' | 'mayonesa' | 'salsa-tomate' | 'salsa-blanca' | 'salsa-golf';
 export type ChipExtra = 'aceite' | 'manteca' | 'mayonesa' | 'salsa';
@@ -106,7 +107,7 @@ export function eleccionDe(item: ItemResultado): { medida: Medida; cantidad: num
   }
   if (c.modo === 'ml') return null; // la tarjeta carga el aceite en gramos
   if (!cantidadesDe('cucharada').includes(c.unidades)) return null;
-  const nombre = item.alimento.porciones[c.porcion]?.nombre;
+  const nombre = porcionDe(item.alimento, c.porcion)?.nombre;
   return nombre === 'cucharada' || nombre === 'cucharadita' ? { medida: nombre, cantidad: c.unidades } : null;
 }
 

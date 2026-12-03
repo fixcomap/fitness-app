@@ -12,7 +12,7 @@ import {
   type Ingrediente,
   type Nutrientes,
 } from './alimentos';
-import { leerCantidad, nutrientesCantidad, sumarNutrientes, type Cantidad } from './porciones';
+import { conPorcionesDeCantidad, leerCantidad, nutrientesCantidad, sumarNutrientes, type Cantidad } from './porciones';
 
 export const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena', 'snacks'] as const;
 export type Comida = (typeof COMIDAS)[number];
@@ -50,9 +50,10 @@ export interface RegistroComida {
 export const DIAS_GUARDADOS = 120;
 
 // Un plato siempre pesa lo que suman sus ingredientes: si se pide otro peso, se escalan en proporción.
-// Los demás alimentos quedan como están.
+// Los demás alimentos quedan como están; con una porción genérica (un vaso, una taza), con todas sus
+// porciones guardadas (ver conPorcionesDeCantidad).
 function platoConCantidad(alimento: Alimento, cantidad: Cantidad): { alimento: Alimento; cantidad: Cantidad } {
-  if (!esPlato(alimento)) return { alimento, cantidad };
+  if (!esPlato(alimento)) return { alimento: conPorcionesDeCantidad(alimento, cantidad), cantidad };
   const actuales = gramosPlato(alimento.ingredientes);
   const pedidos = cantidad.modo === 'gramos' ? cantidad.gramos : actuales;
   const plato = pedidos === actuales ? alimento : escalarPlato(alimento, pedidos);
