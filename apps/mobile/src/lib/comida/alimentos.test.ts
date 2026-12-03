@@ -1,12 +1,16 @@
 import caseras from '../../data/alimentosCaseros.json';
 import {
   ALIMENTOS_CASEROS,
+  buscarAlimentos,
   buscarCaseras,
+  coincidencia,
   esAproximado,
   LIMITES_DENSIDAD,
   leerAlimento,
   normalizar,
+  sinSinonimos,
   subtituloAlimento,
+  textoBusqueda,
   type Alimento,
 } from './alimentos';
 import { cantidadInicial } from './porciones';
@@ -48,7 +52,8 @@ describe('base de comidas caseras', () => {
   });
 
   test('pasan la validación de lo guardado', () => {
-    for (const a of ALIMENTOS_CASEROS) expect(leerAlimento(a)).toEqual(a);
+    // los sinónimos no se guardan: son sólo para buscar
+    for (const a of ALIMENTOS_CASEROS) expect(leerAlimento(a)).toEqual(sinSinonimos(a));
   });
 
   test('tiene las comidas pedidas', () => {
@@ -218,6 +223,67 @@ describe('buscarCaseras', () => {
   test('vacío o sin coincidencias', () => {
     expect(buscarCaseras('  ')).toEqual([]);
     expect(buscarCaseras('sushi')).toEqual([]);
+  });
+});
+
+describe('sinónimos y orden por coincidencia', () => {
+  const casera = (id: string) => ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`)!;
+  const propio = (nombre: string, extra: Partial<Alimento> = {}): Alimento => ({
+    ...sinSinonimos(casera('gaseosa-cola')),
+    id: `propio:${nombre}`,
+    nombre,
+    origen: 'propio',
+    ...extra,
+  });
+
+  test('sin guiones ni signos: "Coca-Cola" es "coca cola"', () => {
+    expect(textoBusqueda('Coca-Cola  Zero')).toBe('coca cola zero');
+    expect(textoBusqueda('Levité (pomelo)')).toBe('levite pomelo');
+  });
+
+  test('"coca" encuentra la gaseosa cola de los caseros por su sinónimo', () => {
+    expect(nombres(buscarCaseras('coca'))).toEqual(['Gaseosa cola', 'Gaseosa cola light']);
+    expect(nombres(buscarCaseras('coca zero'))).toEqual(['Gaseosa cola light']);
+    expect(nombres(buscarCaseras('Coca-Cola'))[0]).toBe('Gaseosa cola');
+  });
+
+  test('qué tan bien coincide: exacto (también sin espacios), empieza, todas las palabras', () => {
+    const sevenUp = propio('7Up Lima Limón', { sinonimos: ['7up', 'seven up'] });
+    expect(coincidencia(sevenUp, '7 up')).toBe(0);
+    expect(coincidencia(sevenUp, 'Seven Up')).toBe(0);
+    expect(coincidencia(sevenUp, '7up lima')).toBe(1);
+    expect(coincidencia(sevenUp, 'limon')).toBe(2);
+    expect(coincidencia(propio('Agua', { marca: 'Villavicencio' }), 'agua villavicencio')).toBe(2); // por la marca
+    expect(coincidencia(sevenUp, 'sprite')).toBeNull();
+    expect(coincidencia(sevenUp, '  ')).toBeNull();
+  });
+
+  test('lo más parecido arriba; si empatan, primero lo creado por el usuario', () => {
+    const lista = [
+      casera('gaseosa-cola-light'),
+      propio('Coca cola de la abuela'),
+      casera('gaseosa-cola'),
+      propio('Coca'),
+    ];
+    expect(nombres(buscarAlimentos('coca', lista))).toEqual([
+      'Coca', // propio, exacto
+      'Gaseosa cola', // casera, exacto por sinónimo
+      'Coca cola de la abuela', // empieza con "coca"
+      'Gaseosa cola light', // empieza con "coca" por "coca light"
+    ]);
+  });
+
+  test('con límite', () => {
+    expect(buscarAlimentos('milanesa', ALIMENTOS_CASEROS, 2)).toHaveLength(2);
+  });
+
+  test('los sinónimos no se guardan con el alimento', () => {
+    const cola = casera('gaseosa-cola');
+    expect(cola.sinonimos).toContain('coca');
+    expect(sinSinonimos(cola)).not.toHaveProperty('sinonimos');
+    expect(leerAlimento(cola)).not.toHaveProperty('sinonimos');
+    const sinNada = casera('banana');
+    expect(sinSinonimos(sinNada)).toBe(sinNada);
   });
 });
 

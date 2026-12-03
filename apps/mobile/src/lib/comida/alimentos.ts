@@ -42,6 +42,8 @@ export interface Alimento extends Nutrientes {
   // Gramos por ml, si se conoce (aceite 0,92; miel 1,4): para pasar cucharadas, tazas y vasos a gramos.
   densidad?: number;
   liquido?: true; // se puede cargar en ml y L (leche, jugo, aceite…); siempre con densidad
+  // Otros nombres con que se lo busca ("coca", "7up"). Sólo para buscar: no se guardan con el alimento.
+  sinonimos?: readonly string[];
 }
 
 // La densidad que se acepta, en g/ml: de la avena (0,35) a la miel (1,4), con margen.
@@ -59,6 +61,7 @@ interface CaseraJson {
   porciones: Porcion[];
   densidad?: number;
   liquido?: boolean;
+  sinonimos?: string[];
   fuente: { base: string; equivalente: boolean; alimentos: { fdcId: number; descripcion: string }[] };
 }
 
@@ -78,6 +81,7 @@ function alimentoCasero(c: CaseraJson): Alimento {
     porciones: c.porciones,
     fuente: `${c.fuente.base}${c.fuente.equivalente ? ', alimento equivalente' : ''}: ${descripciones}`,
     ...densidadYLiquido(c.densidad, c.liquido),
+    ...(c.sinonimos?.length ? { sinonimos: c.sinonimos } : {}),
   };
 }
 
@@ -97,27 +101,65 @@ export function normalizar(texto: string): string {
   return texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
-// Las caseras que tienen todas las palabras buscadas. Primero las que empiezan con lo
-// buscado, después por dónde aparece y por nombre.
+// Para comparar al buscar: además de tildes y mayúsculas, sin guiones ni signos ("Coca-Cola" = "coca cola").
+export function textoBusqueda(texto: string): string {
+  return normalizar(texto.replace(/[-‐–—_/.,;:+'’"´`()]+/g, ' '));
+}
+
+// Qué tan bien coincide un alimento con lo buscado: 0 si el nombre o un sinónimo es exactamente eso (también
+// sin espacios: "7 up" = "7up"), 1 si alguno empieza con eso, 2 si tiene todas las palabras (en el nombre, la
+// marca o los sinónimos), null si no coincide.
+export function coincidencia(alimento: Alimento, consulta: string): 0 | 1 | 2 | null {
+  const buscado = textoBusqueda(consulta);
+  if (!buscado) return null;
+  const nombres = [alimento.nombre, ...(alimento.sinonimos ?? [])].map(textoBusqueda);
+  const junto = buscado.replace(/ /g, '');
+  if (nombres.some((n) => n === buscado || n.replace(/ /g, '') === junto)) return 0;
+  if (nombres.some((n) => n.startsWith(buscado))) return 1;
+  const todo = ` ${[...nombres, textoBusqueda(alimento.marca ?? '')].join(' ')}`;
+  return buscado.split(' ').every((p) => todo.includes(p)) ? 2 : null;
+}
+
+// Los alimentos que coinciden con lo buscado, lo más parecido arriba (ver coincidencia). Si empatan, primero
+// los creados por el usuario (si lo creó, es lo que busca), después por dónde aparece la primera palabra en
+// el nombre y por nombre.
+export function buscarAlimentos(texto: string, alimentos: readonly Alimento[], limite = Infinity): Alimento[] {
+  const consulta = textoBusqueda(texto);
+  if (!consulta) return [];
+  const primera = consulta.split(' ')[0];
+  const posicion = (nombre: string) => {
+    const i = nombre.indexOf(primera);
+    return i < 0 ? Infinity : i;
+  };
+  return alimentos
+    .map((a) => ({ a, nombre: textoBusqueda(a.nombre), rango: coincidencia(a, consulta) }))
+    .filter((x): x is { a: Alimento; nombre: string; rango: 0 | 1 | 2 } => x.rango !== null)
+    .sort(
+      (x, y) =>
+        x.rango - y.rango ||
+        Number(x.a.origen !== 'propio') - Number(y.a.origen !== 'propio') ||
+        posicion(x.nombre) - posicion(y.nombre) ||
+        x.nombre.localeCompare(y.nombre),
+    )
+    .slice(0, limite)
+    .map(({ a }) => a);
+}
+
+// Lo que se guarda de un alimento (en el diario, en los productos usados): sin sus sinónimos, que son sólo
+// para buscar.
+export function sinSinonimos(alimento: Alimento): Alimento {
+  if (!alimento.sinonimos) return alimento;
+  const { sinonimos: _, ...resto } = alimento;
+  return resto;
+}
+
+// Las caseras que coinciden con lo buscado (ver buscarAlimentos).
 export function buscarCaseras(
   texto: string,
   alimentos: readonly Alimento[] = ALIMENTOS_CASEROS,
   limite = 30,
 ): Alimento[] {
-  const consulta = normalizar(texto);
-  if (!consulta) return [];
-  const palabras = consulta.split(' ');
-  return alimentos
-    .map((a) => ({ a, nombre: normalizar(a.nombre) }))
-    .filter(({ nombre }) => palabras.every((p) => nombre.includes(p)))
-    .sort(
-      (x, y) =>
-        Number(!x.nombre.startsWith(consulta)) - Number(!y.nombre.startsWith(consulta)) ||
-        x.nombre.indexOf(palabras[0]) - y.nombre.indexOf(palabras[0]) ||
-        x.nombre.localeCompare(y.nombre),
-    )
-    .slice(0, limite)
-    .map(({ a }) => a);
+  return buscarAlimentos(texto, alimentos, limite);
 }
 
 // Sus valores son una estimación (del coach), no de una base: el diario lo marca "aproximado".

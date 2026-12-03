@@ -1,6 +1,6 @@
 // Productos envasados de Open Food Facts (base pública, sin clave).
 // Acá sólo se arman las direcciones y se leen las respuestas; el pedido está en clienteOff.ts.
-import { leerAlimento, normalizar, type Alimento, type Porcion } from './alimentos';
+import { buscarAlimentos, leerAlimento, sinSinonimos, normalizar, type Alimento, type Porcion } from './alimentos';
 
 // Lo pide su documentación: un User-Agent que identifique a la app.
 export const USER_AGENT_OFF = 'FitnessApp/0.1 (fixcomap.com)';
@@ -247,21 +247,17 @@ export function armarResultados(
 export const MAXIMO_PRODUCTOS_GUARDADOS = 200;
 
 export function recordarProducto(guardados: readonly Alimento[], producto: Alimento): Alimento[] {
-  return [producto, ...guardados.filter((a) => a.id !== producto.id)].slice(0, MAXIMO_PRODUCTOS_GUARDADOS);
+  return [sinSinonimos(producto), ...guardados.filter((a) => a.id !== producto.id)].slice(0, MAXIMO_PRODUCTOS_GUARDADOS);
 }
 
 export function buscarPorCodigo(guardados: readonly Alimento[], codigo: string): Alimento | null {
   return guardados.find((a) => a.codigo === codigo.trim()) ?? null;
 }
 
-// Entre los guardados, los que tienen todas las palabras (para buscar sin internet).
+// Entre los guardados, los que coinciden (en el nombre o la marca), lo más parecido arriba (para buscar
+// sin internet).
 export function buscarGuardados(guardados: readonly Alimento[], consulta: string): Alimento[] {
-  const palabras = normalizar(consulta).split(' ').filter(Boolean);
-  if (palabras.length === 0) return [];
-  return guardados.filter((a) => {
-    const textoA = normalizar(`${a.nombre} ${a.marca ?? ''}`);
-    return palabras.every((p) => textoA.includes(p));
-  });
+  return buscarAlimentos(consulta, guardados);
 }
 
 export function leerProductosGuardados(datos: unknown): Alimento[] {
