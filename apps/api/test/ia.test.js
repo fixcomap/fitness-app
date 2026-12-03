@@ -186,8 +186,12 @@ test('el prompt de la foto pide comida argentina, porciones conservadoras y no i
   assert.match(SISTEMA_FOTO, /conservadoras/);
   assert.match(SISTEMA_FOTO, /No agregues nada que no se vea/);
   // Ingredientes solo en platos compuestos, sumando el plato y con los nombres de la base.
-  assert.match(SISTEMA_FOTO, /hamburguesa con pan, estofado de carne con papas/);
-  assert.match(SISTEMA_FOTO, /la lista de ingredientes va vacía/);
+  // Los platos armados se desglosan siempre; lo que coincide con un casero (y no es armado) va entero.
+  assert.match(SISTEMA_FOTO, /\(tarta, pizza, empanada, hamburguesa, sándwich, tostado, guiso, ensalada, wok, fideos con salsa, etc\.\) se desglosa siempre/);
+  assert.match(SISTEMA_FOTO, /aunque no se vean todos y aunque esté en la lista de comidas de la app/);
+  assert.match(SISTEMA_FOTO, /tarta de jamón y queso: tapa de tarta, jamón cocido, queso, huevo/);
+  assert.match(SISTEMA_FOTO, /va entero, sin ingredientes: ese valor ya está medido como se come/);
+  assert.match(SISTEMA_FOTO, /Los alimentos simples \(una fruta, arroz, huevo duro, una bebida\) van sin ingredientes/);
   assert.match(SISTEMA_FOTO, /Calculá primero los ingredientes/);
   assert.match(SISTEMA_FOTO, /la suma exacta de los de sus ingredientes/);
   assert.match(SISTEMA_FOTO, /lista de comidas de la app/);

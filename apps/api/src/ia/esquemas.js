@@ -20,7 +20,7 @@ const esquemaSalidaFoto = z.object({
             grasas: z.number().describe('Gramos de grasas de esos gramos'),
           }),
         )
-        .describe('Solo en un plato compuesto (hamburguesa con pan, estofado): sus ingredientes. Si no, vacía'),
+        .describe('Solo en un plato armado (tarta, pizza, hamburguesa, guiso): sus ingredientes. Si no, vacía'),
       gramos: z.number().describe('Porción estimada en gramos; en un plato compuesto, la suma de sus ingredientes'),
       kcal: z.number().describe('Kcal de esa porción'),
       proteinas: z.number().describe('Gramos de proteínas de esa porción'),
