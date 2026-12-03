@@ -9,6 +9,7 @@ import {
   subtituloAlimento,
   type Alimento,
 } from './alimentos';
+import { cantidadInicial } from './porciones';
 
 const nombres = (lista: readonly Alimento[]) => lista.map((a) => a.nombre);
 
@@ -149,6 +150,45 @@ describe('densidad y líquidos', () => {
       expect(leido).not.toHaveProperty('liquido');
     }
     expect(leerAlimento({ ...base, densidad: 1, liquido: 'sí' })).toEqual({ ...base, densidad: 1 });
+  });
+});
+
+describe('más porciones en los caseros', () => {
+  // Gramos de las porciones de USDA SR Legacy (1 cup, 1 tbsp, small / large…).
+  // TODO: a verificar con FoodData Central (la API estaba limitada al cargarlos).
+  const porciones = (id: string) =>
+    Object.fromEntries(ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`)!.porciones.map((p) => [p.nombre, p.gramos]));
+
+  test('tazas de lo que se sirve a granel, que ganan a la taza genérica (arroz: 158 g, no 192)', () => {
+    expect(porciones('arroz')).toEqual({ plato: 200, taza: 158 });
+    expect(porciones('fideos')).toMatchObject({ taza: 140 });
+    expect(porciones('lentejas')).toMatchObject({ taza: 198 });
+    expect(porciones('garbanzos')).toMatchObject({ taza: 164 });
+    expect(porciones('avena')).toMatchObject({ taza: 81 });
+    expect(porciones('pure')).toMatchObject({ taza: 210 });
+    expect(porciones('azucar')).toEqual({ cucharadita: 4, cucharada: 12.5 });
+    expect(porciones('queso-rallado')).toEqual({ cucharada: 5, cucharadita: 2 });
+  });
+
+  test('frutas y verduras: chica y grande, o por unidad', () => {
+    expect(porciones('banana')).toEqual({ banana: 120, 'banana chica': 101, 'banana grande': 136 });
+    expect(porciones('manzana')).toEqual({ manzana: 180, 'manzana chica': 149, 'manzana grande': 223 });
+    expect(porciones('naranja')).toEqual({ naranja: 150, 'naranja grande': 184 });
+    expect(porciones('tomate')).toEqual({ tomate: 120, 'tomate chico': 91, 'tomate grande': 182 });
+    expect(porciones('frutillas')).toEqual({ taza: 150, frutilla: 12 });
+    expect(porciones('uvas')).toEqual({ 'racimo chico': 100, uva: 5 });
+    expect(porciones('almendras')).toEqual({ puñado: 30, almendra: 1.2 });
+  });
+
+  test('van al final: la porción inicial no cambia (1 banana de 120 g, 1 plato de arroz)', () => {
+    for (const id of ['banana', 'arroz', 'tomate']) {
+      expect(cantidadInicial(ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`)!)).toEqual({
+        modo: 'unidades',
+        unidades: 1,
+        porcion: 0,
+      });
+    }
+    expect(ALIMENTOS_CASEROS.find((c) => c.id === 'casera:banana')!.porciones[0].gramos).toBe(120);
   });
 });
 

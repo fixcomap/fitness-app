@@ -1173,6 +1173,12 @@
         "plural": "platos",
         "gramos": 200,
         "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 140,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -1255,6 +1261,12 @@
         "plural": "platos",
         "gramos": 200,
         "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 158,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -1282,6 +1294,12 @@
         "nombre": "plato",
         "plural": "platos",
         "gramos": 200,
+        "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 210,
         "estimada": true
       }
     ],
@@ -1474,6 +1492,12 @@
         "plural": "platos",
         "gramos": 200,
         "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 198,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -1501,6 +1525,12 @@
         "nombre": "plato",
         "plural": "platos",
         "gramos": 150,
+        "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 164,
         "estimada": true
       }
     ],
@@ -1555,6 +1585,18 @@
         "nombre": "tomate",
         "plural": "tomates",
         "gramos": 120,
+        "estimada": true
+      },
+      {
+        "nombre": "tomate chico",
+        "plural": "tomates chicos",
+        "gramos": 91,
+        "estimada": true
+      },
+      {
+        "nombre": "tomate grande",
+        "plural": "tomates grandes",
+        "gramos": 182,
         "estimada": true
       }
     ],
@@ -2180,6 +2222,12 @@
         "nombre": "cucharadita",
         "plural": "cucharaditas",
         "gramos": 4,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 12.5,
         "estimada": true
       }
     ],
@@ -2871,6 +2919,12 @@
         "plural": "cucharadas",
         "gramos": 5,
         "estimada": true
+      },
+      {
+        "nombre": "cucharadita",
+        "plural": "cucharaditas",
+        "gramos": 2,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -2953,6 +3007,18 @@
         "plural": "bananas",
         "gramos": 120,
         "estimada": true
+      },
+      {
+        "nombre": "banana chica",
+        "plural": "bananas chicas",
+        "gramos": 101,
+        "estimada": true
+      },
+      {
+        "nombre": "banana grande",
+        "plural": "bananas grandes",
+        "gramos": 136,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -2980,6 +3046,18 @@
         "plural": "manzanas",
         "gramos": 180,
         "estimada": true
+      },
+      {
+        "nombre": "manzana chica",
+        "plural": "manzanas chicas",
+        "gramos": 149,
+        "estimada": true
+      },
+      {
+        "nombre": "manzana grande",
+        "plural": "manzanas grandes",
+        "gramos": 223,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -3006,6 +3084,12 @@
         "nombre": "naranja",
         "plural": "naranjas",
         "gramos": 150,
+        "estimada": true
+      },
+      {
+        "nombre": "naranja grande",
+        "plural": "naranjas grandes",
+        "gramos": 184,
         "estimada": true
       }
     ],
@@ -3115,6 +3199,12 @@
         "plural": "racimos chicos",
         "gramos": 100,
         "estimada": true
+      },
+      {
+        "nombre": "uva",
+        "plural": "uvas",
+        "gramos": 5,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -3141,6 +3231,12 @@
         "nombre": "taza",
         "plural": "tazas",
         "gramos": 150,
+        "estimada": true
+      },
+      {
+        "nombre": "frutilla",
+        "plural": "frutillas",
+        "gramos": 12,
         "estimada": true
       }
     ],
@@ -3197,6 +3293,12 @@
         "plural": "cucharadas",
         "gramos": 10,
         "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 81,
+        "estimada": true
       }
     ],
     "fuente": {
@@ -3223,6 +3325,12 @@
         "nombre": "puñado",
         "plural": "puñados",
         "gramos": 30,
+        "estimada": true
+      },
+      {
+        "nombre": "almendra",
+        "plural": "almendras",
+        "gramos": 1.2,
         "estimada": true
       }
     ],
