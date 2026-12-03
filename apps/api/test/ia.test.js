@@ -181,7 +181,7 @@ test('el prompt de la foto pide comida argentina, porciones conservadoras y no i
   assert.match(SISTEMA_FOTO, /empanada/);
   // Nombres como se dicen en Argentina, y el del casero tal cual si coincide.
   assert.match(SISTEMA_FOTO, /español rioplatense, como se dicen en Argentina: chipá \(no pão de queijo\)/);
-  assert.match(SISTEMA_FOTO, /tuco/);
+  assert.match(SISTEMA_FOTO, /fideos con salsa blanca \(no fettuccine alfredo\), fideos con tuco, ravioles con crema/);
   assert.match(SISTEMA_FOTO, /Si una comida de la lista de la app es esa misma comida, usá su nombre tal cual/);
   assert.match(SISTEMA_FOTO, /conservadoras/);
   assert.match(SISTEMA_FOTO, /No agregues nada que no se vea/);
