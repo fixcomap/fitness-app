@@ -1,5 +1,6 @@
 import { ALIMENTOS_CASEROS, type Alimento } from './alimentos';
 import {
+  agregarFavorito,
   alternarFavorito,
   esFavorito,
   etiquetaFavorito,
@@ -57,6 +58,12 @@ describe('alternarFavorito', () => {
     expect(r).toHaveLength(MAXIMO_FAVORITOS);
     expect(r[0]).toBe(propio);
   });
+});
+
+test('agregarFavorito no lo saca si ya estaba, ni agrega lo manual', () => {
+  expect(agregarFavorito([], propio)).toEqual([propio]);
+  expect(agregarFavorito([casera, propio], propio)).toEqual([casera, propio]);
+  expect(agregarFavorito([casera], manual)).toEqual([casera]);
 });
 
 describe('favoritosVigentes', () => {

@@ -15,11 +15,16 @@ export function esFavorito(favoritos: readonly Alimento[], id: string): boolean 
   return favoritos.some((a) => a.id === id);
 }
 
+// Lo agrega primero; si ya estaba, lo deja donde estaba.
+export function agregarFavorito(favoritos: readonly Alimento[], alimento: Alimento): Alimento[] {
+  if (esFavorito(favoritos, alimento.id) || !puedeSerFavorito(alimento)) return [...favoritos];
+  return [alimento, ...favoritos].slice(0, MAXIMO_FAVORITOS);
+}
+
 // Si ya estaba, lo saca; si no, lo agrega primero.
 export function alternarFavorito(favoritos: readonly Alimento[], alimento: Alimento): Alimento[] {
   if (esFavorito(favoritos, alimento.id)) return favoritos.filter((a) => a.id !== alimento.id);
-  if (!puedeSerFavorito(alimento)) return [...favoritos];
-  return [alimento, ...favoritos].slice(0, MAXIMO_FAVORITOS);
+  return agregarFavorito(favoritos, alimento);
 }
 
 // Con los valores de ahora: los caseros, de la base de la app; los propios, del guardado (si se

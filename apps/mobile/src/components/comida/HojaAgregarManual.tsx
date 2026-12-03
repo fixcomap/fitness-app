@@ -19,11 +19,15 @@ import { textoAgregarA, type Comida } from '../../lib/comida/diario';
 import {
   alimentoManual,
   BORRADOR_MANUAL_VACIO,
+  cambiarFavorito,
+  cambiarGuardar,
   erroresManual,
   kcalSugeridas,
   NOMBRE_MANUAL,
+  OPCIONES_GUARDADO_INICIALES,
   type BorradorManual,
   type CampoManual,
+  type OpcionesGuardado,
 } from '../../lib/comida/manual';
 import { nutrientesCantidad, type Cantidad } from '../../lib/comida/porciones';
 import { LIMITES_ALIMENTO } from '../../lib/comida/propios';
@@ -40,12 +44,13 @@ export interface AbiertaManual {
 
 interface HojaAgregarManualProps {
   abierta: AbiertaManual | null; // null = cerrada
-  // guardar: además, quedó en mis alimentos.
-  onAgregar: (comida: Comida, alimento: Alimento, cantidad: Cantidad, guardar: boolean) => void;
+  // guardar: además, va a mis alimentos; favorito: y se marca como favorito.
+  onAgregar: (comida: Comida, alimento: Alimento, cantidad: Cantidad, opciones: OpcionesGuardado) => void;
   onCerrar: () => void;
 }
 
-// "Agregar manual": la etiqueta argentina (por porción), cuánto se comió y si se guarda en mis alimentos.
+// "Agregar manual": la etiqueta argentina (por porción), cuánto se comió y si se guarda en mis alimentos
+// (y en favoritos).
 export function HojaAgregarManual({ abierta, onAgregar, onCerrar }: HojaAgregarManualProps) {
   const insets = useSafeAreaInsets();
   return (
@@ -83,7 +88,8 @@ function Contenido({
 }) {
   const [borrador, setBorrador] = useState<BorradorManual>({ ...BORRADOR_MANUAL_VACIO, nombre: nombreInicial });
   const [cantidad, setCantidad] = useState<Cantidad>({ modo: 'unidades', unidades: 1, porcion: 0 });
-  const [guardar, setGuardar] = useState(false);
+  const [opciones, setOpciones] = useState<OpcionesGuardado>(OPCIONES_GUARDADO_INICIALES);
+  const { guardar, favorito } = opciones;
   const [intentado, setIntentado] = useState(false); // los errores se ven al tocar "Agregar"
   const errores = intentado ? erroresManual(borrador) : {};
   const sugeridas = kcalSugeridas(borrador);
@@ -94,7 +100,7 @@ function Contenido({
   const agregar = () => {
     const alimento = alimentoManual(borrador, nuevoId(), guardar);
     if (!alimento) return setIntentado(true);
-    onAgregar(comida, alimento, cantidad, guardar);
+    onAgregar(comida, alimento, cantidad, opciones);
   };
 
   return (
@@ -196,11 +202,13 @@ function Contenido({
         </View>
         <Switch
           value={guardar}
-          onValueChange={setGuardar}
+          onValueChange={(v) => setOpciones((o) => cambiarGuardar(o, v))}
           trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
           accessibilityLabel="Guardar en mis alimentos"
         />
       </View>
+
+      <InterruptorFavorito valor={favorito} onCambiar={(v) => setOpciones((o) => cambiarFavorito(o, v))} />
 
       <Pressable
         onPress={agregar}
@@ -213,6 +221,24 @@ function Contenido({
         )}
       </Pressable>
     </ScrollView>
+  );
+}
+
+// "Agregar a favoritos": al prenderlo también se guarda en mis alimentos (ver cambiarFavorito).
+export function InterruptorFavorito({ valor, onCambiar }: { valor: boolean; onCambiar: (valor: boolean) => void }) {
+  return (
+    <View style={styles.guardar}>
+      <View style={styles.flex}>
+        <Text style={styles.textoGuardar}>Agregar a favoritos</Text>
+        <Text style={styles.ayuda}>Aparece primero en el buscador, en la pestaña Favoritos.</Text>
+      </View>
+      <Switch
+        value={valor}
+        onValueChange={onCambiar}
+        trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+        accessibilityLabel="Agregar a favoritos"
+      />
+    </View>
   );
 }
 

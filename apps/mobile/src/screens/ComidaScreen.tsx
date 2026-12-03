@@ -256,8 +256,8 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
 
       <HojaAgregarManual
         abierta={manual}
-        onAgregar={(c, alimento, cantidad, guardar) => {
-          if (guardar) crearPropio(alimento);
+        onAgregar={(c, alimento, cantidad, { guardar, favorito }) => {
+          if (guardar) crearPropio(alimento, { favorito });
           agregar(dia, c, alimento, cantidad);
           setManual(null);
         }}

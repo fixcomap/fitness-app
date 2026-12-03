@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { InterruptorFavorito } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { useComidas } from '../estado/Comidas';
 import type { Alimento } from '../lib/comida/alimentos';
@@ -61,6 +62,7 @@ export function CrearAlimentoScreen({
   });
   const [intentado, setIntentado] = useState(false); // los errores se ven al tocar "Crear"
   const [creado, setCreado] = useState<Alimento | null>(null);
+  const [favorito, setFavorito] = useState(false); // acá siempre se guarda: sólo falta si es favorito
 
   const errores = intentado ? erroresAlimento(borrador) : {};
   const vistaPrevia = alimentoDesdeBorrador(borrador, 'vista-previa');
@@ -70,7 +72,7 @@ export function CrearAlimentoScreen({
   const crear = () => {
     const alimento = alimentoDesdeBorrador(borrador, nuevoId());
     if (!alimento) return setIntentado(true);
-    crearPropio(alimento);
+    crearPropio(alimento, { favorito });
     setCreado(alimento);
   };
 
@@ -226,6 +228,8 @@ export function CrearAlimentoScreen({
             {formatearNumero(vistaPrevia.carbos)} g carbos · {formatearNumero(vistaPrevia.grasas)} g grasas
           </Text>
         )}
+
+        <InterruptorFavorito valor={favorito} onCambiar={setFavorito} />
 
         <Pressable
           onPress={crear}

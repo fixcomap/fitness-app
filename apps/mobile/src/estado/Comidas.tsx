@@ -21,7 +21,7 @@ import {
   type Comida,
   type RegistroComida,
 } from '../lib/comida/diario';
-import { alternarFavorito, favoritosVigentes } from '../lib/comida/favoritos';
+import { agregarFavorito, alternarFavorito, favoritosVigentes } from '../lib/comida/favoritos';
 import { recordarProducto } from '../lib/comida/openFoodFacts';
 import type { Cantidad } from '../lib/comida/porciones';
 import { guardarPropio } from '../lib/comida/propios';
@@ -37,7 +37,7 @@ export interface ComidasValor {
   editar: (id: string, cambios: Partial<Pick<RegistroComida, 'cantidad' | 'comida'>>) => void;
   borrar: (id: string) => void;
   recordar: (producto: Alimento) => void; // un envasado que se vio (escaneado o buscado)
-  crearPropio: (alimento: Alimento) => void;
+  crearPropio: (alimento: Alimento, opciones?: { favorito?: boolean }) => void; // favorito: además, lo marca
   alternarFavorito: (alimento: Alimento) => void; // lo marca o lo desmarca
   // Todo el diario de una vez (acciones del coach y su deshacer).
   reemplazarRegistros: (registros: RegistroComida[]) => void;
@@ -84,7 +84,10 @@ export function ProveedorComidas({ children }: { children: ReactNode }) {
     if (listo) guardarAlimentosFavoritos(favoritosGuardados).catch(() => {});
   }, [favoritosGuardados, listo]);
 
-  const crearPropio = useCallback((alimento: Alimento) => setPropios((p) => guardarPropio(p, alimento)), []);
+  const crearPropio = useCallback((alimento: Alimento, opciones?: { favorito?: boolean }) => {
+    setPropios((p) => guardarPropio(p, alimento));
+    if (opciones?.favorito) setFavoritos((f) => agregarFavorito(f, alimento));
+  }, []);
   const alternar = useCallback((alimento: Alimento) => setFavoritos((f) => alternarFavorito(f, alimento)), []);
   const favoritos = useMemo(() => favoritosVigentes(favoritosGuardados, propios), [favoritosGuardados, propios]);
 
