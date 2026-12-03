@@ -40,6 +40,7 @@ interface HojaPorcionProps {
   // para abrir el buscador y vuelve con lo elegido).
   onAgregarIngrediente?: (plato: Alimento, cantidad: Cantidad) => void;
   onCerrar: () => void;
+  onCerrada?: () => void; // terminó de cerrarse (iOS, ver esperaCierre.ts)
 }
 
 // Hoja de porción: cuánto, y las kcal y macros de eso.
@@ -51,6 +52,7 @@ export function HojaPorcion({
   onCorregirValores,
   onAgregarIngrediente,
   onCerrar,
+  onCerrada,
 }: HojaPorcionProps) {
   const insets = useSafeAreaInsets();
   const [sinGuardar, setSinGuardar] = useState(false);
@@ -63,7 +65,13 @@ export function HojaPorcion({
     ]);
   };
   return (
-    <Modal visible={abierta !== null} transparent animationType="slide" onRequestClose={intentarCerrar}>
+    <Modal
+      visible={abierta !== null}
+      transparent
+      animationType="slide"
+      onRequestClose={intentarCerrar}
+      onDismiss={onCerrada}
+    >
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.fondo} onPress={intentarCerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>

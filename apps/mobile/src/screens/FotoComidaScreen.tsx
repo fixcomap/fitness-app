@@ -9,6 +9,7 @@ import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { ControlPorcion } from '../components/comida/ControlPorcion';
 import { IngredientesPlato } from '../components/comida/IngredientesPlato';
 import { TarjetaExtrasFoto } from '../components/comida/TarjetaExtrasFoto';
+import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { BuscarAlimentoScreen } from './BuscarAlimentoScreen';
 import { useComidas } from '../estado/Comidas';
 import { leerIdDispositivo } from '../lib/almacenamiento';
@@ -257,8 +258,21 @@ function Resultado({
   margenAbajo: number;
 }) {
   const kcal = kcalDe(items);
-  const [agregandoA, setAgregandoA] = useState<number | null>(null); // el plato al que se suma un ingrediente
-  const plato = agregandoA !== null && esPlato(items[agregandoA]?.alimento) ? items[agregandoA] : undefined;
+  // "+ Agregar ingrediente": el plato al que se suma (queda mientras el buscador baja, para que no se vacíe)
+  // y si el buscador se ve. Se desmonta recién cuando terminó de cerrarse (ver esperaCierre.ts).
+  const [agregandoA, setAgregandoA] = useState<{ indice: number; plato: string } | null>(null);
+  const [buscadorVisible, setBuscadorVisible] = useState(false);
+  const espera = useEsperaCierre();
+  const abrirBuscador = (indice: number) => {
+    const item = items[indice];
+    if (!item || !esPlato(item.alimento)) return;
+    setAgregandoA({ indice, plato: item.alimento.nombre });
+    setBuscadorVisible(true);
+  };
+  const cerrarBuscador = () => {
+    setBuscadorVisible(false);
+    espera.despues(() => setAgregandoA(null));
+  };
   return (
     <>
       <ScrollView contentContainerStyle={styles.resultado} keyboardShouldPersistTaps="handled">
@@ -317,7 +331,7 @@ function Resultado({
                 ingredientes={item.alimento.ingredientes}
                 onCambiarGramos={(j, gramos) => onCambiarItems(cambiarIngrediente(items, i, j, gramos))}
                 onQuitar={(j) => onCambiarItems(quitarIngrediente(items, i, j))}
-                onAgregar={() => setAgregandoA(i)}
+                onAgregar={() => abrirBuscador(i)}
               />
             )}
           </View>
@@ -329,21 +343,22 @@ function Resultado({
 
       {/* "+ Agregar ingrediente": el buscador, eligiendo un ingrediente para ese plato. */}
       <Modal
-        visible={plato !== undefined}
+        visible={buscadorVisible}
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={() => setAgregandoA(null)}
+        onRequestClose={cerrarBuscador}
+        onDismiss={espera.cerrado}
       >
-        {plato && agregandoA !== null && (
+        {agregandoA && (
           <BuscarAlimentoScreen
             dia={dia}
             comida={comida}
-            onVolver={() => setAgregandoA(null)}
+            onVolver={cerrarBuscador}
             onCrear={() => undefined} // al elegir un ingrediente, lo que falta se carga a mano
             ingrediente={{
-              plato: plato.alimento.nombre,
+              plato: agregandoA.plato,
               onElegir: (alimento, cantidad) =>
-                onCambiarItems(agregarIngrediente(items, agregandoA, alimento, gramosDe(alimento, cantidad))),
+                onCambiarItems(agregarIngrediente(items, agregandoA.indice, alimento, gramosDe(alimento, cantidad))),
             }}
           />
         )}

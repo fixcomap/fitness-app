@@ -24,6 +24,7 @@ import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
+import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { DESHACER_MS } from '../lib/coach/acciones';
 import { diasConComidas } from '../lib/comida/calendario';
 import {
@@ -79,7 +80,14 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     null,
   );
   // "+ Agregar ingrediente" desde la hoja: la hoja se cierra, se abre el buscador y vuelve con lo elegido.
-  const [buscandoIngrediente, setBuscandoIngrediente] = useState(false);
+  // Uno por vez: el que sigue se abre cuando el anterior terminó de cerrarse ('cambiando'); en iOS, abrir
+  // uno mientras el otro baja deja la pantalla en negro (ver esperaCierre.ts).
+  const [vista, setVista] = useState<'hoja' | 'cambiando' | 'buscador'>('hoja');
+  const espera = useEsperaCierre();
+  const pasarA = (siguiente: 'hoja' | 'buscador') => {
+    setVista('cambiando');
+    espera.despues(() => setVista(siguiente));
+  };
   // Desplegadas a mano; si no, se despliegan las que tienen algo.
   const [desplegadas, setDesplegadas] = useState<Partial<Record<Comida, boolean>>>({});
   // La última copia a hoy, mientras se puede deshacer.
@@ -220,7 +228,10 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               onAgregar={() => setMenu(s.comida)}
               // Sólo mirando un día anterior y si hay algo para copiar.
               onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
-              onTocar={(r) => setEditando({ registro: r, alimento: r.alimento, cantidad: r.cantidad })}
+              onTocar={(r) => {
+                setVista('hoja');
+                setEditando({ registro: r, alimento: r.alimento, cantidad: r.cantidad });
+              }}
             />
           ))}
         </ScrollView>
@@ -280,7 +291,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
 
       <HojaPorcion
         abierta={
-          editando && !buscandoIngrediente
+          editando && vista === 'hoja'
             ? { alimento: editando.alimento, cantidad: editando.cantidad, guardado: editando.registro.alimento }
             : null
         }
@@ -301,22 +312,25 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
         onAgregarIngrediente={(plato, cantidad) => {
           if (!editando) return;
           setEditando({ ...editando, alimento: plato, cantidad });
-          setBuscandoIngrediente(true);
+          pasarA('buscador');
         }}
         onCerrar={() => setEditando(null)}
+        onCerrada={espera.cerrado}
       />
 
       <Modal
-        visible={editando !== null && buscandoIngrediente}
+        visible={editando !== null && vista === 'buscador'}
         animationType="slide"
         presentationStyle="fullScreen"
-        onRequestClose={() => setBuscandoIngrediente(false)}
+        onRequestClose={() => pasarA('hoja')}
+        onDismiss={espera.cerrado}
       >
-        {editando && buscandoIngrediente && (
+        {/* También mientras baja ('cambiando'), para que no se vacíe. */}
+        {editando && vista !== 'hoja' && (
           <BuscarAlimentoScreen
             dia={editando.registro.dia}
             comida={editando.registro.comida}
-            onVolver={() => setBuscandoIngrediente(false)}
+            onVolver={() => pasarA('hoja')}
             onCrear={() => undefined} // al elegir un ingrediente, lo que falta se carga a mano
             ingrediente={{
               plato: editando.alimento.nombre,

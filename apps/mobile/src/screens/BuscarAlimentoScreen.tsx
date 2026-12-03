@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BotonFavorito } from '../components/comida/BotonFavorito';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
+import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { useComidas } from '../estado/Comidas';
 import { buscarCaseras, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
@@ -68,6 +69,9 @@ export function BuscarAlimentoScreen({
   const [pestana, setPestana] = useState<PestanaBuscador>(() => pestanaInicial(favoritos.length > 0));
   const pestanas = pestanasBuscador(favoritos.length > 0);
   const [elegido, setElegido] = useState<{ alimento: Alimento; cantidad: Cantidad } | null>(null);
+  // Se sale del buscador recién cuando la hoja terminó de cerrarse: si el buscador está en un modal (al
+  // elegir un ingrediente), cerrar los dos a la vez deja la pantalla en negro en iOS.
+  const espera = useEsperaCierre();
   const [manual, setManual] = useState<AbiertaManual | null>(null); // "Cargalo a mano", con lo buscado
   const [envasados, setEnvasados] = useState<EstadoEnvasados>({ tipo: 'nada' });
   const [intento, setIntento] = useState(0); // "Reintentar" vuelve a buscar
@@ -312,9 +316,10 @@ export function BuscarAlimentoScreen({
           if (ingrediente) ingrediente.onElegir(alimento, cantidad);
           else agregar(dia, comida, alimento, cantidad);
           setElegido(null);
-          onVolver();
+          espera.despues(onVolver);
         }}
         onCerrar={() => setElegido(null)}
+        onCerrada={espera.cerrado}
       />
 
       <HojaAgregarManual
@@ -324,9 +329,10 @@ export function BuscarAlimentoScreen({
           if (ingrediente) ingrediente.onElegir(alimento, cantidad);
           else agregar(dia, c, alimento, cantidad);
           setManual(null);
-          onVolver();
+          espera.despues(onVolver);
         }}
         onCerrar={() => setManual(null)}
+        onCerrada={espera.cerrado}
       />
     </View>
   );
