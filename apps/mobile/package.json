@@ -50,7 +50,8 @@
     "web": "expo start --web",
     "lint": "eslint . && tsc --noEmit",
     "test": "jest",
-    "verificar-videos": "node scripts/verificar-videos.mjs"
+    "verificar-videos": "node scripts/verificar-videos.mjs",
+    "comunes-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/comunes-argentina.mjs"
   },
   "private": true,
   "jest": {

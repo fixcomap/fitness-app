@@ -1,0 +1,14 @@
+[
+  {
+    "producto": "Coca-Cola Original",
+    "nombre": "Coca-Cola Sabor Original",
+    "codigo": "7790895000997",
+    "kcal": 30,
+    "proteinas": 0,
+    "carbos": 7.5,
+    "grasas": 0,
+    "porcion": { "texto": "1 vaso (200 ml)", "cantidad": 200 },
+    "etiqueta": "60 kcal, 15 g de carbohidratos, 0 g de proteínas y 0 g de grasas por porción de 200 ml",
+    "verificado": "2026-12-03"
+  }
+]

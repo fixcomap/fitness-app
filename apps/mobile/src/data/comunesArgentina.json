@@ -1,0 +1,1036 @@
+[
+  {
+    "codigo": "7790895000997",
+    "nombre": "Coca-Cola Sabor Original",
+    "marca": "Coca-Cola",
+    "categoria": "gaseosa",
+    "sinonimos": [
+      "coca",
+      "coca cola",
+      "coca-cola",
+      "coca original"
+    ],
+    "kcal": 30,
+    "proteinas": 0,
+    "carbos": 7.5,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "1 vaso (200 ml)",
+      "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-03",
+      "etiqueta": "60 kcal, 15 g de carbohidratos, 0 g de proteínas y 0 g de grasas por porción de 200 ml"
+    },
+    "nombreOff": "Coca Cola Original",
+    "completitud": 0.875
+  },
+  {
+    "codigo": "7790895064210",
+    "nombre": "Sprite Zero",
+    "marca": "Sprite",
+    "categoria": "gaseosa-zero",
+    "sinonimos": [
+      "sprite zero",
+      "sprite sin azucar"
+    ],
+    "kcal": 0,
+    "proteinas": 0,
+    "carbos": 0,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": null,
+    "nombreOff": "SPRITE ZERO",
+    "completitud": 0.575
+  },
+  {
+    "codigo": "7791813555025",
+    "nombre": "Pepsi",
+    "marca": "Pepsi",
+    "categoria": "gaseosa",
+    "sinonimos": [
+      "pepsi"
+    ],
+    "kcal": 28,
+    "proteinas": 0,
+    "carbos": 7.5,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": null,
+    "nombreOff": "Pepsi cola",
+    "completitud": 0.688
+  },
+  {
+    "codigo": "7791813050056",
+    "nombre": "Pepsi Black",
+    "marca": "Pepsi",
+    "categoria": "gaseosa-zero",
+    "sinonimos": [
+      "pepsi black",
+      "pepsi zero",
+      "pepsi sin azucar"
+    ],
+    "kcal": 0,
+    "proteinas": 0,
+    "carbos": 0,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "un vaso 200 ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Pepsi Black",
+    "completitud": 0.888
+  },
+  {
+    "codigo": "7791813423522",
+    "nombre": "7Up",
+    "marca": "7Up",
+    "categoria": "gaseosa",
+    "sinonimos": [
+      "7up",
+      "7 up",
+      "seven up",
+      "seven"
+    ],
+    "kcal": 40,
+    "proteinas": 0,
+    "carbos": 10.5,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "200 ml",
+      "cantidad": 200
+    },
+    "nombreOff": "7up",
+    "completitud": 0.888
+  },
+  {
+    "codigo": "7790895003202",
+    "nombre": "Schweppes Tónica",
+    "marca": "Schweppes",
+    "categoria": "gaseosa",
+    "sinonimos": [
+      "schweppes",
+      "tonica schweppes"
+    ],
+    "kcal": 55,
+    "proteinas": 0,
+    "carbos": 13,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "1.55 portions (200 ml)",
+      "cantidad": 200
+    },
+    "nombreOff": "Schweppes tonica",
+    "completitud": 0.46299999999999997
+  },
+  {
+    "codigo": "7790639001396",
+    "nombre": "Cunnington Pomelo",
+    "marca": "Cunnington",
+    "categoria": "gaseosa",
+    "sinonimos": [
+      "cunnington pomelo",
+      "cunington pomelo"
+    ],
+    "kcal": 43,
+    "proteinas": 0,
+    "carbos": 10,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "200ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Pomelo",
+    "completitud": 0.9
+  },
+  {
+    "codigo": "7798062548709",
+    "nombre": "Levité Manzana",
+    "marca": "Villa del Sur",
+    "categoria": "agua-saborizada",
+    "sinonimos": [
+      "levite manzana"
+    ],
+    "kcal": 19,
+    "proteinas": 0,
+    "carbos": 4.5,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "200 ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Levité Manzana 1.5L",
+    "completitud": 0.675
+  },
+  {
+    "codigo": "7792170110575",
+    "nombre": "Gatorade Manzana",
+    "marca": "Gatorade",
+    "categoria": "agua-saborizada",
+    "sinonimos": [
+      "gatorade",
+      "gatorade manzana"
+    ],
+    "kcal": 24,
+    "proteinas": 0,
+    "carbos": 6,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "200ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Gatorade manzana",
+    "completitud": 0.75
+  },
+  {
+    "codigo": "0790895648687",
+    "nombre": "Powerade Uva",
+    "marca": "Powerade",
+    "categoria": "agua-saborizada",
+    "sinonimos": [
+      "powerade",
+      "powerade uva"
+    ],
+    "kcal": 27,
+    "proteinas": 0,
+    "carbos": 6.5,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "1 portion (200 ml)",
+      "cantidad": 200
+    },
+    "nombreOff": "Powerade Sabor Uva",
+    "completitud": 0.3
+  },
+  {
+    "codigo": "7790036000466",
+    "nombre": "Baggio Pronto Multifruta",
+    "marca": "Baggio",
+    "categoria": "jugo",
+    "sinonimos": [
+      "baggio",
+      "baggio multifruta"
+    ],
+    "kcal": 50,
+    "proteinas": 0.4,
+    "carbos": 12,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "200 ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Baggio multifruta",
+    "completitud": 0.7879999999999999
+  },
+  {
+    "codigo": "7790742357007",
+    "nombre": "La Serenísima Leche Entera",
+    "marca": "La Serenísima",
+    "categoria": "leche",
+    "sinonimos": [
+      "leche serenisima",
+      "leche la serenisima",
+      "leche entera serenisima"
+    ],
+    "kcal": 57,
+    "proteinas": 3,
+    "carbos": 4.5,
+    "grasas": 3,
+    "liquido": true,
+    "densidad": 1.03,
+    "porcion": {
+      "texto": "1 vaso 200 ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Leche Larga Vida Clásica",
+    "completitud": 0.888
+  },
+  {
+    "codigo": "7790742034915",
+    "nombre": "La Serenísima Leche Descremada",
+    "marca": "La Serenísima",
+    "categoria": "leche",
+    "sinonimos": [
+      "leche descremada serenisima",
+      "leche liviana serenisima"
+    ],
+    "kcal": 40,
+    "proteinas": 3,
+    "carbos": 4.8,
+    "grasas": 1,
+    "liquido": true,
+    "densidad": 1.03,
+    "porcion": {
+      "texto": "200ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Leche descremada",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "7790080038217",
+    "nombre": "SanCor Leche Entera",
+    "marca": "SanCor",
+    "categoria": "leche",
+    "sinonimos": [
+      "leche sancor",
+      "leche entera sancor"
+    ],
+    "kcal": 58,
+    "proteinas": 3,
+    "carbos": 4.8,
+    "grasas": 3,
+    "liquido": true,
+    "densidad": 1.03,
+    "porcion": {
+      "texto": "1 vaso (200 ml)",
+      "cantidad": 200
+    },
+    "nombreOff": "Leche entera",
+    "completitud": 0.888
+  },
+  {
+    "codigo": "7791337007253",
+    "nombre": "Cindor",
+    "marca": "Cindor",
+    "categoria": "chocolatada",
+    "sinonimos": [
+      "cindor",
+      "chocolatada cindor"
+    ],
+    "kcal": 73,
+    "proteinas": 3.3,
+    "carbos": 12.5,
+    "grasas": 1.1,
+    "liquido": true,
+    "densidad": 1.03,
+    "porcion": {
+      "texto": "200 ml (1 vaso)",
+      "cantidad": 200
+    },
+    "nombreOff": "Cindor 1L",
+    "completitud": 0.85
+  },
+  {
+    "codigo": "7791337999756",
+    "nombre": "Danette Chocolate",
+    "marca": "Danette",
+    "categoria": "postre",
+    "sinonimos": [
+      "danette"
+    ],
+    "kcal": 170,
+    "proteinas": 3.3,
+    "carbos": 21,
+    "grasas": 8.1,
+    "porcion": {
+      "texto": "100g",
+      "cantidad": 100
+    },
+    "nombreOff": "Chocolate con crema",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "77974594",
+    "nombre": "Serenito Vainilla",
+    "marca": "La Serenísima",
+    "categoria": "postre",
+    "sinonimos": [
+      "serenito"
+    ],
+    "kcal": 98,
+    "proteinas": 3,
+    "carbos": 15.8,
+    "grasas": 2.5,
+    "porcion": {
+      "texto": "120 g",
+      "cantidad": 120
+    },
+    "nombreOff": "Serenito Vainilla",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "7790742034526",
+    "nombre": "La Serenísima Manteca",
+    "marca": "La Serenísima",
+    "categoria": "manteca",
+    "sinonimos": [
+      "manteca serenisima"
+    ],
+    "kcal": 740,
+    "proteinas": 0,
+    "carbos": 0,
+    "grasas": 82,
+    "porcion": {
+      "texto": "1 cuchara 10 g",
+      "cantidad": 10
+    },
+    "nombreOff": "Manteca Clásica",
+    "completitud": 0.975
+  },
+  {
+    "codigo": "7790742625502",
+    "nombre": "La Serenísima Dulce de Leche Clásico",
+    "marca": "La Serenísima",
+    "categoria": "dulce-leche",
+    "sinonimos": [
+      "dulce de leche serenisima",
+      "ddl serenisima"
+    ],
+    "kcal": 310,
+    "proteinas": 7.5,
+    "carbos": 55,
+    "grasas": 7.5,
+    "porcion": {
+      "texto": "20g",
+      "cantidad": 20
+    },
+    "nombreOff": "Dulce de leche",
+    "completitud": 1.087
+  },
+  {
+    "codigo": "7790080031867",
+    "nombre": "SanCor Dulce de Leche",
+    "marca": "SanCor",
+    "categoria": "dulce-leche",
+    "sinonimos": [
+      "dulce de leche sancor"
+    ],
+    "kcal": 305,
+    "proteinas": 6,
+    "carbos": 55,
+    "grasas": 6.5,
+    "porcion": {
+      "texto": "1 cuchara 20 g",
+      "cantidad": 20
+    },
+    "nombreOff": "Dulce de Leche",
+    "completitud": 0.775
+  },
+  {
+    "codigo": "7622300864934",
+    "nombre": "Oreo",
+    "marca": "Oreo",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "oreo",
+      "galletitas oreo"
+    ],
+    "kcal": 490,
+    "proteinas": 5.5,
+    "carbos": 65,
+    "grasas": 23,
+    "porcion": {
+      "texto": "30 g",
+      "cantidad": 30
+    },
+    "nombreOff": "Oreo",
+    "completitud": 1
+  },
+  {
+    "codigo": "7790040139404",
+    "nombre": "Chocolinas",
+    "marca": "Chocolinas",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "chocolinas"
+    ],
+    "kcal": 454,
+    "proteinas": 9,
+    "carbos": 67,
+    "grasas": 17,
+    "porcion": {
+      "texto": "5 galletitas 33 g",
+      "cantidad": 33
+    },
+    "nombreOff": "Chocolinas Original",
+    "completitud": 0.9
+  },
+  {
+    "codigo": "7790040872202",
+    "nombre": "Traviata",
+    "marca": "Traviata",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "traviata"
+    ],
+    "kcal": 471,
+    "proteinas": 11.8,
+    "carbos": 64.7,
+    "grasas": 17.6,
+    "porcion": null,
+    "nombreOff": "Traviata x3",
+    "completitud": 0.888
+  },
+  {
+    "codigo": "7622201717636",
+    "nombre": "Club Social Original",
+    "marca": "Club Social",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "club social"
+    ],
+    "kcal": 447,
+    "proteinas": 6.6,
+    "carbos": 69.6,
+    "grasas": 16.7,
+    "porcion": {
+      "texto": "24g",
+      "cantidad": 24
+    },
+    "nombreOff": "Club Social Original",
+    "completitud": 0.675
+  },
+  {
+    "codigo": "7622201736033",
+    "nombre": "Cerealitas Clásicas",
+    "marca": "Cerealitas",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "cerealitas"
+    ],
+    "kcal": 433,
+    "proteinas": 10.3,
+    "carbos": 64.7,
+    "grasas": 14.1,
+    "porcion": {
+      "texto": "1 portion (34 g)",
+      "cantidad": 34
+    },
+    "nombreOff": "cerealitas",
+    "completitud": 0.588
+  },
+  {
+    "codigo": "7622300829728",
+    "nombre": "Melba",
+    "marca": "Terrabusi",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "melba"
+    ],
+    "kcal": 479,
+    "proteinas": 5.9,
+    "carbos": 67.6,
+    "grasas": 20.6,
+    "porcion": {
+      "texto": "34 g",
+      "cantidad": 34
+    },
+    "nombreOff": "Melbas",
+    "completitud": 0.7
+  },
+  {
+    "codigo": "7622201804251",
+    "nombre": "Variedad",
+    "marca": "Terrabusi",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "variedad",
+      "surtido terrabusi"
+    ],
+    "kcal": 440,
+    "proteinas": 6,
+    "carbos": 70,
+    "grasas": 15,
+    "porcion": {
+      "texto": "30 g (5 galletas)",
+      "cantidad": 30
+    },
+    "nombreOff": "Galletas Terrabusi Variedad",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "7790040930605",
+    "nombre": "Rumba",
+    "marca": "Bagley",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "rumba"
+    ],
+    "kcal": 459,
+    "proteinas": 8.5,
+    "carbos": 69,
+    "grasas": 17,
+    "porcion": null,
+    "nombreOff": "Rumba",
+    "completitud": 0.588
+  },
+  {
+    "codigo": "7790040932708",
+    "nombre": "Merengadas",
+    "marca": "Bagley",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "merengadas"
+    ],
+    "kcal": 415,
+    "proteinas": 7.5,
+    "carbos": 70,
+    "grasas": 12,
+    "porcion": {
+      "texto": "2 galletitas/cookies 24 g",
+      "cantidad": 24
+    },
+    "nombreOff": "Merengadas",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "7790040931206",
+    "nombre": "Sonrisas",
+    "marca": "Bagley",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "sonrisas"
+    ],
+    "kcal": 412,
+    "proteinas": 7.1,
+    "carbos": 67,
+    "grasas": 13,
+    "porcion": null,
+    "nombreOff": "Sonrisas sabor frambuesa",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "77976291",
+    "nombre": "Tita",
+    "marca": "Terrabusi",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "tita"
+    ],
+    "kcal": 495,
+    "proteinas": 5.3,
+    "carbos": 63.2,
+    "grasas": 23.7,
+    "porcion": {
+      "texto": "19 g (1 unidad)",
+      "cantidad": 19
+    },
+    "nombreOff": "Tita",
+    "completitud": 0.863
+  },
+  {
+    "codigo": "7790045825401",
+    "nombre": "Frutigran",
+    "marca": "Granix",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "frutigran"
+    ],
+    "kcal": 453,
+    "proteinas": 8.1,
+    "carbos": 67,
+    "grasas": 17,
+    "porcion": {
+      "texto": "2 galletas (30 g)",
+      "cantidad": 30
+    },
+    "nombreOff": "Frutigran Avena, sésamo, amaranto y girasol",
+    "completitud": 1.1
+  },
+  {
+    "codigo": "7790263119597",
+    "nombre": "Okebon Leche",
+    "marca": "Arcor",
+    "categoria": "galletitas",
+    "sinonimos": [
+      "okebon"
+    ],
+    "kcal": 432,
+    "proteinas": 7.4,
+    "carbos": 72,
+    "grasas": 12,
+    "porcion": null,
+    "nombreOff": "Okebon Leche Dulce de Leche",
+    "completitud": 0.675
+  },
+  {
+    "codigo": "7790957000545",
+    "nombre": "Jorgito Chocolate",
+    "marca": "Jorgito",
+    "categoria": "alfajor",
+    "sinonimos": [
+      "jorgito"
+    ],
+    "kcal": 404,
+    "proteinas": 5.8,
+    "carbos": 63.5,
+    "grasas": 13.5,
+    "porcion": {
+      "texto": "1 serving (52 g)",
+      "cantidad": 52
+    },
+    "nombreOff": "Jorgito ddl",
+    "completitud": 0.575
+  },
+  {
+    "codigo": "7790040298804",
+    "nombre": "Águila Alfajor",
+    "marca": "Águila",
+    "categoria": "alfajor",
+    "sinonimos": [
+      "alfajor aguila"
+    ],
+    "kcal": 432,
+    "proteinas": 6.6,
+    "carbos": 58.1,
+    "grasas": 18.9,
+    "porcion": {
+      "texto": "74.0g",
+      "cantidad": 74
+    },
+    "nombreOff": "Alfajor",
+    "completitud": 0.4
+  },
+  {
+    "codigo": "7793890258837",
+    "nombre": "Fargo Pan Lactal Blanco",
+    "marca": "Fargo",
+    "categoria": "panificado",
+    "sinonimos": [
+      "lactal fargo",
+      "pan fargo"
+    ],
+    "kcal": 253,
+    "proteinas": 10.2,
+    "carbos": 46.9,
+    "grasas": 2.7,
+    "porcion": {
+      "texto": "49.0g",
+      "cantidad": 49
+    },
+    "nombreOff": "Pan Lactal",
+    "completitud": 0.3
+  },
+  {
+    "codigo": "7793890258851",
+    "nombre": "Fargo Pan de Hamburguesa",
+    "marca": "Fargo",
+    "categoria": "panificado",
+    "sinonimos": [
+      "pan de hamburguesa fargo"
+    ],
+    "kcal": 270,
+    "proteinas": 10,
+    "carbos": 45.3,
+    "grasas": 5.5,
+    "porcion": {
+      "texto": "1 portion (53 g)",
+      "cantidad": 53
+    },
+    "nombreOff": "Pan para Hamburguesas",
+    "completitud": 0.475
+  },
+  {
+    "codigo": "7790310985465",
+    "nombre": "Lay's Clásicas",
+    "marca": "Lay's",
+    "categoria": "snack",
+    "sinonimos": [
+      "lays",
+      "papas lays"
+    ],
+    "kcal": 552,
+    "proteinas": 6,
+    "carbos": 52,
+    "grasas": 35.6,
+    "porcion": {
+      "texto": "1 serving (25 g)",
+      "cantidad": 25
+    },
+    "nombreOff": "Papas Fritas Clásicas 134f",
+    "completitud": 0.46299999999999997
+  },
+  {
+    "codigo": "7896004009186",
+    "nombre": "Pringles Original",
+    "marca": "Pringles",
+    "categoria": "snack",
+    "sinonimos": [
+      "pringles"
+    ],
+    "kcal": 511,
+    "proteinas": 4.1,
+    "carbos": 56.8,
+    "grasas": 29.7,
+    "porcion": {
+      "texto": "1 portion (37 g)",
+      "cantidad": 37
+    },
+    "nombreOff": "Pringles",
+    "completitud": 0.6
+  },
+  {
+    "codigo": "7790310983737",
+    "nombre": "Doritos Queso",
+    "marca": "Doritos",
+    "categoria": "snack",
+    "sinonimos": [
+      "doritos"
+    ],
+    "kcal": 504,
+    "proteinas": 5.6,
+    "carbos": 48,
+    "grasas": 32,
+    "porcion": {
+      "texto": "25 g",
+      "cantidad": 25
+    },
+    "nombreOff": "doritos",
+    "completitud": 0.575
+  },
+  {
+    "codigo": "7790310985670",
+    "nombre": "Cheetos",
+    "marca": "Cheetos",
+    "categoria": "snack",
+    "sinonimos": [
+      "cheetos"
+    ],
+    "kcal": 492,
+    "proteinas": 7.2,
+    "carbos": 64,
+    "grasas": 23.2,
+    "porcion": {
+      "texto": "25 g (1/2 taza de té)",
+      "cantidad": 25
+    },
+    "nombreOff": "Cheetos sabor queso crema",
+    "completitud": 0.7879999999999999
+  },
+  {
+    "codigo": "7790310000328",
+    "nombre": "3D Queso",
+    "marca": "3D",
+    "categoria": "snack",
+    "sinonimos": [
+      "3d",
+      "tres d"
+    ],
+    "kcal": 532,
+    "proteinas": 5.6,
+    "carbos": 56,
+    "grasas": 32,
+    "porcion": {
+      "texto": "25.0g",
+      "cantidad": 25
+    },
+    "nombreOff": "3D",
+    "completitud": 0.3
+  },
+  {
+    "codigo": "7790310984406",
+    "nombre": "Pehuamar Palitos",
+    "marca": "Pehuamar",
+    "categoria": "snack",
+    "sinonimos": [
+      "palitos pehuamar",
+      "palitos"
+    ],
+    "kcal": 516,
+    "proteinas": 7.2,
+    "carbos": 56,
+    "grasas": 29.2,
+    "porcion": {
+      "texto": "25 g",
+      "cantidad": 25
+    },
+    "nombreOff": "Palitos de queso",
+    "completitud": 0.363
+  },
+  {
+    "codigo": "7790580103521",
+    "nombre": "Rocklets",
+    "marca": "Rocklets",
+    "categoria": "golosina",
+    "sinonimos": [
+      "rocklets"
+    ],
+    "kcal": 528,
+    "proteinas": 7.5,
+    "carbos": 59,
+    "grasas": 29,
+    "porcion": {
+      "texto": "6 cuadraditos (22 g)",
+      "cantidad": 22
+    },
+    "nombreOff": "Cofler Rocklets",
+    "completitud": 0.975
+  },
+  {
+    "codigo": "77953124",
+    "nombre": "Cofler Block",
+    "marca": "Cofler",
+    "categoria": "golosina",
+    "sinonimos": [
+      "block",
+      "cofler block"
+    ],
+    "kcal": 541,
+    "proteinas": 14,
+    "carbos": 45,
+    "grasas": 34,
+    "porcion": {
+      "texto": "38 g",
+      "cantidad": 38
+    },
+    "nombreOff": "Cofler Block",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "7896004004921",
+    "nombre": "Zucaritas",
+    "marca": "Kellogg's",
+    "categoria": "cereal",
+    "sinonimos": [
+      "zucaritas"
+    ],
+    "kcal": 387,
+    "proteinas": 3.7,
+    "carbos": 93.3,
+    "grasas": 0,
+    "porcion": {
+      "texto": "1 portion (30 g)",
+      "cantidad": 30
+    },
+    "nombreOff": "Zucaritas",
+    "completitud": 0.475
+  },
+  {
+    "codigo": "0702103751416",
+    "nombre": "Froot Loops",
+    "marca": "Kellogg's",
+    "categoria": "cereal",
+    "sinonimos": [
+      "froot loops",
+      "fruit loops"
+    ],
+    "kcal": 367,
+    "proteinas": 6,
+    "carbos": 80,
+    "grasas": 2.7,
+    "porcion": {
+      "texto": "1 portion (30 g)",
+      "cantidad": 30
+    },
+    "nombreOff": "Froot Loops",
+    "completitud": 0.3
+  },
+  {
+    "codigo": "7891000445174",
+    "nombre": "Nesquik Cereal",
+    "marca": "Nestlé",
+    "categoria": "cereal",
+    "sinonimos": [
+      "nesquik cereal"
+    ],
+    "kcal": 390,
+    "proteinas": 6.3,
+    "carbos": 76.7,
+    "grasas": 5.3,
+    "porcion": {
+      "texto": "1 portion (30 g)",
+      "cantidad": 30
+    },
+    "nombreOff": "Nesquik Duo cereal",
+    "completitud": 0.375
+  },
+  {
+    "codigo": "77916501",
+    "nombre": "Cereal Mix Barra",
+    "marca": "Cereal Mix",
+    "categoria": "cereal",
+    "sinonimos": [
+      "cereal mix",
+      "barrita cereal mix"
+    ],
+    "kcal": 402,
+    "proteinas": 6.5,
+    "carbos": 66,
+    "grasas": 13,
+    "porcion": {
+      "texto": "1 barra/bar (23 g)",
+      "cantidad": 23
+    },
+    "nombreOff": "Cereal Mix Original",
+    "completitud": 0.988
+  },
+  {
+    "codigo": "7790079016103",
+    "nombre": "Paladini Paleta Cocida",
+    "marca": "Paladini",
+    "categoria": "fiambre",
+    "sinonimos": [
+      "paleta paladini"
+    ],
+    "kcal": 100,
+    "proteinas": 16.8,
+    "carbos": 1.5,
+    "grasas": 3,
+    "porcion": {
+      "texto": "40.0g",
+      "cantidad": 40
+    },
+    "nombreOff": "Paleta",
+    "completitud": 0.3
+  },
+  {
+    "codigo": "7790079022456",
+    "nombre": "Paladini Salchichas",
+    "marca": "Paladini",
+    "categoria": "fiambre",
+    "sinonimos": [
+      "salchichas paladini"
+    ],
+    "kcal": 174,
+    "proteinas": 13.6,
+    "carbos": 7.2,
+    "grasas": 10.2,
+    "porcion": {
+      "texto": "50 g",
+      "cantidad": 50
+    },
+    "nombreOff": "Salchichas cocidas pasteurizadas linea Permi",
+    "completitud": 0.863
+  },
+  {
+    "codigo": "7790670050650",
+    "nombre": "Paty Hamburguesas Clásicas",
+    "marca": "Paty",
+    "categoria": "fiambre",
+    "sinonimos": [
+      "paty",
+      "hamburguesa paty"
+    ],
+    "kcal": 266,
+    "proteinas": 20,
+    "carbos": 1.6,
+    "grasas": 20,
+    "porcion": {
+      "texto": "1 portion (80 g)",
+      "cantidad": 80
+    },
+    "nombreOff": "Paty Cajax4",
+    "completitud": 0.8
+  }
+]
