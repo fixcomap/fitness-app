@@ -3,6 +3,7 @@ import {
   ALIMENTOS_CASEROS,
   buscarCaseras,
   esAproximado,
+  LIMITES_DENSIDAD,
   leerAlimento,
   normalizar,
   subtituloAlimento,
@@ -85,6 +86,70 @@ test('pan de hamburguesa: el de USDA, por unidad de 44 g', () => {
     { fdcId: 172796, descripcion: 'Rolls, hamburger or hotdog, plain', dataset: 'SR Legacy (2018)' },
   ]);
   expect(nombres(buscarCaseras('pan de hamburguesa'))[0]).toBe('Pan de hamburguesa');
+});
+
+describe('densidad y líquidos', () => {
+  const casera = (id: string) => ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`)!;
+
+  test('los líquidos: se cargan en ml, con su densidad (leche 1,03; aceite 0,92; yogures 1,05)', () => {
+    const liquidos = ALIMENTOS_CASEROS.filter((a) => a.liquido).map((a) => [a.id.slice(7), a.densidad]);
+    expect(Object.fromEntries(liquidos)).toEqual({
+      'leche-entera': 1.03,
+      'leche-descremada': 1.03,
+      'cafe-con-leche': 1,
+      'mate-cocido-leche': 1,
+      'mate-cocido': 1,
+      'jugo-naranja': 1,
+      'gaseosa-cola': 1,
+      'gaseosa-cola-light': 1,
+      aceite: 0.92,
+      'yogur-entero': 1.05,
+      'yogur-descremado': 1.05,
+      'yogur-frutado': 1.05,
+    });
+  });
+
+  test('con densidad pero no líquidos: para pasar cucharadas y tazas a gramos', () => {
+    expect(casera('miel')).toMatchObject({ densidad: 1.4 });
+    expect(casera('dulce-leche')).toMatchObject({ densidad: 1.3 });
+    expect(casera('arroz')).toMatchObject({ densidad: 0.8 });
+    expect(casera('avena')).toMatchObject({ densidad: 0.35 });
+    for (const id of ['miel', 'dulce-leche', 'arroz', 'avena', 'yogur-griego']) expect(casera(id).liquido).toBeUndefined();
+    // lo que no se sirve con cuchara ni taza, sin densidad
+    for (const id of ['milanesa-carne-frita', 'banana', 'pizza-muzzarella']) expect(casera(id).densidad).toBeUndefined();
+  });
+
+  test('todas las densidades en rango, y cada líquido con la suya', () => {
+    for (const a of ALIMENTOS_CASEROS) {
+      if (a.densidad !== undefined) {
+        expect(a.densidad).toBeGreaterThanOrEqual(LIMITES_DENSIDAD.min);
+        expect(a.densidad).toBeLessThanOrEqual(LIMITES_DENSIDAD.max);
+      }
+      if (a.liquido) expect(a.densidad).toBeDefined();
+    }
+  });
+
+  test('las porciones propias cuadran con la densidad (cucharada de 15 ml, ±25 %)', () => {
+    // aceite 13,5 g, mayonesa 14 g, miel 21 g, dulce de leche 20 g…
+    for (const id of ['aceite', 'mayonesa', 'miel', 'dulce-leche', 'manteca', 'queso-crema', 'queso-rallado']) {
+      const a = casera(id);
+      const cucharada = a.porciones.find((p) => p.nombre === 'cucharada')!;
+      expect(Math.abs(cucharada.gramos / 15 - a.densidad!) / a.densidad!).toBeLessThan(0.25);
+    }
+  });
+
+  test('lo guardado: se conservan; una densidad rota no se usa y sin densidad no es líquido', () => {
+    const leche = casera('leche-entera');
+    expect(leerAlimento(JSON.parse(JSON.stringify(leche)))).toEqual(leche);
+    const [base] = ALIMENTOS_CASEROS;
+    for (const densidad of [0, 0.05, 3, '1', NaN]) {
+      const leido = leerAlimento({ ...base, densidad, liquido: true });
+      expect(leido).not.toBeNull();
+      expect(leido).not.toHaveProperty('densidad');
+      expect(leido).not.toHaveProperty('liquido');
+    }
+    expect(leerAlimento({ ...base, densidad: 1, liquido: 'sí' })).toEqual({ ...base, densidad: 1 });
+  });
 });
 
 test('aceite, manteca, mayonesa y salsas, por cucharada y cucharadita', () => {

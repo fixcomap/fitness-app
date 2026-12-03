@@ -39,7 +39,13 @@ export interface Alimento extends Nutrientes {
   porciones: Porcion[];
   fuente: string; // de dónde salen los valores
   ingredientes?: Ingrediente[]; // sólo en los platos (origen 'plato'), al menos uno
+  // Gramos por ml, si se conoce (aceite 0,92; miel 1,4): para pasar cucharadas, tazas y vasos a gramos.
+  densidad?: number;
+  liquido?: true; // se puede cargar en ml y L (leche, jugo, aceite…); siempre con densidad
 }
+
+// La densidad que se acepta, en g/ml: de la avena (0,35) a la miel (1,4), con margen.
+export const LIMITES_DENSIDAD = { min: 0.1, max: 2 } as const;
 
 export type Plato = Alimento & { ingredientes: Ingrediente[] };
 
@@ -51,6 +57,8 @@ interface CaseraJson {
   carbos: number;
   grasas: number;
   porciones: Porcion[];
+  densidad?: number;
+  liquido?: boolean;
   fuente: { base: string; equivalente: boolean; alimentos: { fdcId: number; descripcion: string }[] };
 }
 
@@ -69,7 +77,17 @@ function alimentoCasero(c: CaseraJson): Alimento {
     grasas: c.grasas,
     porciones: c.porciones,
     fuente: `${c.fuente.base}${c.fuente.equivalente ? ', alimento equivalente' : ''}: ${descripciones}`,
+    ...densidadYLiquido(c.densidad, c.liquido),
   };
+}
+
+// Sólo los campos que valen: una densidad fuera de rango no se usa, y sin densidad no es líquido.
+function densidadYLiquido(densidad: unknown, liquido: unknown): Pick<Alimento, 'densidad' | 'liquido'> {
+  // Sin esNumero: esto corre al armar ALIMENTOS_CASEROS, antes de que esté definida.
+  const valida =
+    typeof densidad === 'number' && densidad >= LIMITES_DENSIDAD.min && densidad <= LIMITES_DENSIDAD.max;
+  if (!valida) return {};
+  return liquido === true ? { densidad, liquido: true } : { densidad };
 }
 
 export const ALIMENTOS_CASEROS: readonly Alimento[] = (caseras as CaseraJson[]).map(alimentoCasero);
@@ -310,5 +328,6 @@ export function leerAlimento(x: unknown): Alimento | null {
     grasas: a.grasas,
     porciones: porciones as Porcion[],
     fuente,
+    ...densidadYLiquido(a.densidad, a.liquido),
   };
 }

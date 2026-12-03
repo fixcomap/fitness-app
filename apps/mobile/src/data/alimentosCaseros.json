@@ -1248,6 +1248,7 @@
     "proteinas": 2.7,
     "carbos": 28.2,
     "grasas": 0.3,
+    "densidad": 0.8,
     "porciones": [
       {
         "nombre": "plato",
@@ -1275,6 +1276,7 @@
     "proteinas": 1.9,
     "carbos": 16.8,
     "grasas": 4.2,
+    "densidad": 1,
     "porciones": [
       {
         "nombre": "plato",
@@ -1437,6 +1439,7 @@
     "proteinas": 1.1,
     "carbos": 12.3,
     "grasas": 1.8,
+    "densidad": 1,
     "porciones": [
       {
         "nombre": "plato",
@@ -1464,6 +1467,7 @@
     "proteinas": 9,
     "carbos": 20,
     "grasas": 0.4,
+    "densidad": 0.8,
     "porciones": [
       {
         "nombre": "plato",
@@ -1491,6 +1495,7 @@
     "proteinas": 8.9,
     "carbos": 27.4,
     "grasas": 2.6,
+    "densidad": 0.8,
     "porciones": [
       {
         "nombre": "plato",
@@ -2085,6 +2090,7 @@
     "proteinas": 6.8,
     "carbos": 55.4,
     "grasas": 7.4,
+    "densidad": 1.3,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2112,6 +2118,7 @@
     "proteinas": 0.4,
     "carbos": 68.9,
     "grasas": 0.1,
+    "densidad": 1.3,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2139,6 +2146,7 @@
     "proteinas": 0.3,
     "carbos": 82.4,
     "grasas": 0,
+    "densidad": 1.4,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2166,6 +2174,7 @@
     "proteinas": 0,
     "carbos": 100,
     "grasas": 0,
+    "densidad": 0.85,
     "porciones": [
       {
         "nombre": "cucharadita",
@@ -2193,6 +2202,7 @@
     "proteinas": 0.9,
     "carbos": 0.1,
     "grasas": 81.1,
+    "densidad": 0.91,
     "porciones": [
       {
         "nombre": "cucharadita",
@@ -2226,6 +2236,8 @@
     "proteinas": 0,
     "carbos": 0,
     "grasas": 100,
+    "densidad": 0.92,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2259,6 +2271,7 @@
     "proteinas": 1,
     "carbos": 0.6,
     "grasas": 74.8,
+    "densidad": 0.92,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2292,6 +2305,7 @@
     "proteinas": 1.1,
     "carbos": 14.6,
     "grasas": 35.1,
+    "densidad": 1.05,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2325,6 +2339,7 @@
     "proteinas": 1.4,
     "carbos": 7.4,
     "grasas": 1.6,
+    "densidad": 1.05,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2358,6 +2373,7 @@
     "proteinas": 3.8,
     "carbos": 9.2,
     "grasas": 10.6,
+    "densidad": 1.05,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2391,6 +2407,7 @@
     "proteinas": 5.8,
     "carbos": 4.6,
     "grasas": 33.5,
+    "densidad": 1,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2526,6 +2543,8 @@
     "proteinas": 3.2,
     "carbos": 4.8,
     "grasas": 3.3,
+    "densidad": 1.03,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "taza",
@@ -2553,6 +2572,8 @@
     "proteinas": 3.4,
     "carbos": 5,
     "grasas": 0.1,
+    "densidad": 1.03,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "taza",
@@ -2580,6 +2601,8 @@
     "proteinas": 2.8,
     "carbos": 4.4,
     "grasas": 1.6,
+    "densidad": 1,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "taza",
@@ -2607,6 +2630,8 @@
     "proteinas": 1.6,
     "carbos": 2.5,
     "grasas": 1.6,
+    "densidad": 1,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "taza",
@@ -2641,6 +2666,8 @@
     "proteinas": 0,
     "carbos": 0.2,
     "grasas": 0,
+    "densidad": 1,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "taza",
@@ -2668,6 +2695,8 @@
     "proteinas": 3.5,
     "carbos": 4.7,
     "grasas": 3.3,
+    "densidad": 1.05,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "pote",
@@ -2695,6 +2724,8 @@
     "proteinas": 5.3,
     "carbos": 7,
     "grasas": 1.6,
+    "densidad": 1.05,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "pote",
@@ -2722,6 +2753,8 @@
     "proteinas": 4,
     "carbos": 18.6,
     "grasas": 1.2,
+    "densidad": 1.05,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "pote",
@@ -2749,6 +2782,7 @@
     "proteinas": 9,
     "carbos": 4,
     "grasas": 5,
+    "densidad": 1.05,
     "porciones": [
       {
         "nombre": "pote",
@@ -2830,6 +2864,7 @@
     "proteinas": 28.4,
     "carbos": 13.9,
     "grasas": 27.8,
+    "densidad": 0.35,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -2857,6 +2892,7 @@
     "proteinas": 7.5,
     "carbos": 7.3,
     "grasas": 10.2,
+    "densidad": 1,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -3154,6 +3190,7 @@
     "proteinas": 13.2,
     "carbos": 67.7,
     "grasas": 6.5,
+    "densidad": 0.35,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -3208,6 +3245,7 @@
     "proteinas": 21.9,
     "carbos": 24,
     "grasas": 49.5,
+    "densidad": 1.07,
     "porciones": [
       {
         "nombre": "cucharada",
@@ -3235,6 +3273,8 @@
     "proteinas": 0.8,
     "carbos": 10,
     "grasas": 0.4,
+    "densidad": 1,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "vaso",
@@ -3262,6 +3302,8 @@
     "proteinas": 0,
     "carbos": 10.4,
     "grasas": 0.3,
+    "densidad": 1,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "vaso",
@@ -3289,6 +3331,8 @@
     "proteinas": 0.1,
     "carbos": 0.3,
     "grasas": 0,
+    "densidad": 1,
+    "liquido": true,
     "porciones": [
       {
         "nombre": "vaso",
