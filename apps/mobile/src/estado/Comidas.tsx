@@ -1,10 +1,12 @@
-// Diario de comidas, productos envasados ya usados y alimentos propios, guardados en el celu.
+// Diario de comidas, productos envasados ya usados, alimentos propios y favoritos, guardados en el celu.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import {
+  guardarAlimentosFavoritos,
   guardarAlimentosPropios,
   guardarDiarioComidas,
   guardarProductosOff,
+  leerAlimentosFavoritos,
   leerAlimentosPropios,
   leerDiarioComidas,
   leerProductosOff,
@@ -19,6 +21,7 @@ import {
   type Comida,
   type RegistroComida,
 } from '../lib/comida/diario';
+import { alternarFavorito, favoritosVigentes } from '../lib/comida/favoritos';
 import { recordarProducto } from '../lib/comida/openFoodFacts';
 import type { Cantidad } from '../lib/comida/porciones';
 import { guardarPropio } from '../lib/comida/propios';
@@ -29,11 +32,13 @@ export interface ComidasValor {
   registros: RegistroComida[];
   productos: Alimento[]; // envasados ya usados, el último primero
   propios: Alimento[]; // creados por el usuario, el último primero
+  favoritos: Alimento[]; // marcados con la estrella, el último primero (con los valores de ahora)
   agregar: (dia: string, comida: Comida, alimento: Alimento, cantidad: Cantidad) => void;
   editar: (id: string, cambios: Partial<Pick<RegistroComida, 'cantidad' | 'comida'>>) => void;
   borrar: (id: string) => void;
   recordar: (producto: Alimento) => void; // un envasado que se vio (escaneado o buscado)
   crearPropio: (alimento: Alimento) => void;
+  alternarFavorito: (alimento: Alimento) => void; // lo marca o lo desmarca
   // Todo el diario de una vez (acciones del coach y su deshacer).
   reemplazarRegistros: (registros: RegistroComida[]) => void;
   // Los valores cada 100 g de un alimento aproximado, en todos los registros que lo tienen.
@@ -46,16 +51,18 @@ export function ProveedorComidas({ children }: { children: ReactNode }) {
   const [registros, setRegistros] = useState<RegistroComida[]>([]);
   const [productos, setProductos] = useState<Alimento[]>([]);
   const [propios, setPropios] = useState<Alimento[]>([]);
+  const [favoritosGuardados, setFavoritos] = useState<Alimento[]>([]);
   const [listo, setListo] = useState(false);
 
   useEffect(() => {
     let vigente = true;
-    Promise.all([leerDiarioComidas(), leerProductosOff(), leerAlimentosPropios()]).then(
-      ([diario, guardados, creados]) => {
+    Promise.all([leerDiarioComidas(), leerProductosOff(), leerAlimentosPropios(), leerAlimentosFavoritos()]).then(
+      ([diario, guardados, creados, favoritos]) => {
         if (!vigente) return;
         setRegistros(diario);
         setProductos(guardados);
         setPropios(creados);
+        setFavoritos(favoritos);
         setListo(true);
       },
     );
@@ -73,8 +80,13 @@ export function ProveedorComidas({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (listo) guardarAlimentosPropios(propios).catch(() => {});
   }, [propios, listo]);
+  useEffect(() => {
+    if (listo) guardarAlimentosFavoritos(favoritosGuardados).catch(() => {});
+  }, [favoritosGuardados, listo]);
 
   const crearPropio = useCallback((alimento: Alimento) => setPropios((p) => guardarPropio(p, alimento)), []);
+  const alternar = useCallback((alimento: Alimento) => setFavoritos((f) => alternarFavorito(f, alimento)), []);
+  const favoritos = useMemo(() => favoritosVigentes(favoritosGuardados, propios), [favoritosGuardados, propios]);
 
   const recordar = useCallback((producto: Alimento) => {
     if (producto.origen === 'envasado') setProductos((p) => recordarProducto(p, producto));
@@ -107,15 +119,31 @@ export function ProveedorComidas({ children }: { children: ReactNode }) {
       registros,
       productos,
       propios,
+      favoritos,
       agregar,
       editar,
       borrar,
       recordar,
       crearPropio,
+      alternarFavorito: alternar,
       reemplazarRegistros,
       corregirValores,
     }),
-    [listo, registros, productos, propios, agregar, editar, borrar, recordar, crearPropio, reemplazarRegistros, corregirValores],
+    [
+      listo,
+      registros,
+      productos,
+      propios,
+      favoritos,
+      agregar,
+      editar,
+      borrar,
+      recordar,
+      crearPropio,
+      alternar,
+      reemplazarRegistros,
+      corregirValores,
+    ],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
