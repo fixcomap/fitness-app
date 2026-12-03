@@ -15,7 +15,7 @@ import {
   tieneExtra,
   type OpcionExtra,
 } from './extrasFoto';
-import type { ItemResultado } from './fotoIa';
+import { resolverItemsFoto, type ItemResultado } from './fotoIa';
 import { nutrientesCantidad } from './porciones';
 
 const vacia = { recientes: [], propios: [] };
@@ -147,6 +147,28 @@ describe('chipsDetectados', () => {
   test('"Atún en aceite", "Medialuna de manteca" o "Ravioles (sin salsa)" no cuentan', () => {
     const items = [deIa('Atún en aceite'), deIa('Medialuna de manteca'), deIa('Ravioles (sin salsa)')];
     expect(chipsDetectados(items).size).toBe(0);
+  });
+
+  test('también cuentan los ingredientes de un plato: la mayonesa de la hamburguesa', () => {
+    const hamburguesa = resolverItemsFoto(
+      [
+        {
+          nombre: 'Hamburguesa con pan',
+          gramos: 100,
+          kcal: 250,
+          proteinas: 10,
+          carbos: 20,
+          grasas: 10,
+          confianza: 0.8,
+          ingredientes: [
+            { nombre: 'Pan de hamburguesa', gramos: 80, estado: 'no-aplica', kcal: 220, proteinas: 8, carbos: 40, grasas: 3 },
+            { nombre: 'Mayonesa', gramos: 10, estado: 'no-aplica', kcal: 70, proteinas: 0, carbos: 0, grasas: 8 },
+          ],
+        },
+      ],
+      vacia,
+    );
+    expect([...chipsDetectados(hamburguesa)]).toEqual(['mayonesa']);
   });
 
   test('lo agregado en la tarjeta no esconde su chip', () => {

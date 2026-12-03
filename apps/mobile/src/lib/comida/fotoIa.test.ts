@@ -2,17 +2,24 @@ import { ErrorApi } from '../api';
 import { ALIMENTOS_CASEROS, esAproximado, type Alimento } from './alimentos';
 import { nuevoRegistro } from './diario';
 import {
+  agregarIngrediente,
+  cambiarIngrediente,
+  conCantidad,
   errorFoto,
   FUENTE_ESTIMADO_FOTO,
+  FUENTE_PLATO_FOTO,
   itemComidaDeFoto,
+  quitarIngrediente,
   leerResultadoFoto,
   redimension,
   registrosConFoto,
   resolverItemsFoto,
   SIN_COMIDA,
+  type IngredienteFoto,
   type ItemFoto,
+  type ItemResultado,
 } from './fotoIa';
-import { gramosDe } from './porciones';
+import { gramosDe, nutrientesCantidad } from './porciones';
 
 const casera = (id: string) => ALIMENTOS_CASEROS.find((a) => a.id === `casera:${id}`)!;
 const foto = (cambios: Partial<ItemFoto> = {}): ItemFoto => ({
@@ -104,6 +111,174 @@ describe('resolverItemsFoto', () => {
       alimento: propio,
       donde: 'reciente',
     });
+  });
+});
+
+// ── Platos con ingredientes ──
+
+const ingrediente = (nombre: string, gramos: number, cambios: Partial<IngredienteFoto> = {}): IngredienteFoto => ({
+  nombre,
+  gramos,
+  estado: 'no-aplica',
+  kcal: gramos * 2,
+  proteinas: gramos / 10,
+  carbos: gramos / 10,
+  grasas: gramos / 20,
+  ...cambios,
+});
+const hamburguesaFoto = foto({
+  nombre: 'Hamburguesa con pan',
+  gramos: 210,
+  kcal: 526,
+  ingredientes: [
+    ingrediente('Pan de hamburguesa', 75),
+    ingrediente('Hamburguesa de carne (sólo la medalla)', 90, { estado: 'cocido' }),
+    ingrediente('Pepinillos agridulces', 15),
+    ingrediente('Mayonesa', 10),
+  ],
+});
+const plato = (items: readonly ItemResultado[], i = 0) => items[i].alimento.ingredientes ?? [];
+const gramosIngredientes = (items: readonly ItemResultado[], i = 0) => plato(items, i).map((x) => x.gramos);
+
+describe('leerResultadoFoto con ingredientes', () => {
+  test('lee los ingredientes de un plato', () => {
+    expect(leerResultadoFoto({ items: [hamburguesaFoto] })).toEqual([hamburguesaFoto]);
+  });
+
+  test('si alguno no se entiende, el plato queda entero (sin ingredientes); sin estado, no-aplica', () => {
+    const roto = { ...hamburguesaFoto, ingredientes: [ingrediente('Pan', 75), { nombre: 'Medalla' }] };
+    expect(leerResultadoFoto({ items: [roto] })?.[0]).not.toHaveProperty('ingredientes');
+    const sinEstado = { ...foto(), ingredientes: [{ ...ingrediente('Pan', 75), estado: 'frito' }, ingrediente('Queso', 20)] };
+    expect(leerResultadoFoto({ items: [sinEstado] })?.[0].ingredientes?.[0].estado).toBe('no-aplica');
+    expect(leerResultadoFoto({ items: [{ ...foto(), ingredientes: [] }] })?.[0]).toEqual(foto());
+  });
+});
+
+describe('resolverItemsFoto con ingredientes', () => {
+  test('el plato se arma con cada ingrediente buscado en la base; los que no están, aproximados', () => {
+    const [hamburguesa] = resolverItemsFoto([hamburguesaFoto], vacia);
+    expect(hamburguesa.donde).toBe('plato');
+    expect(hamburguesa.alimento).toMatchObject({
+      id: 'plato:hamburguesa con pan',
+      nombre: 'Hamburguesa con pan',
+      origen: 'plato',
+      fuente: FUENTE_PLATO_FOTO,
+    });
+    const ingredientes = plato([hamburguesa]);
+    expect(ingredientes.map((i) => i.alimento.id)).toEqual([
+      'casera:pan-hamburguesa',
+      'casera:hamburguesa-carne',
+      'estimado:pepinillos agridulces',
+      'casera:mayonesa',
+    ]);
+    expect(ingredientes.map((i) => esAproximado(i.alimento))).toEqual([false, false, true, false]);
+    expect(ingredientes[2].alimento.fuente).toBe(FUENTE_ESTIMADO_FOTO);
+    expect(gramosIngredientes([hamburguesa])).toEqual([75, 90, 15, 10]);
+    // el plato pesa y vale lo que suman sus ingredientes
+    expect(hamburguesa.cantidad).toEqual({ modo: 'gramos', gramos: 190 });
+    const suma = ingredientes.reduce((t, i) => t + nutrientesCantidad(i.alimento, { modo: 'gramos', gramos: i.gramos }).kcal, 0);
+    expect(Math.abs(nutrientesCantidad(hamburguesa.alimento, hamburguesa.cantidad).kcal - suma)).toBeLessThanOrEqual(1);
+  });
+
+  test('un ingrediente nunca es otro plato de Recientes, y crudo/cocido cuenta al buscarlo', () => {
+    const [anterior] = resolverItemsFoto([hamburguesaFoto], vacia);
+    const conPlato = { recientes: [{ ...anterior.alimento, nombre: 'Mayonesa' }], propios: [] };
+    expect(plato(resolverItemsFoto([hamburguesaFoto], conPlato))[3].alimento.id).toBe('casera:mayonesa');
+    expect(itemComidaDeFoto(ingrediente('Lentejas', 100, { estado: 'cocido' })).estado).toBe('cocido');
+    const guiso = (estado: IngredienteFoto['estado']) =>
+      foto({ nombre: 'Guiso', ingredientes: [ingrediente('Lentejas', 100, { estado }), ingrediente('Zapallo', 80)] });
+    // cocidas: las "Lentejas hervidas" de la base; para crudas, las hervidas no sirven
+    expect(plato(resolverItemsFoto([guiso('cocido')], vacia))[0].alimento.nombre).toBe('Lentejas hervidas');
+    expect(plato(resolverItemsFoto([guiso('crudo')], vacia))[0].alimento.nombre).not.toBe('Lentejas hervidas');
+  });
+
+  test('un ingrediente se toma de la base sólo con el mismo nombre o una palabra de más; si no, aproximado', () => {
+    const conIngrediente = (nombre: string, estado: IngredienteFoto['estado'] = 'no-aplica') =>
+      plato(resolverItemsFoto([foto({ nombre: 'Plato', ingredientes: [ingrediente(nombre, 100, { estado }), ingrediente('Zapallo', 80)] })], vacia))[0].alimento;
+    expect(conIngrediente('Arroz').id).toBe('casera:arroz'); // "Arroz blanco": una palabra de más
+    expect(conIngrediente('Mayonesa').id).toBe('casera:mayonesa'); // el mismo nombre
+    // "Guiso de lentejas" tiene dos palabras de más: no es el ingrediente "Lentejas"
+    const lentejas = conIngrediente('Lentejas', 'crudo');
+    expect(lentejas).toMatchObject({ nombre: 'Lentejas (crudo)', origen: 'estimado', fuente: FUENTE_ESTIMADO_FOTO });
+    expect(lentejas.kcal).toBe(200); // lo que estimó la IA, cada 100 g
+    expect(esAproximado(lentejas)).toBe(true);
+  });
+
+  test('el plato entero (no un ingrediente) se sigue buscando como antes, con cualquier parecido', () => {
+    // "Guiso" sólo se parece a guisos con dos palabras de más ("Guiso de carne"…): un plato sí los toma
+    expect(resolverItemsFoto([foto({ nombre: 'Guiso' })], vacia)[0].alimento.nombre).toMatch(/^Guiso de /);
+    const comoIngrediente = foto({ nombre: 'Plato', ingredientes: [ingrediente('Guiso', 100), ingrediente('Pan', 50)] });
+    expect(plato(resolverItemsFoto([comoIngrediente], vacia))[0].alimento.origen).toBe('estimado');
+  });
+
+  test('si los ingredientes pesarían más de 2 kg, el plato va entero, como antes', () => {
+    const grande = { ...hamburguesaFoto, ingredientes: [ingrediente('Pan', 1500), ingrediente('Queso', 600)] };
+    const [item] = resolverItemsFoto([grande], vacia);
+    expect(item.alimento.origen).not.toBe('plato');
+    expect(item.alimento.ingredientes).toBeUndefined();
+  });
+});
+
+describe('editar un plato del resultado', () => {
+  const items = () => [...resolverItemsFoto([hamburguesaFoto, foto()], vacia)];
+
+  test('el − y + del plato escalan los ingredientes en proporción', () => {
+    const [hamburguesa] = items();
+    const doble = conCantidad(hamburguesa, { modo: 'gramos', gramos: 380 });
+    expect(gramosIngredientes([doble])).toEqual([150, 180, 30, 20]);
+    expect(doble.cantidad).toEqual({ modo: 'gramos', gramos: 380 });
+    const [, arroz] = items();
+    expect(conCantidad(arroz, { modo: 'gramos', gramos: 200 })).toEqual({ ...arroz, cantidad: { modo: 'gramos', gramos: 200 } });
+  });
+
+  test('cambiar un ingrediente cambia lo que pesa el plato; los demás ítems no se tocan', () => {
+    const antes = items();
+    const despues = cambiarIngrediente(antes, 0, 1, 120);
+    expect(gramosIngredientes(despues)).toEqual([75, 120, 15, 10]);
+    expect(despues[0].cantidad).toEqual({ modo: 'gramos', gramos: 220 });
+    expect(despues[0].alimento.kcal).not.toBe(antes[0].alimento.kcal);
+    expect(despues[1]).toBe(antes[1]);
+    expect(gramosIngredientes(cambiarIngrediente(antes, 0, 3, 0))).toEqual([75, 90, 15, 1]); // mínimo 1 g
+  });
+
+  test('sacar un ingrediente; sacar el último saca el plato', () => {
+    let lista = quitarIngrediente(items(), 0, 2);
+    expect(plato(lista).map((i) => i.alimento.nombre)).not.toContain('Pepinillos agridulces');
+    expect(lista[0].cantidad).toEqual({ modo: 'gramos', gramos: 175 });
+    for (let k = 0; k < 3; k++) lista = quitarIngrediente(lista, 0, 0);
+    expect(lista.map((i) => i.alimento.nombre)).toEqual(['Arroz blanco']);
+  });
+
+  test('agregar un ingrediente (del buscador): va al final y el plato suma sus gramos y kcal', () => {
+    const antes = items();
+    const queso = casera('queso-cremoso');
+    const despues = agregarIngrediente(antes, 0, queso, 20);
+    expect(plato(despues).map((i) => i.alimento.id).at(-1)).toBe(queso.id);
+    expect(despues[0].cantidad).toEqual({ modo: 'gramos', gramos: 210 });
+    const kcal = (lista: readonly ItemResultado[]) => nutrientesCantidad(lista[0].alimento, lista[0].cantidad).kcal;
+    expect(Math.abs(kcal(despues) - kcal(antes) - (queso.kcal * 20) / 100)).toBeLessThanOrEqual(1);
+    expect(despues[1]).toBe(antes[1]);
+  });
+
+  test('un plato no puede ser ingrediente de otro; a algo que no es plato no se le agregan', () => {
+    const antes = items();
+    expect(agregarIngrediente(antes, 0, antes[0].alimento, 100)).toEqual(antes);
+    expect(agregarIngrediente(antes, 1, casera('arroz'), 100)).toEqual(antes);
+  });
+
+  test('índices que no existen o un ítem que no es plato: no cambia nada', () => {
+    const antes = items();
+    expect(cambiarIngrediente(antes, 1, 0, 50)).toEqual(antes);
+    expect(quitarIngrediente(antes, 0, 9)).toEqual(antes);
+    expect(quitarIngrediente(antes, 5, 0)).toEqual(antes);
+  });
+
+  test('al diario va el plato con sus ingredientes, pesando lo que suman', () => {
+    const ahora = new Date(2026, 11, 3, 13, 0);
+    const [hamburguesa] = cambiarIngrediente(items(), 0, 0, 100);
+    const [registro] = registrosConFoto([], '2026-12-03', 'almuerzo', [hamburguesa], ahora, '2026-12-03', () => 'r1');
+    expect(registro.alimento).toBe(hamburguesa.alimento);
+    expect(registro.cantidad).toEqual({ modo: 'gramos', gramos: 215 });
   });
 });
 

@@ -1,5 +1,5 @@
 // Cuánto se come de un alimento (en unidades o en gramos) y sus kcal y macros.
-import type { Alimento, Nutrientes } from './alimentos';
+import { esPlato, gramosPlato, MAXIMO_GRAMOS_PLATO, minimoGramosPlato, type Alimento, type Nutrientes } from './alimentos';
 
 export type Cantidad =
   | { modo: 'unidades'; unidades: number; porcion: number } // porcion: índice en alimento.porciones
@@ -17,8 +17,9 @@ const acotar = (x: number, { min, max }: { min: number; max: number }) => Math.m
 const siguiente = (x: number, paso: number, sentido: 1 | -1) =>
   sentido > 0 ? (Math.floor(x / paso + 1e-9) + 1) * paso : (Math.ceil(x / paso - 1e-9) - 1) * paso;
 
-// Lo que se propone al elegir un alimento: 1 unidad si tiene porciones, si no 100 g.
+// Lo que se propone al elegir un alimento: 1 unidad si tiene porciones, si no 100 g. Un plato, entero.
 export function cantidadInicial(alimento: Alimento): Cantidad {
+  if (esPlato(alimento)) return { modo: 'gramos', gramos: gramosPlato(alimento.ingredientes) };
   return alimento.porciones.length > 0
     ? { modo: 'unidades', unidades: 1, porcion: 0 }
     : { modo: 'gramos', gramos: 100 };
@@ -76,6 +77,16 @@ export function cambiarCantidad(cantidad: Cantidad, sentido: 1 | -1): Cantidad {
   const fino = sentido > 0 ? g < l.hastaPasoFino : g <= l.hastaPasoFino;
   const nuevo = siguiente(g, fino ? l.pasoFino : l.paso, sentido);
   return { modo: 'gramos', gramos: acotar(nuevo < l.pasoFino ? l.min : nuevo, l) };
+}
+
+// El − y + del plato entero: siempre de a 5 g sobre el total (200 → 195 → 190; 192,5 → 190 o 195), entre
+// 1 g por ingrediente y lo que puede pesar un plato. El resto de los alimentos, como cambiarCantidad.
+export const PASO_PLATO = 5;
+export function pasoCantidad(alimento: Alimento, cantidad: Cantidad, sentido: 1 | -1): Cantidad {
+  if (!esPlato(alimento) || cantidad.modo !== 'gramos') return cambiarCantidad(cantidad, sentido);
+  const minimo = minimoGramosPlato(alimento);
+  const gramos = acotar(siguiente(cantidad.gramos, PASO_PLATO, sentido), { min: minimo, max: MAXIMO_GRAMOS_PLATO });
+  return { modo: 'gramos', gramos };
 }
 
 // Pasar de unidades a gramos (o al revés) manteniendo más o menos lo mismo.

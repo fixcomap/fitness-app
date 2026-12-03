@@ -7,7 +7,21 @@ const esquemaSalidaFoto = z.object({
   items: z.array(
     z.object({
       nombre: z.string().describe('Nombre de la comida, en español rioplatense'),
-      gramos: z.number().describe('Porción estimada en gramos'),
+      // Antes que los valores del plato: la IA calcula primero los ingredientes y el plato es su suma.
+      ingredientes: z
+        .array(
+          z.object({
+            nombre: z.string().describe('Nombre del ingrediente: el de la lista de comidas de la app si está'),
+            gramos: z.number().describe('Gramos de este ingrediente en el plato'),
+            estado: z.enum(['crudo', 'cocido', 'no-aplica']).describe('Si esos gramos son del alimento crudo o cocido'),
+            kcal: z.number().describe('Kcal de esos gramos'),
+            proteinas: z.number().describe('Gramos de proteínas de esos gramos'),
+            carbos: z.number().describe('Gramos de carbohidratos de esos gramos'),
+            grasas: z.number().describe('Gramos de grasas de esos gramos'),
+          }),
+        )
+        .describe('Solo en un plato armado (tarta, pizza, hamburguesa, guiso): sus ingredientes. Si no, vacía'),
+      gramos: z.number().describe('Porción estimada en gramos; en un plato compuesto, la suma de sus ingredientes'),
       kcal: z.number().describe('Kcal de esa porción'),
       proteinas: z.number().describe('Gramos de proteínas de esa porción'),
       carbos: z.number().describe('Gramos de carbohidratos de esa porción'),

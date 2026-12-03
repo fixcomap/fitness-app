@@ -63,11 +63,13 @@ const DETECTA: Record<ChipExtra, RegExp> = {
   salsa: /\b(salsa|tuco|ketchup|bechamel|golf)\b/,
 };
 
-// Los chips que no se ofrecen porque la IA ya lo encontró en la foto (sólo cuentan sus ítems, no los agregados acá).
+// Los chips que no se ofrecen porque la IA ya lo encontró en la foto (sólo cuentan sus ítems, no los agregados
+// acá). También los ingredientes de un plato: la mayonesa de la hamburguesa.
 export function chipsDetectados(items: readonly ItemResultado[]): Set<ChipExtra> {
   const nombres = items
     .filter((i) => !i.extra)
-    .map((i) => normalizar(i.alimento.nombre).replace(/\bsin salsa\b/g, ''));
+    .flatMap((i) => [i.alimento.nombre, ...(i.alimento.ingredientes ?? []).map((x) => x.alimento.nombre)])
+    .map((nombre) => normalizar(nombre).replace(/\bsin salsa\b/g, ''));
   return new Set(CHIPS_EXTRA.filter((chip) => nombres.some((n) => DETECTA[chip].test(n))));
 }
 

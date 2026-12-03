@@ -1836,6 +1836,33 @@
     }
   },
   {
+    "id": "pan-hamburguesa",
+    "nombre": "Pan de hamburguesa",
+    "kcal": 279,
+    "proteinas": 9.8,
+    "carbos": 50.1,
+    "grasas": 3.9,
+    "porciones": [
+      {
+        "nombre": "pan",
+        "plural": "panes",
+        "gramos": 44,
+        "estimada": true
+      }
+    ],
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 172796,
+          "descripcion": "Rolls, hamburger or hotdog, plain",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
     "id": "galletitas-agua",
     "nombre": "Galletitas de agua",
     "kcal": 418,

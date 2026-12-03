@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Modal,
   Platform,
   Pressable,
   ScrollView,
@@ -16,17 +17,20 @@ import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaCalendario } from '../components/comida/HojaCalendario';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
+import { BuscarAlimentoScreen } from './BuscarAlimentoScreen';
 import { MenuAgregar } from '../components/comida/MenuAgregar';
 import { BarraProgreso } from '../components/progreso/Barras';
 import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
+import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { DESHACER_MS } from '../lib/coach/acciones';
 import { diasConComidas } from '../lib/comida/calendario';
 import {
   copiarComida,
   diaComidas,
+  editarPlato,
   etiquetaDia,
   NOMBRE_COMIDA,
   nutrientesRegistro,
@@ -36,10 +40,16 @@ import {
   type RegistroComida,
   type SeccionDiario,
 } from '../lib/comida/diario';
-import { esAproximado } from '../lib/comida/alimentos';
+import {
+  agregarIngredienteA,
+  esAproximado,
+  esPlato,
+  gramosPlato,
+  tieneIngredientesAproximados,
+  type Alimento,
+} from '../lib/comida/alimentos';
 import { diaAlSoltar, type PuntoToque } from '../lib/comida/gestoDia';
-import { FUENTE_CORREGIDA } from '../lib/comida/aproximados';
-import { detalleCantidad } from '../lib/comida/porciones';
+import { detalleCantidad, gramosDe, nutrientesDe, type Cantidad } from '../lib/comida/porciones';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
 import { formatearNumero } from '../lib/formato';
 import { claveDia } from '../lib/pasosManuales';
@@ -65,7 +75,19 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   const [manual, setManual] = useState<AbiertaManual | null>(null);
   // En iOS un modal no abre mientras otro se está cerrando: "Agregar manual" espera a que cierre el menú.
   const [manualPendiente, setManualPendiente] = useState<Comida | null>(null);
-  const [editando, setEditando] = useState<RegistroComida | null>(null);
+  // Lo que está en la hoja: en un plato, con los cambios a sus ingredientes que todavía no se guardaron.
+  const [editando, setEditando] = useState<{ registro: RegistroComida; alimento: Alimento; cantidad: Cantidad } | null>(
+    null,
+  );
+  // "+ Agregar ingrediente" desde la hoja: la hoja se cierra, se abre el buscador y vuelve con lo elegido.
+  // Uno por vez: el que sigue se abre cuando el anterior terminó de cerrarse ('cambiando'); en iOS, abrir
+  // uno mientras el otro baja deja la pantalla en negro (ver esperaCierre.ts).
+  const [vista, setVista] = useState<'hoja' | 'cambiando' | 'buscador'>('hoja');
+  const espera = useEsperaCierre();
+  const pasarA = (siguiente: 'hoja' | 'buscador') => {
+    setVista('cambiando');
+    espera.despues(() => setVista(siguiente));
+  };
   // Desplegadas a mano; si no, se despliegan las que tienen algo.
   const [desplegadas, setDesplegadas] = useState<Partial<Record<Comida, boolean>>>({});
   // La última copia a hoy, mientras se puede deshacer.
@@ -206,7 +228,10 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               onAgregar={() => setMenu(s.comida)}
               // Sólo mirando un día anterior y si hay algo para copiar.
               onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
-              onTocar={setEditando}
+              onTocar={(r) => {
+                setVista('hoja');
+                setEditando({ registro: r, alimento: r.alimento, cantidad: r.cantidad });
+              }}
             />
           ))}
         </ScrollView>
@@ -265,24 +290,60 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
       />
 
       <HojaPorcion
-        abierta={editando && { alimento: editando.alimento, cantidad: editando.cantidad }}
+        abierta={
+          editando && vista === 'hoja'
+            ? { alimento: editando.alimento, cantidad: editando.cantidad, guardado: editando.registro.alimento }
+            : null
+        }
         textoBoton="Guardar cambios"
-        onConfirmar={(_, cantidad) => {
-          if (editando) editar(editando.id, { cantidad });
+        onConfirmar={(alimento, cantidad) => {
+          if (!editando) return;
+          // Un plato guarda sus ingredientes (y pesa lo que suman); lo demás, la cantidad.
+          if (esPlato(alimento)) reemplazarRegistros(editarPlato(registros, editando.registro.id, alimento.ingredientes));
+          else editar(editando.registro.id, { cantidad });
           setEditando(null);
         }}
         onBorrar={() => {
-          if (editando) borrar(editando.id);
+          if (editando) borrar(editando.registro.id);
           setEditando(null);
         }}
-        onCorregirValores={(valores) => {
+        // Se corrige en todo el diario al toque; la hoja sigue abierta con los valores nuevos.
+        onCorregirValores={(alimentoId, valores) => corregirValores(alimentoId, valores)}
+        onAgregarIngrediente={(plato, cantidad) => {
           if (!editando) return;
-          corregirValores(editando.alimento.id, valores);
-          // La hoja sigue abierta con los valores nuevos.
-          setEditando({ ...editando, alimento: { ...editando.alimento, ...valores, fuente: FUENTE_CORREGIDA } });
+          setEditando({ ...editando, alimento: plato, cantidad });
+          pasarA('buscador');
         }}
         onCerrar={() => setEditando(null)}
+        onCerrada={espera.cerrado}
       />
+
+      <Modal
+        visible={editando !== null && vista === 'buscador'}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={() => pasarA('hoja')}
+        onDismiss={espera.cerrado}
+      >
+        {/* También mientras baja ('cambiando'), para que no se vacíe. */}
+        {editando && vista !== 'hoja' && (
+          <BuscarAlimentoScreen
+            dia={editando.registro.dia}
+            comida={editando.registro.comida}
+            onVolver={() => pasarA('hoja')}
+            onCrear={() => undefined} // al elegir un ingrediente, lo que falta se carga a mano
+            ingrediente={{
+              plato: editando.alimento.nombre,
+              onElegir: (alimento, cantidad) =>
+                setEditando((e) => {
+                  if (!e || !esPlato(e.alimento)) return e;
+                  const plato = agregarIngredienteA(e.alimento, alimento, gramosDe(alimento, cantidad));
+                  return { ...e, alimento: plato, cantidad: { modo: 'gramos', gramos: gramosPlato(plato.ingredientes) } };
+                }),
+            }}
+          />
+        )}
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -341,6 +402,14 @@ function Seccion({
   onTocar: (r: RegistroComida) => void;
 }) {
   const nombre = NOMBRE_COMIDA[seccion.comida];
+  // Los platos desplegados (para ver sus ingredientes).
+  const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set());
+  const alternarPlato = (id: string) =>
+    setAbiertos((a) => {
+      const nuevos = new Set(a);
+      if (!nuevos.delete(id)) nuevos.add(id);
+      return nuevos;
+    });
   return (
     <View style={styles.tarjetaSeccion}>
       <View style={styles.filaSeccion}>
@@ -382,30 +451,71 @@ function Seccion({
         (seccion.registros.length === 0 ? (
           <Text style={styles.vacio}>Todavía nada. Tocá + para agregar.</Text>
         ) : (
-          seccion.registros.map((r) => (
-            <Pressable
-              key={r.id}
-              onPress={() => onTocar(r)}
-              style={({ pressed }) => [styles.item, pressed && styles.presionado]}
-              accessibilityRole="button"
-              accessibilityHint="Editar la cantidad o borrar"
-            >
-              <View style={styles.flex}>
-                <Text style={styles.nombreItem} numberOfLines={1}>
-                  {r.alimento.nombre}
-                </Text>
-                <View style={styles.filaDetalle}>
-                  <Text style={styles.detalleItem}>{detalleCantidad(r.alimento, r.cantidad)}</Text>
-                  {esAproximado(r.alimento) && (
-                    <Text style={styles.sello} accessibilityLabel="Valores aproximados">
-                      aproximado
-                    </Text>
+          seccion.registros.map((r) => {
+            const plato = esPlato(r.alimento) ? r.alimento : null;
+            const abierto = plato !== null && abiertos.has(r.id);
+            return (
+              <View key={r.id}>
+                <Pressable
+                  onPress={() => onTocar(r)}
+                  style={({ pressed }) => [styles.item, pressed && styles.presionado]}
+                  accessibilityRole="button"
+                  accessibilityHint="Editar la cantidad o borrar"
+                >
+                  {plato && (
+                    // ▸ / ▾: ver los ingredientes del plato (para editarlos, se toca la fila).
+                    <Pressable
+                      onPress={() => alternarPlato(r.id)}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: abierto }}
+                      accessibilityLabel={`${abierto ? 'Ocultar' : 'Ver'} los ingredientes de ${r.alimento.nombre}`}
+                    >
+                      <Ionicons
+                        name={abierto ? 'chevron-down' : 'chevron-forward'}
+                        size={16}
+                        color={colores.textoSecundario}
+                      />
+                    </Pressable>
                   )}
-                </View>
+                  <View style={styles.flex}>
+                    <Text style={styles.nombreItem} numberOfLines={1}>
+                      {r.alimento.nombre}
+                    </Text>
+                    <View style={styles.filaDetalle}>
+                      <Text style={styles.detalleItem}>{detalleCantidad(r.alimento, r.cantidad)}</Text>
+                      {/* Un plato es aproximado si alguno de sus ingredientes lo es. */}
+                      {(esAproximado(r.alimento) || tieneIngredientesAproximados(r.alimento)) && (
+                        <Text style={styles.sello} accessibilityLabel="Valores aproximados">
+                          aproximado
+                        </Text>
+                      )}
+                    </View>
+                  </View>
+                  <Text style={styles.kcalItem}>{formatearNumero(nutrientesRegistro(r).kcal)}</Text>
+                </Pressable>
+                {abierto &&
+                  plato.ingredientes.map((i, j) => (
+                    <View key={`${i.alimento.id}-${j}`} style={styles.ingrediente}>
+                      <View style={styles.flex}>
+                        <Text style={styles.nombreIngrediente} numberOfLines={1}>
+                          {i.alimento.nombre}
+                        </Text>
+                        <View style={styles.filaDetalle}>
+                          <Text style={styles.detalleItem}>{formatearNumero(Math.round(i.gramos))} g</Text>
+                          {esAproximado(i.alimento) && (
+                            <Text style={styles.sello} accessibilityLabel="Valores aproximados">
+                              aproximado
+                            </Text>
+                          )}
+                        </View>
+                      </View>
+                      <Text style={styles.kcalIngrediente}>{formatearNumero(nutrientesDe(i.alimento, i.gramos).kcal)}</Text>
+                    </View>
+                  ))}
               </View>
-              <Text style={styles.kcalItem}>{formatearNumero(nutrientesRegistro(r).kcal)}</Text>
-            </Pressable>
-          ))
+            );
+          })
         ))}
     </View>
   );
@@ -495,4 +605,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   kcalItem: { color: colores.texto, fontSize: 16, fontWeight: '800' },
+  ingrediente: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 6, paddingLeft: 28 },
+  nombreIngrediente: { color: colores.textoSecundario, fontSize: 14, fontWeight: '600' },
+  kcalIngrediente: { color: colores.textoSecundario, fontSize: 14, fontWeight: '700' },
 });

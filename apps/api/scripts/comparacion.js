@@ -1,6 +1,7 @@
 // Funciones puras de probar-ia.mjs (argumentos, costo y resumen), con tests.
 const path = require('path');
 const { LUGARES, NIVELES } = require('../src/ia/nivelLugar');
+const { revisarIngredientes } = require('../src/ia/foto');
 
 const USO = `Uso: node scripts/probar-ia.mjs <carpeta-de-fotos> --con <proveedor>:<modelo> [--con ...] [--solo fotos|coach|consejo]
        [--pregunta "<texto>" ...] [--nivel <nivel>] [--lugar <lugar>]
@@ -182,8 +183,32 @@ function contextoDeDiaConsejo(base, extrasPerfil, { hoy, dia }, diasCorridos = [
   return { ...base, hoy, perfil: { ...base.perfil, ...extrasPerfil }, ultimos7Dias: [...anteriores, dia] };
 }
 
+// Para comparar nombres con los caseros: sin tildes, en minúscula y con un solo espacio.
+const normalizarNombre = (texto) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+// Los ingredientes que devolvió la IA para un ítem (sin validar): si la API los acepta o los descarta y por
+// qué, y cuáles se llaman igual que una comida casera de la app.
+function lineasIngredientes(item, caseros) {
+  const { ingredientes, motivo } = revisarIngredientes(item.ingredientes, Math.round(item.gramos));
+  if (motivo === 'sin ingredientes') return ['  sin ingredientes (no se desglosa)'];
+  const crudos = Array.isArray(item.ingredientes) ? item.ingredientes : [];
+  const nombres = new Set(caseros.map(normalizarNombre));
+  const esCasero = (nombre) => typeof nombre === 'string' && nombres.has(normalizarNombre(nombre));
+  return [
+    `  ingredientes (${crudos.length}): ${ingredientes ? 'aceptados' : `descartados, ${motivo}`}`,
+    ...crudos.map(
+      (i) =>
+        `    - ${i.nombre}: ${i.gramos} g, ${i.estado}, ${i.kcal} kcal` +
+        (esCasero(i.nombre) ? ' [casero]' : ' [no está en los caseros]'),
+    ),
+  ];
+}
+
 module.exports = {
   USO,
+  lineasIngredientes,
+  normalizarNombre,
   leerArgumentos,
   estaDentro,
   costoEstimado,

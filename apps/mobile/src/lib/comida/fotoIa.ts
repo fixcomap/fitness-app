@@ -4,14 +4,27 @@
 import { buscarAlimentoDeItem, type BaseLocal, type DondeSeEncontro } from '../coach/alimentoDeAccion';
 import type { ItemComida } from '../coach/acciones';
 import { ErrorApi } from '../api';
-import type { Alimento } from './alimentos';
+import {
+  agregarIngredienteA,
+  cambiarGramosIngrediente,
+  crearPlato,
+  escalarPlato,
+  esPlato,
+  gramosPlato,
+  MAXIMO_GRAMOS_PLATO,
+  normalizar,
+  quitarIngredienteDe,
+  type Alimento,
+  type Ingrediente,
+  type Plato,
+} from './alimentos';
 import { agregarRegistro, nuevoRegistro, type Comida, type RegistroComida } from './diario';
 import type { OpcionExtra } from './extrasFoto';
-import type { Cantidad } from './porciones';
+import { gramosDe, type Cantidad } from './porciones';
 import { LIMITES_ALIMENTO } from './propios';
-import type { ItemFoto } from './respuestaFoto';
+import type { IngredienteFoto, ItemFoto } from './respuestaFoto';
 
-export { leerResultadoFoto, type ItemFoto } from './respuestaFoto';
+export { leerResultadoFoto, type IngredienteFoto, type ItemFoto } from './respuestaFoto';
 
 // La foto se achica en el celu antes de mandarla: JPEG (las del iPhone vienen en HEIC), lado mayor
 // 1600 px y calidad 80. Así pesa unos cientos de KB y entra en el máximo de la API (2 MB).
@@ -19,6 +32,7 @@ export const LADO_MAYOR = 1600;
 export const CALIDAD_JPEG = 0.8;
 
 export const FUENTE_ESTIMADO_FOTO = 'Estimación de la foto: valores aproximados.';
+export const FUENTE_PLATO_FOTO = 'Plato de la foto: la suma de sus ingredientes.';
 // Debajo de esto, la tarjeta avisa que la IA no está segura de ese alimento.
 export const CONFIANZA_BAJA = 0.5;
 
@@ -39,14 +53,15 @@ const porCien = (valor: number, gramos: number, maximo: number) =>
   Math.min(maximo, Math.round((valor / gramos) * 1000) / 10);
 
 // Como un ítem de registrar_comida del coach: se busca por nombre y, si no está, se usa lo que estimó
-// la IA pasado a 100 g. Es la porción de un plato servido: el peso es el que se ve (no aplica crudo/cocido).
-export function itemComidaDeFoto(item: ItemFoto): ItemComida {
+// la IA pasado a 100 g. Es la porción de un plato servido: el peso es el que se ve (no aplica crudo/cocido,
+// salvo en los ingredientes de un plato, que lo traen).
+export function itemComidaDeFoto(item: ItemFoto | IngredienteFoto): ItemComida {
   const { gramos } = item;
   return {
     busqueda: item.nombre,
-    estado: 'no-aplica',
+    estado: 'estado' in item ? item.estado : 'no-aplica',
     estadoAsumido: false,
-    cantidad: { gramos: Math.round(gramos) },
+    cantidad: { gramos: Math.max(1, Math.round(gramos)) },
     estimado: {
       kcal: porCien(item.kcal, gramos, LIMITES_ALIMENTO.kcal100),
       proteinas: porCien(item.proteinas, gramos, 100),
@@ -57,18 +72,94 @@ export function itemComidaDeFoto(item: ItemFoto): ItemComida {
 }
 
 export interface ItemResultado {
-  alimento: Alimento;
+  alimento: Alimento; // en un plato compuesto, el plato con sus ingredientes
   cantidad: Cantidad; // editable en la pantalla
-  donde: DondeSeEncontro; // 'estimado' = no estaba en la base: valores aproximados de la IA
+  // 'estimado' = no estaba en la base: valores aproximados de la IA. 'plato': armado con sus ingredientes,
+  // cada uno buscado en la base (los que no están, aproximados).
+  donde: DondeSeEncontro | 'plato';
   confianza: number;
   extra?: OpcionExtra; // sumado en "¿Tenía algo de esto?" (no lo encontró la IA)
 }
 
+// Un ingrediente se toma de la base sólo con el mismo nombre o con una palabra de más ("Arroz" → "Arroz
+// blanco"); si no, queda aproximado con lo que estimó la IA ("Lentejas" no es "Guiso de lentejas").
+export const PALABRAS_DE_MAS_INGREDIENTE = 1;
+
+// Cada ingrediente en la base del celu, como un alimento más. Nunca otro plato de Recientes.
+function resolverIngredientes(ingredientes: readonly IngredienteFoto[], base: BaseLocal): Ingrediente[] {
+  const sinPlatos = { ...base, recientes: base.recientes.filter((a) => a.origen !== 'plato') };
+  return ingredientes.map((i) => {
+    const { alimento, cantidad } = buscarAlimentoDeItem(itemComidaDeFoto(i), sinPlatos, FUENTE_ESTIMADO_FOTO, {
+      maximoPalabrasDeMas: PALABRAS_DE_MAS_INGREDIENTE,
+    });
+    return { alimento, gramos: gramosDe(alimento, cantidad) };
+  });
+}
+
 export function resolverItemsFoto(items: readonly ItemFoto[], base: BaseLocal): ItemResultado[] {
   return items.map((item) => {
+    if (item.ingredientes) {
+      const ingredientes = resolverIngredientes(item.ingredientes, base);
+      if (gramosPlato(ingredientes) <= MAXIMO_GRAMOS_PLATO) {
+        const id = `plato:${normalizar(item.nombre)}`;
+        const plato = crearPlato({ id, nombre: item.nombre, fuente: FUENTE_PLATO_FOTO, ingredientes });
+        return { alimento: plato, cantidad: cantidadPlato(plato), donde: 'plato', confianza: item.confianza };
+      }
+    }
     const { alimento, cantidad, donde } = buscarAlimentoDeItem(itemComidaDeFoto(item), base, FUENTE_ESTIMADO_FOTO);
     return { alimento, cantidad, donde, confianza: item.confianza };
   });
+}
+
+// ── Los ingredientes de un plato en el resultado ──
+
+const cantidadPlato = (plato: Plato): Cantidad => ({
+  modo: 'gramos',
+  gramos: gramosPlato(plato.ingredientes),
+});
+
+// Otra cantidad para un ítem (el − y + o los gramos escritos). En un plato, todos sus ingredientes en
+// proporción, y el plato pesa lo que suman.
+export function conCantidad(item: ItemResultado, cantidad: Cantidad): ItemResultado {
+  if (!esPlato(item.alimento) || cantidad.modo !== 'gramos') return { ...item, cantidad };
+  const plato = escalarPlato(item.alimento, cantidad.gramos);
+  return { ...item, alimento: plato, cantidad: cantidadPlato(plato) };
+}
+
+// El plato i del resultado editado con `cambio` (null: se va el plato). Si no es un plato, no cambia nada.
+function editarPlatoDe(
+  items: readonly ItemResultado[],
+  i: number,
+  cambio: (plato: Plato) => Plato | null,
+): ItemResultado[] {
+  const item = items[i];
+  if (!item || !esPlato(item.alimento)) return [...items];
+  const plato = cambio(item.alimento);
+  if (plato === item.alimento) return [...items];
+  return items.flatMap((x, j) =>
+    j !== i ? [x] : plato ? [{ ...item, alimento: plato, cantidad: cantidadPlato(plato) }] : [],
+  );
+}
+
+// Los gramos de un ingrediente (su − y +, o escritos): el plato pasa a pesar lo que suman.
+export function cambiarIngrediente(items: readonly ItemResultado[], i: number, j: number, gramos: number): ItemResultado[] {
+  return editarPlatoDe(items, i, (plato) => cambiarGramosIngrediente(plato, j, gramos));
+}
+
+// "+ Agregar ingrediente": lo elegido en el buscador va al final del plato, en gramos. Un plato no puede
+// ser ingrediente de otro.
+export function agregarIngrediente(
+  items: readonly ItemResultado[],
+  i: number,
+  alimento: Alimento,
+  gramos: number,
+): ItemResultado[] {
+  return editarPlatoDe(items, i, (plato) => agregarIngredienteA(plato, alimento, gramos));
+}
+
+// Sacar un ingrediente. Si era el último, se va el plato.
+export function quitarIngrediente(items: readonly ItemResultado[], i: number, j: number): ItemResultado[] {
+  return editarPlatoDe(items, i, (plato) => quitarIngredienteDe(plato, j));
 }
 
 // El diario con los alimentos de la foto agregados a esa comida (para "Agregar al diario"; el diario

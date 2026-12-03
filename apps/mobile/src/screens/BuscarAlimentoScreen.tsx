@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BotonFavorito } from '../components/comida/BotonFavorito';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
+import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { useComidas } from '../estado/Comidas';
 import { buscarCaseras, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
@@ -36,23 +37,41 @@ type EstadoEnvasados =
   | { tipo: 'sin-conexion'; consulta: string }
   | { tipo: 'limite'; consulta: string }; // Open Food Facts cortó por muchos pedidos
 
+// Elegir un ingrediente para un plato (desde su desplegable): lo elegido vuelve al plato en vez de ir al
+// diario, y no se ofrecen platos (un plato no es ingrediente de otro).
+export interface ElegirIngrediente {
+  plato: string; // el nombre del plato, para el encabezado
+  onElegir: (alimento: Alimento, cantidad: Cantidad) => void;
+}
+
 interface BuscarAlimentoScreenProps {
   dia: string;
   comida: Comida;
   onVolver: () => void;
-  onEscanear: () => void;
+  onEscanear?: () => void; // sin escáner al elegir un ingrediente
   onCrear: (datos: DatosIniciales) => void; // crear un alimento propio
+  ingrediente?: ElegirIngrediente;
 }
 
 // Buscador: los alimentos propios y las comidas caseras (primero), y productos de Open Food
 // Facts; los favoritos y los recientes. Si no está, se puede crear.
-export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrear }: BuscarAlimentoScreenProps) {
+export function BuscarAlimentoScreen({
+  dia,
+  comida,
+  onVolver,
+  onEscanear,
+  onCrear,
+  ingrediente,
+}: BuscarAlimentoScreenProps) {
   const insets = useSafeAreaInsets();
   const { registros, productos, propios, favoritos, agregar, recordar, crearPropio } = useComidas();
   const [texto, setTexto] = useState('');
   const [pestana, setPestana] = useState<PestanaBuscador>(() => pestanaInicial(favoritos.length > 0));
   const pestanas = pestanasBuscador(favoritos.length > 0);
   const [elegido, setElegido] = useState<{ alimento: Alimento; cantidad: Cantidad } | null>(null);
+  // Se sale del buscador recién cuando la hoja terminó de cerrarse: si el buscador está en un modal (al
+  // elegir un ingrediente), cerrar los dos a la vez deja la pantalla en negro en iOS.
+  const espera = useEsperaCierre();
   const [manual, setManual] = useState<AbiertaManual | null>(null); // "Cargalo a mano", con lo buscado
   const [envasados, setEnvasados] = useState<EstadoEnvasados>({ tipo: 'nada' });
   const [intento, setIntento] = useState(0); // "Reintentar" vuelve a buscar
@@ -69,8 +88,11 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
     [consulta, propios, texto],
   );
   const recientes = useMemo(
-    () => alimentosRecientes(registros).map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
-    [registros],
+    () =>
+      alimentosRecientes(registros)
+        .filter((alimento) => !ingrediente || alimento.origen !== 'plato')
+        .map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
+    [registros, ingrediente],
   );
   const listaFavoritos = useMemo(
     () => favoritos.map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
@@ -120,8 +142,11 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
     pedido.current = control;
     setPidiendo(producto.codigo);
     setAvisoProducto(null);
+    // Para un ingrediente no se sale del buscador: se carga a mano con su nombre.
     const crear = () =>
-      onCrear({ nombre: producto.nombre, marca: producto.marca ?? undefined, codigo: producto.codigo });
+      ingrediente
+        ? setManual({ comida, nombreInicial: producto.nombre, textoBoton: 'Agregar ingrediente' })
+        : onCrear({ nombre: producto.nombre, marca: producto.marca ?? undefined, codigo: producto.codigo });
     pedirProducto(producto.codigo, control.signal)
       .then((r) => {
         if (control.signal.aborted) return;
@@ -154,10 +179,10 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
         >
           <Ionicons name="chevron-back" size={20} color={colores.texto} />
         </Pressable>
-        <View>
-          <Text style={styles.agregarA}>Agregar a</Text>
-          <Text style={styles.titulo} accessibilityRole="header">
-            {NOMBRE_COMIDA[comida]}
+        <View style={styles.flex}>
+          <Text style={styles.agregarA}>{ingrediente ? 'Agregar ingrediente a' : 'Agregar a'}</Text>
+          <Text style={styles.titulo} accessibilityRole="header" numberOfLines={1}>
+            {ingrediente ? ingrediente.plato : NOMBRE_COMIDA[comida]}
           </Text>
         </View>
       </View>
@@ -178,14 +203,16 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
           style={styles.entrada}
           accessibilityLabel="Buscar alimento"
         />
-        <Pressable
-          onPress={onEscanear}
-          hitSlop={8}
-          accessibilityRole="button"
-          accessibilityLabel="Escanear código de barras"
-        >
-          <Ionicons name="barcode-outline" size={22} color={colores.textoSecundario} />
-        </Pressable>
+        {onEscanear && (
+          <Pressable
+            onPress={onEscanear}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel="Escanear código de barras"
+          >
+            <Ionicons name="barcode-outline" size={22} color={colores.textoSecundario} />
+          </Pressable>
+        )}
       </View>
 
       <View style={styles.pestanas} accessibilityRole="tablist">
@@ -249,7 +276,13 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
           ) : (
             // Al final de los resultados, y también cuando no hay ninguno.
             <Pressable
-              onPress={() => setManual({ comida, nombreInicial: texto.trim() })}
+              onPress={() =>
+                setManual({
+                  comida,
+                  nombreInicial: texto.trim(),
+                  ...(ingrediente && { textoBoton: 'Agregar ingrediente' }),
+                })
+              }
               style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
               accessibilityRole="button"
             >
@@ -278,24 +311,28 @@ export function BuscarAlimentoScreen({ dia, comida, onVolver, onEscanear, onCrea
 
       <HojaPorcion
         abierta={elegido}
-        textoBoton={textoAgregarA(comida)}
+        textoBoton={ingrediente ? 'Agregar ingrediente' : textoAgregarA(comida)}
         onConfirmar={(alimento, cantidad) => {
-          agregar(dia, comida, alimento, cantidad);
+          if (ingrediente) ingrediente.onElegir(alimento, cantidad);
+          else agregar(dia, comida, alimento, cantidad);
           setElegido(null);
-          onVolver();
+          espera.despues(onVolver);
         }}
         onCerrar={() => setElegido(null)}
+        onCerrada={espera.cerrado}
       />
 
       <HojaAgregarManual
         abierta={manual}
         onAgregar={(c, alimento, cantidad, { guardar, favorito }) => {
           if (guardar) crearPropio(alimento, { favorito });
-          agregar(dia, c, alimento, cantidad);
+          if (ingrediente) ingrediente.onElegir(alimento, cantidad);
+          else agregar(dia, c, alimento, cantidad);
           setManual(null);
-          onVolver();
+          espera.despues(onVolver);
         }}
         onCerrar={() => setManual(null)}
+        onCerrada={espera.cerrado}
       />
     </View>
   );

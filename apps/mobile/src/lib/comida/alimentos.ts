@@ -19,8 +19,15 @@ export interface Porcion {
 
 // propio: lo creó el usuario. estimado: lo estimó el coach porque no estaba en la base (valores aproximados).
 // manual: cargado a mano con "Agregar manual" sin guardarlo en mis alimentos (queda sólo en ese día).
-export type OrigenAlimento = 'casera' | 'envasado' | 'propio' | 'estimado' | 'manual';
-const ORIGENES: readonly OrigenAlimento[] = ['casera', 'envasado', 'propio', 'estimado', 'manual'];
+// plato: un plato compuesto (la hamburguesa de la foto), con sus ingredientes; sus valores salen de ellos.
+export type OrigenAlimento = 'casera' | 'envasado' | 'propio' | 'estimado' | 'manual' | 'plato';
+const ORIGENES: readonly OrigenAlimento[] = ['casera', 'envasado', 'propio', 'estimado', 'manual', 'plato'];
+
+// Un ingrediente de un plato: un alimento (nunca otro plato) y cuántos gramos lleva.
+export interface Ingrediente {
+  alimento: Alimento;
+  gramos: number;
+}
 
 export interface Alimento extends Nutrientes {
   id: string; // "casera:milanesa-carne-horno", "off:7790040613607", "propio:…" o "estimado:…"
@@ -31,7 +38,10 @@ export interface Alimento extends Nutrientes {
   imagen: string | null;
   porciones: Porcion[];
   fuente: string; // de dónde salen los valores
+  ingredientes?: Ingrediente[]; // sólo en los platos (origen 'plato'), al menos uno
 }
+
+export type Plato = Alimento & { ingredientes: Ingrediente[] };
 
 interface CaseraJson {
   id: string;
@@ -97,13 +107,129 @@ export function esAproximado(a: Alimento): boolean {
   return a.origen === 'estimado';
 }
 
+export function esPlato(a: Alimento): a is Plato {
+  return a.origen === 'plato' && Array.isArray(a.ingredientes) && a.ingredientes.length > 0;
+}
+
+// Los gramos que pesa un plato: la suma de sus ingredientes.
+export function gramosPlato(ingredientes: readonly Ingrediente[]): number {
+  return Math.round(ingredientes.reduce((total, i) => total + i.gramos, 0) * 10) / 10;
+}
+
+// Un plato pesa como mucho lo mismo que se puede cargar de un alimento (LIMITES_CANTIDAD.gramos.max).
+export const MAXIMO_GRAMOS_PLATO = 2000;
+
+// Los valores cada 100 g de un plato: lo que suman sus ingredientes, repartido en lo que pesa.
+export function valoresPlato(ingredientes: readonly Ingrediente[]): Nutrientes {
+  const gramos = ingredientes.reduce((total, i) => total + i.gramos, 0);
+  const cada100 = (campo: keyof Nutrientes) =>
+    gramos > 0 ? Math.round((ingredientes.reduce((t, i) => t + i.alimento[campo] * i.gramos, 0) / gramos) * 100) / 100 : 0;
+  return { kcal: cada100('kcal'), proteinas: cada100('proteinas'), carbos: cada100('carbos'), grasas: cada100('grasas') };
+}
+
+// Un plato con sus ingredientes: los valores cada 100 g se calculan de ellos. Se carga en gramos (sin porciones).
+export function crearPlato(datos: { id: string; nombre: string; fuente: string; ingredientes: Ingrediente[] }): Plato {
+  return {
+    id: datos.id,
+    nombre: datos.nombre,
+    origen: 'plato',
+    marca: null,
+    codigo: null,
+    imagen: null,
+    ...valoresPlato(datos.ingredientes),
+    porciones: [],
+    fuente: datos.fuente,
+    ingredientes: datos.ingredientes,
+  };
+}
+
+// El mismo plato con otro peso: todos los ingredientes en proporción (el − y + del plato). Cada
+// ingrediente con un decimal y al menos 1 g, así que la suma puede quedar apenas distinta de lo pedido.
+// Lo menos que puede pesar un plato: 1 g por ingrediente.
+export const minimoGramosPlato = (plato: Plato) => plato.ingredientes.length;
+
+// Los ingredientes suman exactamente `gramos` (entre el mínimo y el máximo del plato): cada uno se escala y
+// se redondea a 0,1 g, con al menos 1 g, y lo que sobra o falta del redondeo va al ingrediente más grande.
+// Así el − y el + parten siempre de un número redondo (200 → 195 → 190, no 190,2).
+export function escalarPlato(plato: Plato, gramos: number): Plato {
+  // En décimas de gramo, para que las cuentas sean exactas.
+  const objetivo = Math.round(Math.min(MAXIMO_GRAMOS_PLATO, Math.max(minimoGramosPlato(plato), gramos)) * 10);
+  const actual = gramosPlato(plato.ingredientes) * 10;
+  const decimas = plato.ingredientes.map((i) => Math.max(10, Math.round((i.gramos * 10 * objetivo) / actual)));
+  const mayor = decimas.indexOf(Math.max(...decimas));
+  decimas[mayor] += objetivo - decimas.reduce((t, d) => t + d, 0);
+  // Si al más grande no le alcanza (muchos ingredientes en el mínimo), el resto se descuenta de los demás.
+  for (let k = 0; decimas[mayor] < 10 && k < decimas.length; k++) {
+    if (k === mayor || decimas[k] <= 10) continue;
+    const pasar = Math.min(decimas[k] - 10, 10 - decimas[mayor]);
+    decimas[k] -= pasar;
+    decimas[mayor] += pasar;
+  }
+  const ingredientes = plato.ingredientes.map((i, k) => ({ ...i, gramos: decimas[k] / 10 }));
+  return crearPlato({ id: plato.id, nombre: plato.nombre, fuente: plato.fuente, ingredientes });
+}
+
+// ── Editar un plato (en la foto y en la hoja del diario) ──
+
+// Los gramos de un ingrediente: de 1 g a lo que puede pesar un plato.
+const gramosIngrediente = (gramos: number) => Math.min(MAXIMO_GRAMOS_PLATO, Math.max(1, gramos));
+
+// El plato con otros ingredientes. null si no queda ninguno (el plato se va); si pesaría de más, no cambia.
+export function platoConIngredientes(plato: Plato, ingredientes: readonly Ingrediente[]): Plato | null {
+  if (ingredientes.length === 0) return null;
+  if (gramosPlato(ingredientes) > MAXIMO_GRAMOS_PLATO) return plato;
+  return crearPlato({ id: plato.id, nombre: plato.nombre, fuente: plato.fuente, ingredientes: [...ingredientes] });
+}
+
+export function cambiarGramosIngrediente(plato: Plato, indice: number, gramos: number): Plato {
+  if (!plato.ingredientes[indice]) return plato;
+  const ingredientes = plato.ingredientes.map((x, k) => (k === indice ? { ...x, gramos: gramosIngrediente(gramos) } : x));
+  return platoConIngredientes(plato, ingredientes) ?? plato;
+}
+
+export function quitarIngredienteDe(plato: Plato, indice: number): Plato | null {
+  if (!plato.ingredientes[indice]) return plato;
+  return platoConIngredientes(plato, plato.ingredientes.filter((_, k) => k !== indice));
+}
+
+// "+ Agregar ingrediente": va al final. Un plato no puede ser ingrediente de otro.
+export function agregarIngredienteA(plato: Plato, alimento: Alimento, gramos: number): Plato {
+  if (alimento.origen === 'plato') return plato;
+  const ingredientes = [...plato.ingredientes, { alimento, gramos: gramosIngrediente(gramos) }];
+  return platoConIngredientes(plato, ingredientes) ?? plato;
+}
+
+// Corregir los valores de un ingrediente aproximado: cambia en el plato, que se recalcula.
+export function corregirIngredienteDe(plato: Plato, alimentoId: string, valores: Nutrientes, fuente: string): Plato {
+  if (!plato.ingredientes.some((i) => i.alimento.id === alimentoId && esAproximado(i.alimento))) return plato;
+  const ingredientes = plato.ingredientes.map((i) =>
+    i.alimento.id === alimentoId && esAproximado(i.alimento) ? { ...i, alimento: { ...i.alimento, ...valores, fuente } } : i,
+  );
+  return platoConIngredientes(plato, ingredientes) ?? plato;
+}
+
+// Si el plato de la hoja tiene cambios sin guardar respecto del cargado: otros ingredientes u otros gramos.
+// Corregir valores no cuenta: eso se guarda al toque.
+export function platoCambiado(guardado: Alimento, editado: Alimento): boolean {
+  if (!esPlato(guardado) || !esPlato(editado)) return false;
+  if (guardado.ingredientes.length !== editado.ingredientes.length) return true;
+  return guardado.ingredientes.some(
+    (g, k) => g.alimento.id !== editado.ingredientes[k].alimento.id || g.gramos !== editado.ingredientes[k].gramos,
+  );
+}
+
+// Un plato con algún ingrediente aproximado: el diario lo marca "aproximado".
+export function tieneIngredientesAproximados(a: Alimento): boolean {
+  return esPlato(a) && a.ingredientes.some((i) => esAproximado(i.alimento));
+}
+
 // Cargado a mano sólo para un día: no es un alimento para volver a elegir.
 export function esManual(a: Alimento): boolean {
   return a.origen === 'manual';
 }
 
-// "Casera · 245 kcal / 100 g", "Arcor · 443 kcal / 100 g", "Aproximado · 300 kcal / 100 g" o
-// "Cargado a mano · 380 kcal / 100 g".
+// "Casera · 245 kcal / 100 g", "Arcor · 443 kcal / 100 g", "Aproximado · 300 kcal / 100 g",
+// "Cargado a mano · 380 kcal / 100 g" o "Plato con 5 ingredientes · 247 kcal / 100 g".
 export function subtituloAlimento(a: Alimento): string {
   const origen =
     a.origen === 'casera'
@@ -112,6 +238,8 @@ export function subtituloAlimento(a: Alimento): string {
         ? 'Aproximado'
       : a.origen === 'manual'
         ? 'Cargado a mano'
+      : a.origen === 'plato'
+        ? `Plato con ${a.ingredientes?.length ?? 0} ingrediente${a.ingredientes?.length === 1 ? '' : 's'}`
       : a.origen === 'propio'
         ? a.marca
           ? `${a.marca} · creado por vos`
@@ -133,6 +261,25 @@ function leerPorcion(x: unknown): Porcion | null {
   return { nombre: p.nombre, plural: p.plural, gramos: p.gramos, estimada: p.estimada !== false };
 }
 
+// Un ingrediente guardado: un alimento válido que no sea otro plato y sus gramos.
+function leerIngrediente(x: unknown): Ingrediente | null {
+  if (typeof x !== 'object' || x === null) return null;
+  const i = x as Record<string, unknown>;
+  const alimento = leerAlimento(i.alimento);
+  if (!alimento || alimento.origen === 'plato' || !esNumero(i.gramos, MAXIMO_GRAMOS_PLATO) || i.gramos === 0) return null;
+  return { alimento, gramos: i.gramos };
+}
+
+// Los ingredientes de un plato guardado, o null si falta alguno, alguno es inválido o el plato pesa de más.
+function leerIngredientes(x: unknown): Ingrediente[] | null {
+  if (!Array.isArray(x) || x.length === 0) return null;
+  const ingredientes = x.map(leerIngrediente);
+  if (ingredientes.some((i) => i === null)) return null;
+  const validos = ingredientes as Ingrediente[];
+  const gramos = gramosPlato(validos);
+  return gramos >= 1 && gramos <= MAXIMO_GRAMOS_PLATO ? validos : null;
+}
+
 export function leerAlimento(x: unknown): Alimento | null {
   if (typeof x !== 'object' || x === null) return null;
   const a = x as Record<string, unknown>;
@@ -143,10 +290,17 @@ export function leerAlimento(x: unknown): Alimento | null {
   }
   const porciones = Array.isArray(a.porciones) ? a.porciones.map(leerPorcion) : [];
   if (porciones.some((p) => p === null)) return null;
+  const fuente = esTexto(a.fuente) ? a.fuente : '';
+  if (a.origen === 'plato') {
+    // Los valores se recalculan de los ingredientes. Si se rompieron, queda un alimento aproximado con los
+    // valores que tenía: lo cargado y los totales del día no cambian.
+    const ingredientes = leerIngredientes(a.ingredientes);
+    if (ingredientes) return crearPlato({ id: a.id, nombre: a.nombre, fuente, ingredientes });
+  }
   return {
     id: a.id,
     nombre: a.nombre,
-    origen: a.origen as OrigenAlimento,
+    origen: a.origen === 'plato' ? 'estimado' : (a.origen as OrigenAlimento),
     marca: esTexto(a.marca) ? a.marca : null,
     codigo: esTexto(a.codigo) ? a.codigo : null,
     imagen: esTexto(a.imagen) ? a.imagen : null,
@@ -155,6 +309,6 @@ export function leerAlimento(x: unknown): Alimento | null {
     carbos: a.carbos,
     grasas: a.grasas,
     porciones: porciones as Porcion[],
-    fuente: esTexto(a.fuente) ? a.fuente : '',
+    fuente,
   };
 }

@@ -40,6 +40,7 @@ const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).s
 export interface AbiertaManual {
   comida: Comida;
   nombreInicial?: string; // lo buscado, desde el buscador
+  textoBoton?: string; // por defecto, "Agregar al almuerzo"; para un ingrediente, "Agregar ingrediente"
 }
 
 interface HojaAgregarManualProps {
@@ -47,14 +48,21 @@ interface HojaAgregarManualProps {
   // guardar: además, va a mis alimentos; favorito: y se marca como favorito.
   onAgregar: (comida: Comida, alimento: Alimento, cantidad: Cantidad, opciones: OpcionesGuardado) => void;
   onCerrar: () => void;
+  onCerrada?: () => void; // terminó de cerrarse (iOS, ver esperaCierre.ts)
 }
 
 // "Agregar manual": la etiqueta argentina (por porción), cuánto se comió y si se guarda en mis alimentos
 // (y en favoritos).
-export function HojaAgregarManual({ abierta, onAgregar, onCerrar }: HojaAgregarManualProps) {
+export function HojaAgregarManual({ abierta, onAgregar, onCerrar, onCerrada }: HojaAgregarManualProps) {
   const insets = useSafeAreaInsets();
   return (
-    <Modal visible={abierta !== null} transparent animationType="slide" onRequestClose={onCerrar}>
+    <Modal
+      visible={abierta !== null}
+      transparent
+      animationType="slide"
+      onRequestClose={onCerrar}
+      onDismiss={onCerrada}
+    >
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -65,6 +73,7 @@ export function HojaAgregarManual({ abierta, onAgregar, onCerrar }: HojaAgregarM
               key={`${abierta.comida}-${abierta.nombreInicial ?? ''}`}
               comida={abierta.comida}
               nombreInicial={abierta.nombreInicial ?? ''}
+              textoBoton={abierta.textoBoton ?? textoAgregarA(abierta.comida)}
               onAgregar={onAgregar}
               onCerrar={onCerrar}
             />
@@ -78,11 +87,13 @@ export function HojaAgregarManual({ abierta, onAgregar, onCerrar }: HojaAgregarM
 function Contenido({
   comida,
   nombreInicial,
+  textoBoton,
   onAgregar,
   onCerrar,
 }: {
   comida: Comida;
   nombreInicial: string;
+  textoBoton: string;
   onAgregar: HojaAgregarManualProps['onAgregar'];
   onCerrar: () => void;
 }) {
@@ -215,7 +226,7 @@ function Contenido({
         style={({ pressed }) => [styles.boton, pressed && styles.presionado]}
         accessibilityRole="button"
       >
-        <Text style={styles.textoBoton}>{textoAgregarA(comida)}</Text>
+        <Text style={styles.textoBoton}>{textoBoton}</Text>
         {vistaPrevia && (
           <Text style={styles.textoBoton}>{formatearNumero(nutrientesCantidad(vistaPrevia, cantidad).kcal)} kcal</Text>
         )}

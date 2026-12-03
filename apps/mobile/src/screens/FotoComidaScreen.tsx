@@ -1,19 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvisoIa, AVISO_FOTO } from '../components/AvisoIa';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { ControlPorcion } from '../components/comida/ControlPorcion';
+import { IngredientesPlato } from '../components/comida/IngredientesPlato';
 import { TarjetaExtrasFoto } from '../components/comida/TarjetaExtrasFoto';
+import { useEsperaCierre } from '../hooks/useEsperaCierre';
+import { BuscarAlimentoScreen } from './BuscarAlimentoScreen';
 import { useComidas } from '../estado/Comidas';
 import { leerIdDispositivo } from '../lib/almacenamiento';
 import { crearClienteApi } from '../lib/api';
 import { DESHACER_MS } from '../lib/coach/acciones';
 import type { BaseLocal } from '../lib/coach/alimentoDeAccion';
-import { subtituloAlimento } from '../lib/comida/alimentos';
+import { esPlato, subtituloAlimento } from '../lib/comida/alimentos';
 import {
   alimentosRecientes,
   COMIDAS,
@@ -23,15 +26,19 @@ import {
   type RegistroComida,
 } from '../lib/comida/diario';
 import {
+  agregarIngrediente,
+  cambiarIngrediente,
+  conCantidad,
   CONFIANZA_BAJA,
   errorFoto,
+  quitarIngrediente,
   registrosConFoto,
   resolverItemsFoto,
   SIN_COMIDA,
   type ItemResultado,
 } from '../lib/comida/fotoIa';
 import { prepararFoto, type FotoLista } from '../lib/comida/jpegFoto';
-import { nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
+import { gramosDe, nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
 import { formatearNumero } from '../lib/formato';
 import { claveDia } from '../lib/pasosManuales';
 import { colores, radios } from '../theme/tema';
@@ -195,6 +202,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
           foto={estado.foto}
           items={estado.items}
           base={base}
+          dia={dia}
           comida={comida}
           onComida={setComida}
           onCambiarItems={(items) => setEstado({ ...estado, items })}
@@ -232,6 +240,7 @@ function Resultado({
   foto,
   items,
   base,
+  dia,
   comida,
   onComida,
   onCambiarItems,
@@ -241,6 +250,7 @@ function Resultado({
   foto: FotoLista;
   items: ItemResultado[];
   base: BaseLocal;
+  dia: string;
   comida: Comida;
   onComida: (c: Comida) => void;
   onCambiarItems: (items: ItemResultado[]) => void;
@@ -248,6 +258,21 @@ function Resultado({
   margenAbajo: number;
 }) {
   const kcal = kcalDe(items);
+  // "+ Agregar ingrediente": el plato al que se suma (queda mientras el buscador baja, para que no se vacíe)
+  // y si el buscador se ve. Se desmonta recién cuando terminó de cerrarse (ver esperaCierre.ts).
+  const [agregandoA, setAgregandoA] = useState<{ indice: number; plato: string } | null>(null);
+  const [buscadorVisible, setBuscadorVisible] = useState(false);
+  const espera = useEsperaCierre();
+  const abrirBuscador = (indice: number) => {
+    const item = items[indice];
+    if (!item || !esPlato(item.alimento)) return;
+    setAgregandoA({ indice, plato: item.alimento.nombre });
+    setBuscadorVisible(true);
+  };
+  const cerrarBuscador = () => {
+    setBuscadorVisible(false);
+    espera.despues(() => setAgregandoA(null));
+  };
   return (
     <>
       <ScrollView contentContainerStyle={styles.resultado} keyboardShouldPersistTaps="handled">
@@ -295,17 +320,49 @@ function Resultado({
             {item.confianza < CONFIANZA_BAJA && (
               <Text style={styles.dudoso}>No estoy seguro de que sea esto: revisalo.</Text>
             )}
+            {/* En un plato, el − y + cambian todos sus ingredientes en proporción. */}
             <ControlPorcion
               alimento={item.alimento}
               cantidad={item.cantidad}
-              onCambiar={(cantidad) => onCambiarItems(items.map((x, j) => (j === i ? { ...x, cantidad } : x)))}
+              onCambiar={(cantidad) => onCambiarItems(items.map((x, j) => (j === i ? conCantidad(x, cantidad) : x)))}
             />
+            {esPlato(item.alimento) && (
+              <IngredientesPlato
+                ingredientes={item.alimento.ingredientes}
+                onCambiarGramos={(j, gramos) => onCambiarItems(cambiarIngrediente(items, i, j, gramos))}
+                onQuitar={(j) => onCambiarItems(quitarIngrediente(items, i, j))}
+                onAgregar={() => abrirBuscador(i)}
+              />
+            )}
           </View>
         ))}
         {items.length === 0 && <Text style={styles.nota}>Quitaste todo. Volvé atrás para probar con otra foto.</Text>}
 
         <TarjetaExtrasFoto items={items} base={base} onCambiarItems={onCambiarItems} />
       </ScrollView>
+
+      {/* "+ Agregar ingrediente": el buscador, eligiendo un ingrediente para ese plato. */}
+      <Modal
+        visible={buscadorVisible}
+        animationType="slide"
+        presentationStyle="fullScreen"
+        onRequestClose={cerrarBuscador}
+        onDismiss={espera.cerrado}
+      >
+        {agregandoA && (
+          <BuscarAlimentoScreen
+            dia={dia}
+            comida={comida}
+            onVolver={cerrarBuscador}
+            onCrear={() => undefined} // al elegir un ingrediente, lo que falta se carga a mano
+            ingrediente={{
+              plato: agregandoA.plato,
+              onElegir: (alimento, cantidad) =>
+                onCambiarItems(agregarIngrediente(items, agregandoA.indice, alimento, gramosDe(alimento, cantidad))),
+            }}
+          />
+        )}
+      </Modal>
 
       <View style={[styles.pie, { paddingBottom: Math.max(margenAbajo, 16) }]}>
         <Pressable

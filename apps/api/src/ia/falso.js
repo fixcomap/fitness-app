@@ -13,6 +13,21 @@ const MILANESA = {
   grasas: 9.2,
 };
 const EMPANADA = { gramos: 90, kcal: 333, proteinas: 12.1, carbos: 27.5, grasas: 19.2 };
+// Un plato compuesto, con los ingredientes nombrados como en la base de la app.
+const HAMBURGUESA = [
+  { nombre: 'Pan francés', gramos: 80, estado: 'no-aplica', kcal: 272, proteinas: 10.8, carbos: 51.9, grasas: 2.4 },
+  {
+    nombre: 'Hamburguesa de carne (sólo la medalla)',
+    gramos: 110,
+    estado: 'cocido',
+    kcal: 246,
+    proteinas: 24,
+    carbos: 0,
+    grasas: 15.9,
+  },
+  { nombre: 'Tomate', gramos: 30, estado: 'no-aplica', kcal: 18, proteinas: 0.9, carbos: 3.9, grasas: 0.2 },
+  { nombre: 'Lechuga', gramos: 10, estado: 'no-aplica', kcal: 15, proteinas: 1.4, carbos: 2.9, grasas: 0.2 },
+];
 
 const USO = { entrada: 0, cacheLectura: 0, cacheEscritura: 0, salida: 0 };
 // El consejo del día de prueba: siempre el mismo.
@@ -125,9 +140,31 @@ function crearProveedorFalso() {
   return {
     nombre: 'falso',
     async analizarFoto() {
-      // Una milanesa de 150 g con los valores de la base de la app; confianza fija de prueba.
-      const item = { nombre: MILANESA.nombre, gramos: MILANESA.gramos, ...porGramos(MILANESA, MILANESA.gramos) };
-      return { datos: { items: [{ ...item, confianza: 0.5 }] }, uso: USO, modelo: 'falso' };
+      // Una milanesa de 150 g y una hamburguesa con sus ingredientes, con los valores de la base de la app;
+      // confianza fija de prueba. El plato suma lo de sus ingredientes.
+      const milanesa = { nombre: MILANESA.nombre, gramos: MILANESA.gramos, ...porGramos(MILANESA, MILANESA.gramos) };
+      const ingredientes = HAMBURGUESA.map(({ nombre, gramos, estado, ...cada100 }) => ({
+        nombre,
+        gramos,
+        estado,
+        ...porGramos(cada100, gramos),
+      }));
+      const suma = (campo) => Math.round(ingredientes.reduce((t, i) => t + i[campo], 0) * 10) / 10;
+      const hamburguesa = {
+        nombre: 'Hamburguesa con pan, tomate y lechuga',
+        gramos: suma('gramos'),
+        kcal: suma('kcal'),
+        proteinas: suma('proteinas'),
+        carbos: suma('carbos'),
+        grasas: suma('grasas'),
+        confianza: 0.5,
+        ingredientes,
+      };
+      const items = [
+        { ...milanesa, confianza: 0.5, ingredientes: [] },
+        hamburguesa,
+      ];
+      return { datos: { items }, uso: USO, modelo: 'falso' };
     },
     async responderCoach(mensajes, contexto) {
       return { datos: respuestaCoach(mensajes, contexto), uso: USO, modelo: 'falso' };

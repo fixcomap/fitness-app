@@ -5,6 +5,7 @@ const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto } = require(
 const { SISTEMA_COACH, SISTEMA_CONSEJO, SISTEMA_FOTO, MANUAL_COACH, contextoCoach, textoFoto } = require('./prompts');
 const { PEDIDO_CONSEJO, contextoConsejo } = require('./consejo');
 const { TEXTO_CATALOGO } = require('./catalogo');
+const { TEXTO_CASEROS } = require('./caseros');
 const { ErrorIa, historialDesdeUsuario } = require('./proveedor');
 
 const ESPERA_MS = 60 * 1000;
@@ -92,7 +93,12 @@ function crearProveedorClaude({ clientePara, modeloFoto, modeloCoach, nombre = '
           ],
         },
       ];
-      return pedir(modeloFoto, SISTEMA_FOTO, messages, esquemaSalidaFoto);
+      // Instrucciones y lista de caseros son fijas: el punto de caché va al final de la lista.
+      const system = [
+        { type: 'text', text: SISTEMA_FOTO },
+        { type: 'text', text: TEXTO_CASEROS, cache_control: { type: 'ephemeral' } },
+      ];
+      return pedir(modeloFoto, system, messages, esquemaSalidaFoto);
     },
     responderCoach(mensajes, contexto) {
       const messages = historialDesdeUsuario(mensajes).map((m) => ({

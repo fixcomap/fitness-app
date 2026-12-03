@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
+import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ProveedorComidas } from './src/estado/Comidas';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
@@ -45,11 +46,14 @@ function Puerta() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      <ProveedorReinicio>
-        <ProveedorPerfil>
-          <Puerta />
-        </ProveedorPerfil>
-      </ProveedorReinicio>
+      {/* Si algo falla: "Algo salió mal" y volver al inicio, en vez de la pantalla en negro. */}
+      <ErrorBoundary>
+        <ProveedorReinicio>
+          <ProveedorPerfil>
+            <Puerta />
+          </ProveedorPerfil>
+        </ProveedorReinicio>
+      </ErrorBoundary>
       <StatusBar style="light" />
     </SafeAreaProvider>
   );
