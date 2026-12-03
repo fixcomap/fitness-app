@@ -2,6 +2,7 @@ import { ALIMENTOS_CASEROS, type Alimento } from './alimentos';
 import {
   alternarFavorito,
   esFavorito,
+  etiquetaFavorito,
   favoritosVigentes,
   leerFavoritosGuardados,
   MAXIMO_FAVORITOS,
@@ -84,4 +85,9 @@ test('leer descarta lo inválido, lo que no puede ser favorito y los repetidos',
   ]);
   expect(leerFavoritosGuardados(null)).toEqual([]);
   expect(leerFavoritosGuardados({})).toEqual([]);
+});
+
+test('etiqueta de la estrella según si ya es favorito', () => {
+  expect(etiquetaFavorito('Milanesa', false)).toBe('Agregar Milanesa a favoritos');
+  expect(etiquetaFavorito('Milanesa', true)).toBe('Sacar Milanesa de favoritos');
 });

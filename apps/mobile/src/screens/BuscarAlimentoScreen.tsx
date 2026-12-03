@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BotonFavorito } from '../components/comida/BotonFavorito';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { useComidas } from '../estado/Comidas';
@@ -307,6 +308,7 @@ function Fila({ alimento, onPress }: { alimento: Alimento; onPress: () => void }
           {subtituloAlimento(alimento)}
         </Text>
       </View>
+      <BotonFavorito alimento={alimento} tamano={20} />
       <View style={styles.mas}>
         <Ionicons name="add" size={20} color={colores.texto} />
       </View>

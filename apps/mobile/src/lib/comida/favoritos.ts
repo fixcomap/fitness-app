@@ -46,3 +46,8 @@ export function leerFavoritosGuardados(datos: unknown): Alimento[] {
   const leidos = datos.map(leerAlimento).filter((a): a is Alimento => a !== null && puedeSerFavorito(a));
   return leidos.filter((a, i) => leidos.findIndex((b) => b.id === a.id) === i).slice(0, MAXIMO_FAVORITOS);
 }
+
+// Para el lector de pantalla: lo que hace tocar la estrella.
+export function etiquetaFavorito(nombre: string, marcado: boolean): string {
+  return marcado ? `Sacar ${nombre} de favoritos` : `Agregar ${nombre} a favoritos`;
+}
