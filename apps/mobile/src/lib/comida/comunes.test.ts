@@ -60,6 +60,6 @@ describe('en el buscador, con las caseras', () => {
     const coca = comun('Coca-Cola Sabor Original');
     const enVivo = { ...coca, nombre: 'coca cola', kcal: 180, fuente: 'Open Food Facts' };
     const items = armarResultados([coca], { alimentos: [enVivo], sinDatos: [] }, BUSQUEDA_VACIA);
-    expect(items).toEqual([{ tipo: 'alimento', alimento: coca }]);
+    expect(items).toEqual({ principales: [{ tipo: 'alimento', alimento: coca }], mas: [] });
   });
 });

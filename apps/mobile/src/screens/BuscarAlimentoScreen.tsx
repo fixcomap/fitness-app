@@ -19,6 +19,7 @@ import {
   buscarGuardados,
   claveItem,
   esErrorLimite,
+  textoVerMas,
   type ItemResultado,
   type ProductoSinDatos,
   type ResultadoBusquedaOff,
@@ -134,8 +135,20 @@ export function BuscarAlimentoScreen({
     return armarResultados(locales, { alimentos: usados, sinDatos: [] }, BUSQUEDA_VACIA, guardados);
   }, [actual, envasados, locales, consulta, productos, propios]);
 
+  // "Ver más" (los sin datos) vale para la búsqueda en que se tocó: al cambiar lo que se busca, se cierra.
+  const [verMasDe, setVerMasDe] = useState<string | null>(null);
+  const verMas = verMasDe === consulta;
+  const hayMas = pestana === 'resultados' && !verMas && resultados.mas.length > 0;
+
   const buscando = consulta.length >= MINIMO_LETRAS && (!actual || envasados.tipo === 'buscando');
-  const lista = pestana === 'resultados' ? resultados : pestana === 'recientes' ? recientes : listaFavoritos;
+  const lista =
+    pestana === 'resultados'
+      ? verMas
+        ? [...resultados.principales, ...resultados.mas]
+        : resultados.principales
+      : pestana === 'recientes'
+        ? recientes
+        : listaFavoritos;
   const abrir = (alimento: Alimento) => setElegido({ alimento, cantidad: cantidadInicial(alimento) });
 
   // Un producto sin datos: la búsqueda a veces no trae las kcal que el producto sí tiene, así que
@@ -279,23 +292,35 @@ export function BuscarAlimentoScreen({
             </View>
           ) : (
             // Al final de los resultados, y también cuando no hay ninguno.
-            <Pressable
-              onPress={() =>
-                setManual({
-                  comida,
-                  nombreInicial: texto.trim(),
-                  ...(ingrediente && { textoBoton: 'Agregar ingrediente' }),
-                })
-              }
-              style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="create-outline" size={22} color={colores.acento} />
-              <View style={styles.flex}>
-                <Text style={styles.textoCrear}>¿No lo encontrás? Cargalo a mano</Text>
-                <Text style={styles.subtitulo}>Con los valores de la etiqueta, por porción.</Text>
-              </View>
-            </Pressable>
+            <View>
+              {hayMas && (
+                <Pressable
+                  onPress={() => setVerMasDe(consulta)}
+                  style={({ pressed }) => [styles.verMas, pressed && styles.presionado]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.textoVerMas}>{textoVerMas(resultados.mas)}</Text>
+                  <Ionicons name="chevron-down" size={18} color={colores.textoSecundario} />
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() =>
+                  setManual({
+                    comida,
+                    nombreInicial: texto.trim(),
+                    ...(ingrediente && { textoBoton: 'Agregar ingrediente' }),
+                  })
+                }
+                style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="create-outline" size={22} color={colores.acento} />
+                <View style={styles.flex}>
+                  <Text style={styles.textoCrear}>¿No lo encontrás? Cargalo a mano</Text>
+                  <Text style={styles.subtitulo}>Con los valores de la etiqueta, por porción.</Text>
+                </View>
+              </Pressable>
+            </View>
           )
         }
         ListEmptyComponent={
@@ -306,7 +331,7 @@ export function BuscarAlimentoScreen({
                 ? 'Acá aparecen los últimos alimentos que cargaste.'
                 : consulta.length === 0
                   ? 'Escribí qué comiste, o escaneá el código del envase.'
-                  : actual && envasados.tipo === 'listo'
+                  : actual && envasados.tipo === 'listo' && !hayMas
                     ? 'No encontramos nada con ese nombre.'
                     : ''}
           </Text>
@@ -460,6 +485,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   crear: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
+  verMas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14 },
+  textoVerMas: { color: colores.textoSecundario, fontSize: 15, fontWeight: '700' },
   textoCrear: { color: colores.acento, fontSize: 16, fontWeight: '800' },
   reintentar: { color: colores.texto, fontWeight: '800', textDecorationLine: 'underline' },
   sinDatos: { color: colores.acentoSuave },

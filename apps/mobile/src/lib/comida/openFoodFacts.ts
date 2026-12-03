@@ -1,6 +1,6 @@
 // Productos envasados de Open Food Facts (base pública, sin clave).
 // Acá sólo se arman las direcciones y se leen las respuestas; el pedido está en clienteOff.ts.
-import { buscarAlimentos, leerAlimento, sinSinonimos, normalizar, type Alimento, type Porcion } from './alimentos';
+import { buscarAlimentos, leerAlimento, sinSinonimos, normalizar, textoBusqueda, type Alimento, type Porcion } from './alimentos';
 
 // Lo pide su documentación: un User-Agent que identifique a la app.
 export const USER_AGENT_OFF = 'FitnessApp/0.1 (fixcomap.com)';
@@ -208,38 +208,81 @@ export type ItemResultado =
 export const claveItem = (item: ItemResultado) =>
   item.tipo === 'alimento' ? item.alimento.id : `sin-datos:${item.producto.codigo}`;
 
-// Resultados del buscador: primero los locales (propios y caseras), después Argentina y después
-// el resto del mundo; en cada uno, primero los que tienen datos. Sin repetir productos (por id ni
-// por código). Un producto sin datos que ya está guardado (creado por el usuario o pedido por
-// código) aparece con sus datos.
+// Lo que muestra el buscador: la lista principal y, detrás de "Ver más", lo que no conviene mostrar arriba
+// (los productos sin datos).
+export interface ResultadosBuscador {
+  principales: ItemResultado[];
+  mas: ItemResultado[];
+}
+
+// Para agrupar repetidos: las palabras del nombre y la marca, sin importar el orden, las mayúsculas, los
+// signos ni las repetidas ("Coca Cola" de Coca-Cola, "COCA COLA" de coca y "coca-cola" son el mismo).
+export function claveProducto(nombre: string, marca: string | null): string {
+  const palabras = textoBusqueda(`${marca ?? ''} ${nombre}`).split(' ').filter(Boolean);
+  return [...new Set(palabras)].sort().join(' ');
+}
+
+// Qué tan completa es la ficha de un envasado: con porción y con foto, mejor.
+const completitud = (a: Alimento) => (a.porciones.length > 0 ? 2 : 0) + (a.imagen ? 1 : 0);
+
+// Resultados del buscador: primero los locales (propios, caseras y comunes), después Argentina y después el
+// resto del mundo. Sin repetir productos: por id, por código, ni por nombre y marca (de los repetidos queda
+// el primero, con la ficha más completa). Los productos sin datos van detrás de "Ver más", salvo que ya
+// estén guardados (creados por el usuario o pedidos por código): entonces aparecen con sus datos.
 export function armarResultados(
   locales: readonly Alimento[],
   argentina: ResultadoBusquedaOff,
   mundo: ResultadoBusquedaOff,
   guardados: readonly Alimento[] = [],
-): ItemResultado[] {
-  const items: ItemResultado[] = [];
+): ResultadosBuscador {
+  const principales: ItemResultado[] = [];
+  const mas: ItemResultado[] = [];
   const ids = new Set<string>();
   const codigos = new Set<string>();
-  const agregarAlimento = (alimento: Alimento) => {
+  // Para cada nombre y marca, dónde está en principales (o -1 si es local: ése no se reemplaza).
+  const porClave = new Map<string, number>();
+  const agregarAlimento = (alimento: Alimento, local: boolean) => {
     if (ids.has(alimento.id) || (alimento.codigo && codigos.has(alimento.codigo))) return;
     ids.add(alimento.id);
     if (alimento.codigo) codigos.add(alimento.codigo);
-    items.push({ tipo: 'alimento', alimento });
+    const clave = claveProducto(alimento.nombre, alimento.marca);
+    const lugar = porClave.get(clave);
+    if (lugar !== undefined) {
+      const actual = principales[lugar];
+      if (lugar >= 0 && actual.tipo === 'alimento' && completitud(alimento) > completitud(actual.alimento)) {
+        principales[lugar] = { tipo: 'alimento', alimento };
+      }
+      return;
+    }
+    porClave.set(clave, local ? -1 : principales.length);
+    principales.push({ tipo: 'alimento', alimento });
   };
+  const sinDatos: ProductoSinDatos[] = [];
   const agregarSinDatos = (producto: ProductoSinDatos) => {
     if (codigos.has(producto.codigo)) return;
     const guardado = buscarPorCodigo(guardados, producto.codigo);
-    if (guardado) return agregarAlimento(guardado);
+    if (guardado) return agregarAlimento(guardado, false);
     codigos.add(producto.codigo);
-    items.push({ tipo: 'sin-datos', producto });
+    sinDatos.push(producto);
   };
-  locales.forEach(agregarAlimento);
+  locales.forEach((a) => agregarAlimento(a, true));
   for (const grupo of [argentina, mundo]) {
-    grupo.alimentos.forEach(agregarAlimento);
+    grupo.alimentos.forEach((a) => agregarAlimento(a, false));
     grupo.sinDatos.forEach(agregarSinDatos);
   }
-  return items;
+  // Los sin datos, también sin repetir por nombre y marca (ni con lo que ya está con datos).
+  for (const producto of sinDatos) {
+    const clave = producto.nombre ? claveProducto(producto.nombre, producto.marca) : `codigo:${producto.codigo}`;
+    if (porClave.has(clave)) continue;
+    porClave.set(clave, -1);
+    mas.push({ tipo: 'sin-datos', producto });
+  }
+  return { principales, mas };
+}
+
+// El botón de lo que está detrás de "Ver más": "Ver más (1 sin datos)".
+export function textoVerMas(mas: readonly ItemResultado[]): string {
+  return `Ver más (${mas.length} sin datos)`;
 }
 
 // ── Productos ya usados (para escanear sin internet) ──

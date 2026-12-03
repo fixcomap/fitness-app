@@ -22,6 +22,9 @@ import {
   armarResultados,
   BUSQUEDA_VACIA,
   claveItem,
+  claveProducto,
+  textoVerMas,
+  type ItemResultado,
   consultaBusqueda,
   etiquetaMarca,
   leerMarca,
@@ -258,31 +261,95 @@ describe('resultados del buscador', () => {
   const { alimentos, sinDatos } = leerRespuestaBusqueda(busquedaAlfajor);
   const [a, b, c] = alimentos;
   const [milka, bonobon] = sinDatos;
-  const claves = (items: ReturnType<typeof armarResultados>) => items.map(claveItem);
+  const claves = (items: readonly ItemResultado[]) => items.map(claveItem);
 
-  test('locales primero, después Argentina y el mundo (cada uno con los sin datos al final), sin repetir', () => {
+  test('locales primero, después Argentina y el mundo, sin repetir; los sin datos detrás de "Ver más"', () => {
     const [casera] = ALIMENTOS_CASEROS;
-    const items = armarResultados(
+    const { principales, mas } = armarResultados(
       [casera],
       { alimentos: [a, b], sinDatos: [milka] },
       { alimentos: [b, c], sinDatos: [milka, bonobon] },
     );
-    expect(claves(items)).toEqual([casera.id, a.id, b.id, 'sin-datos:7622300835620', c.id, 'sin-datos:7790040613607']);
-    expect(items[3]).toEqual({ tipo: 'sin-datos', producto: milka });
+    expect(claves(principales)).toEqual([casera.id, a.id, b.id, c.id]);
+    expect(claves(mas)).toEqual(['sin-datos:7622300835620', 'sin-datos:7790040613607']);
+    expect(mas[0]).toEqual({ tipo: 'sin-datos', producto: milka });
+    expect(textoVerMas(mas)).toBe('Ver más (2 sin datos)');
   });
 
-  test('un producto sin datos ya guardado (creado o pedido por código) aparece con sus datos', () => {
+  test('un producto sin datos ya guardado (creado o pedido por código) aparece con sus datos, arriba', () => {
     const creado: Alimento = { ...a, id: 'propio:x', origen: 'propio', codigo: milka.codigo };
-    const items = armarResultados([], { alimentos: [], sinDatos: [milka, bonobon] }, BUSQUEDA_VACIA, [creado]);
-    expect(claves(items)).toEqual(['propio:x', 'sin-datos:7790040613607']);
+    const r = armarResultados([], { alimentos: [], sinDatos: [milka, bonobon] }, BUSQUEDA_VACIA, [creado]);
+    expect(claves(r.principales)).toEqual(['propio:x']);
+    expect(claves(r.mas)).toEqual(['sin-datos:7790040613607']);
   });
 
   test('un propio con el mismo código que un producto de Open Food Facts va una sola vez', () => {
     const creado: Alimento = { ...a, id: 'propio:y', origen: 'propio' };
-    expect(claves(armarResultados([creado], { alimentos: [a, b], sinDatos: [] }, BUSQUEDA_VACIA))).toEqual([
+    expect(claves(armarResultados([creado], { alimentos: [a, b], sinDatos: [] }, BUSQUEDA_VACIA).principales)).toEqual([
       'propio:y',
       b.id,
     ]);
+  });
+
+  describe('repetidos por nombre y marca', () => {
+    const coca = (codigo: string, nombre: string, marca: string | null, extra: Partial<Alimento> = {}): Alimento => ({
+      ...a,
+      id: `off:${codigo}`,
+      codigo,
+      nombre,
+      marca,
+      porciones: [],
+      imagen: null,
+      ...extra,
+    });
+
+    test('la misma clave sin importar mayúsculas, signos, orden ni palabras repetidas', () => {
+      expect(claveProducto('Coca cola', 'Coca-Cola')).toBe('coca cola');
+      expect(claveProducto('COCA COLA', 'coca')).toBe('coca cola');
+      expect(claveProducto('Coca-Cola Zero', 'Coca-Cola')).toBe('coca cola zero');
+    });
+
+    test('Coca Cola / Coca cola / COCA COLA: uno solo, en el lugar del primero y con la ficha más completa', () => {
+      const vaso = { nombre: 'vaso', plural: 'vasos', gramos: 200, estimada: false };
+      const r = armarResultados(
+        [],
+        {
+          alimentos: [
+            coca('1', 'Coca Cola', 'Coca-Cola'),
+            coca('2', 'Sprite', 'Coca-Cola'),
+            coca('3', 'COCA COLA', 'coca', { porciones: [vaso] }),
+          ],
+          sinDatos: [],
+        },
+        { alimentos: [coca('4', 'coca-cola', null, { imagen: 'https://x/y.jpg' })], sinDatos: [] },
+      );
+      expect(claves(r.principales)).toEqual(['off:3', 'off:2']);
+    });
+
+    test('lo local nunca se reemplaza, y lo que ya está con datos no se repite sin datos', () => {
+      const local = coca('9', 'Coca Cola', 'Coca-Cola', { id: 'casera:x', codigo: null });
+      const sinDatosCoca = { codigo: '5', nombre: 'COCA-COLA', marca: 'Coca Cola', imagen: null };
+      const r = armarResultados([local], { alimentos: [coca('1', 'coca cola', null, { porciones: [] })], sinDatos: [sinDatosCoca] }, BUSQUEDA_VACIA);
+      expect(claves(r.principales)).toEqual(['casera:x']);
+      expect(r.mas).toEqual([]);
+    });
+
+    test('los sin datos repetidos, uno solo; sin nombre, por código', () => {
+      const r = armarResultados(
+        [],
+        {
+          alimentos: [],
+          sinDatos: [
+            { codigo: '1', nombre: 'Coca cola', marca: null, imagen: null },
+            { codigo: '2', nombre: 'COCA COLA', marca: null, imagen: null },
+            { codigo: '3', nombre: '', marca: null, imagen: null },
+            { codigo: '4', nombre: '', marca: null, imagen: null },
+          ],
+        },
+        BUSQUEDA_VACIA,
+      );
+      expect(claves(r.mas)).toEqual(['sin-datos:1', 'sin-datos:3', 'sin-datos:4']);
+    });
   });
 });
 
