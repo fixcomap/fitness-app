@@ -1,5 +1,5 @@
 import { leerAlimento } from './alimentos';
-import { nutrientesCantidad } from './porciones';
+import { cantidadInicial, nutrientesCantidad } from './porciones';
 import {
   alimentoDesdeBorrador,
   BORRADOR_ALIMENTO_VACIO,
@@ -150,5 +150,45 @@ describe('guardados', () => {
   test('leer descarta lo inválido y lo que no es propio', () => {
     expect(leerPropiosGuardados([a, { ...b, kcal: -1 }, { ...b, origen: 'casera' }])).toEqual([a]);
     expect(leerPropiosGuardados(null)).toEqual([]);
+  });
+});
+
+describe('porción en ml (una bebida)', () => {
+  // Un jugo: "por porción de 200 ml", 90 kcal.
+  const jugo: BorradorAlimento = {
+    ...BORRADOR_ALIMENTO_VACIO,
+    nombre: 'Jugo de la heladera',
+    base: 'porcion',
+    porcionGramos: '200',
+    unidadPorcion: 'ml',
+    porcionNombre: 'vaso',
+    kcal: '90',
+    carbos: '22',
+  };
+
+  test('arranca en gramos', () => {
+    expect(BORRADOR_ALIMENTO_VACIO.unidadPorcion).toBe('g');
+    expect(alimentoDesdeBorrador(alfajor, '1')).not.toHaveProperty('liquido');
+  });
+
+  test('queda líquido con densidad 1: los valores cada 100 ml cuentan como cada 100 g', () => {
+    const a = alimentoDesdeBorrador(jugo, '1')!;
+    expect(a).toMatchObject({ densidad: 1, liquido: true, kcal: 45, carbos: 11 });
+    expect(a.porciones).toEqual([{ nombre: 'vaso', plural: 'vasos', gramos: 200, estimada: false }]);
+    expect(cantidadInicial(a)).toEqual({ modo: 'ml', ml: 200, litros: false });
+    expect(nutrientesCantidad(a, cantidadInicial(a)).kcal).toBe(90);
+    // cada 100 ml, como en la etiqueta: también queda líquido
+    expect(alimentoDesdeBorrador({ ...cada100, unidadPorcion: 'ml' }, '2')).toMatchObject({ kcal: 450, liquido: true });
+  });
+
+  test('los errores de la porción hablan de ml', () => {
+    expect(erroresAlimento({ ...jugo, porcionGramos: '' }).porcionGramos).toBe('Escribí cuántos ml tiene la porción.');
+    expect(erroresAlimento({ ...jugo, porcionGramos: '2500' }).porcionGramos).toBe('Entre 1 y 2000 ml.');
+    expect(erroresAlimento({ ...alfajor, porcionGramos: '' }).porcionGramos).toBe('Escribí cuántos gramos tiene la porción.');
+  });
+
+  test('guardado, se sigue leyendo líquido', () => {
+    const a = alimentoDesdeBorrador(jugo, '1')!;
+    expect(leerPropiosGuardados(JSON.parse(JSON.stringify([a])))).toEqual([a]);
   });
 });

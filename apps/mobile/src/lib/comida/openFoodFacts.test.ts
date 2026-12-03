@@ -4,8 +4,10 @@ import productoBonobon from './__fixtures__/off-producto-bonobon.json';
 import productoNoExiste from './__fixtures__/off-producto-no-existe.json';
 import productoOk from './__fixtures__/off-producto-ok.json';
 import { ALIMENTOS_CASEROS, type Alimento } from './alimentos';
+import { cantidadInicial, textoCantidad } from './porciones';
 import {
   alimentoDesdeOff,
+  esLiquidoOff,
   buscarGuardados,
   duracionCacheCodigo,
   errorLimite,
@@ -163,6 +165,66 @@ describe('producto por código', () => {
     expect(
       alimentoDesdeOff({ ...productoOk.product, nutriments: { ...productoOk.product.nutriments, fat_100g: 150 } }),
     ).toBeNull();
+  });
+});
+
+describe('envasados en ml (bebidas)', () => {
+  // Una gaseosa de 1,5 L, con la porción "1 vaso (200 ml)" y los valores cada 100 ml.
+  const gaseosa = {
+    ...productoOk.product,
+    code: '7790895000997',
+    product_name: 'Gaseosa sabor cola',
+    nutriments: { 'energy-kcal_100g': 42, proteins_100g: 0, carbohydrates_100g: 10.6, fat_100g: 0 },
+    quantity: '1,5 L',
+    product_quantity_unit: 'ml',
+    serving_size: '1 vaso (200 ml)',
+    serving_quantity: 200,
+    serving_quantity_unit: 'ml',
+  };
+
+  test('se piden los campos de la unidad del envase', () => {
+    const campos = new URL(urlProducto('7790895000997')).searchParams.get('fields')!.split(',');
+    expect(campos).toEqual(expect.arrayContaining(['quantity', 'product_quantity_unit', 'serving_quantity_unit']));
+  });
+
+  test('líquido si la unidad del envase o de la porción es de volumen, o si el contenido dice ml o L', () => {
+    for (const p of [
+      { product_quantity_unit: 'ml' },
+      { product_quantity_unit: 'L' },
+      { serving_quantity_unit: 'ml' },
+      { quantity: '1,5 L' },
+      { quantity: '500 ml' },
+      { quantity: '1 litro' },
+      { quantity: '2.25 lts' },
+      { quantity: '33 cl' },
+    ]) {
+      expect(esLiquidoOff(p)).toBe(true);
+    }
+    for (const p of [{}, { quantity: '500 g' }, { quantity: '1 kg' }, { product_quantity_unit: 'g' }, { quantity: '1 lb' }, { quantity: 'leche' }]) {
+      expect(esLiquidoOff(p)).toBe(false);
+    }
+  });
+
+  test('una bebida queda líquida, con densidad 1, y se propone en ml (el vaso de su porción)', () => {
+    const a = alimentoDesdeOff(gaseosa)!;
+    expect(a).toMatchObject({ nombre: 'Gaseosa sabor cola', kcal: 42, densidad: 1, liquido: true });
+    expect(a.porciones).toEqual([{ nombre: 'vaso', plural: 'vasos', gramos: 200, estimada: false }]);
+    expect(cantidadInicial(a)).toEqual({ modo: 'ml', ml: 200, litros: false });
+    expect(textoCantidad(a, cantidadInicial(a))).toBe('200 ml');
+    // sin porción declarada: un vaso de 200 ml
+    expect(cantidadInicial(alimentoDesdeOff({ ...gaseosa, serving_size: '', serving_quantity: '' })!)).toEqual({
+      modo: 'ml',
+      ml: 200,
+      litros: false,
+    });
+  });
+
+  test('lo que viene en gramos no cambia (el alfajor), y lo guardado se lee igual', () => {
+    const alfajor = alimentoDesdeOff(productoOk.product)!;
+    expect(alfajor).not.toHaveProperty('liquido');
+    expect(alfajor).not.toHaveProperty('densidad');
+    const bebida = alimentoDesdeOff(gaseosa)!;
+    expect(leerProductosGuardados(JSON.parse(JSON.stringify([bebida])))).toEqual([bebida]);
   });
 });
 

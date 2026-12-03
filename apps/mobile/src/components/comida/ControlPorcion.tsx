@@ -1,18 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { Alimento } from '../../lib/comida/alimentos';
 import {
   anchoGramos,
-  cambiarModo,
+  cambiarMedida,
+  cambiarPorcion,
   gramosDe,
   gramosEscritos,
+  medidaDe,
+  medidasDe,
+  mlEscritos,
   nutrientesCantidad,
   pasoCantidad,
+  porcionesDe,
   textoCantidad,
   textoGramos,
+  textoLitros,
   type Cantidad,
+  type Medida,
 } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
@@ -24,48 +31,98 @@ interface ControlPorcionProps {
   compacto?: boolean; // en el escáner: sin selector Unidades/Gramos y con los macros en una línea
 }
 
-// Unidades o gramos, − y +, y las kcal y macros de esa cantidad.
+const NOMBRE_MEDIDA: Record<Medida, string> = { unidades: 'Unidades', gramos: 'Gramos', ml: 'ml', L: 'L' };
+const ETIQUETA_MEDIDA: Record<Medida, string> = { unidades: 'Unidades', gramos: 'Gramos', ml: 'Mililitros', L: 'Litros' };
+
+// Unidades, gramos, ml o L (los líquidos), la porción (si hay más de una), − y +, y las kcal y macros.
 export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false }: ControlPorcionProps) {
   const n = nutrientesCantidad(alimento, cantidad);
-  const conUnidades = alimento.porciones.length > 0;
-  const porcion = cantidad.modo === 'unidades' ? alimento.porciones[cantidad.porcion] : undefined;
+  const medidas = medidasDe(alimento);
+  const actual = medidaDe(cantidad);
+  const porciones = porcionesDe(alimento);
+  const porcion = cantidad.modo === 'unidades' ? porciones[cantidad.porcion] : undefined;
 
   return (
     <View style={styles.contenedor}>
-      {conUnidades && !compacto && (
+      {medidas.length > 1 && !compacto && (
         <View style={styles.selector} accessibilityRole="tablist">
-          {(['unidades', 'gramos'] as const).map((modo) => {
-            const activo = cantidad.modo === modo;
+          {medidas.map((medida) => {
+            const activo = actual === medida;
             return (
               <Pressable
-                key={modo}
-                onPress={() => onCambiar(cambiarModo(alimento, cantidad, modo))}
+                key={medida}
+                onPress={() => onCambiar(cambiarMedida(alimento, cantidad, medida))}
                 style={[styles.opcion, activo && styles.opcionActiva]}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: activo }}
+                accessibilityLabel={ETIQUETA_MEDIDA[medida]}
               >
-                <Text style={[styles.textoOpcion, activo && styles.textoOpcionActiva]}>
-                  {modo === 'unidades' ? 'Unidades' : 'Gramos'}
-                </Text>
+                <Text style={[styles.textoOpcion, activo && styles.textoOpcionActiva]}>{NOMBRE_MEDIDA[medida]}</Text>
               </Pressable>
             );
           })}
         </View>
       )}
 
+      {/* Las porciones del alimento: cucharadita, cucharada, taza… */}
+      {!compacto && cantidad.modo === 'unidades' && porciones.length > 1 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.porciones}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="Porción"
+        >
+          {porciones.map((p, i) => {
+            const activa = cantidad.porcion === i;
+            return (
+              <Pressable
+                key={`${p.nombre}-${i}`}
+                onPress={() => onCambiar(cambiarPorcion(alimento, cantidad, i))}
+                style={[styles.chip, activa && styles.chipActivo]}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: activa }}
+                accessibilityLabel={`${p.nombre}, ${formatearNumero(p.gramos)} gramos`}
+              >
+                <Text style={[styles.textoChip, activa && styles.textoChipActivo]}>{p.nombre}</Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
+      )}
+
       <View style={styles.fila}>
         <BotonPaso icono="remove" etiqueta="Menos" onPress={() => onCambiar(pasoCantidad(alimento, cantidad, -1))} />
         <View style={[styles.centro, compacto && styles.centroCompacto]}>
           {cantidad.modo === 'gramos' ? (
-            <EntradaGramos gramos={cantidad.gramos} compacto={compacto} onCambiar={onCambiar} />
+            <EntradaNumero
+              valor={cantidad.gramos}
+              texto={textoGramos}
+              leer={(t) => gramosEscritos(t, cantidad.gramos)}
+              sufijo="g"
+              etiqueta="Gramos"
+              compacto={compacto}
+              onValor={(gramos) => onCambiar({ modo: 'gramos', gramos })}
+            />
+          ) : cantidad.modo === 'ml' ? (
+            <EntradaNumero
+              valor={cantidad.ml}
+              texto={cantidad.litros ? textoLitros : textoGramos}
+              leer={(t) => mlEscritos(t, cantidad.ml, cantidad.litros)}
+              sufijo={cantidad.litros ? 'L' : 'ml'}
+              etiqueta={cantidad.litros ? 'Litros' : 'Mililitros'}
+              decimales={cantidad.litros}
+              compacto={compacto}
+              onValor={(ml) => onCambiar({ ...cantidad, ml })}
+            />
           ) : (
             <Text style={[styles.valor, compacto && styles.valorCompacto]} numberOfLines={1} adjustsFontSizeToFit>
               {textoCantidad(alimento, cantidad)}
             </Text>
           )}
-          {porcion && (
+          {(porcion || cantidad.modo === 'ml') && (
             <Text style={styles.gramos}>
-              {porcion.estimada ? '≈ ' : ''}
+              {porcion?.estimada ? '≈ ' : ''}
               {formatearNumero(gramosDe(alimento, cantidad))} g
             </Text>
           )}
@@ -94,39 +151,50 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
   );
 }
 
-// Los gramos se pueden escribir: se aplican al confirmar o al salir del campo.
-function EntradaGramos({
-  gramos,
+// Los gramos, ml o L se pueden escribir: se aplican al confirmar o al salir del campo. `leer` devuelve el
+// valor nuevo, o null si no cambió o no es válido.
+function EntradaNumero({
+  valor,
+  texto: formatear,
+  leer,
+  sufijo,
+  etiqueta,
+  decimales = false,
   compacto,
-  onCambiar,
+  onValor,
 }: {
-  gramos: number;
+  valor: number;
+  texto: (valor: number) => string;
+  leer: (texto: string) => number | null;
+  sufijo: string;
+  etiqueta: string;
+  decimales?: boolean; // los litros: "1,5"
   compacto: boolean;
-  onCambiar: (c: Cantidad) => void;
+  onValor: (valor: number) => void;
 }) {
   const [texto, setTexto] = useState<string | null>(null); // null = no se está escribiendo
   const aplicar = () => {
-    const leidos = texto === null ? null : gramosEscritos(texto, gramos);
-    if (leidos !== null) onCambiar({ modo: 'gramos', gramos: leidos });
+    const leido = texto === null ? null : leer(texto);
+    if (leido !== null) onValor(leido);
     setTexto(null);
   };
-  const visible = texto ?? textoGramos(gramos);
+  const visible = texto ?? formatear(valor);
   const tamano = compacto ? TAMANO_COMPACTO : TAMANO_VALOR;
   return (
     <View style={styles.filaGramos}>
       <TextInput
         value={visible}
-        onFocus={() => setTexto(textoGramos(gramos))}
+        onFocus={() => setTexto(formatear(valor))}
         onChangeText={setTexto}
         onBlur={aplicar}
         onSubmitEditing={aplicar}
-        keyboardType="number-pad"
+        keyboardType={decimales ? 'decimal-pad' : 'number-pad'}
         selectTextOnFocus
         maxLength={5}
         style={[styles.valor, compacto && styles.valorCompacto, styles.entrada, { width: anchoGramos(visible) * tamano }]}
-        accessibilityLabel="Gramos"
+        accessibilityLabel={etiqueta}
       />
-      <Text style={[styles.valor, compacto && styles.valorCompacto]}> g</Text>
+      <Text style={[styles.valor, compacto && styles.valorCompacto]}> {sufijo}</Text>
     </View>
   );
 }
@@ -165,6 +233,17 @@ const styles = StyleSheet.create({
   opcionActiva: { backgroundColor: colores.texto },
   textoOpcion: { color: colores.textoSecundario, fontSize: 15, fontWeight: '700' },
   textoOpcionActiva: { color: colores.textoSobreAcento },
+  porciones: { gap: 8 },
+  chip: {
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: radios.pill,
+    borderWidth: 1,
+    borderColor: colores.borde,
+  },
+  chipActivo: { backgroundColor: colores.tarjetaElevada, borderColor: colores.texto },
+  textoChip: { color: colores.textoSecundario, fontSize: 14, fontWeight: '700' },
+  textoChipActivo: { color: colores.texto },
   fila: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   centro: { flex: 1, alignItems: 'center', gap: 2 },
   centroCompacto: { alignItems: 'flex-start' },

@@ -18,7 +18,7 @@ import {
   type Plato,
 } from '../../lib/comida/alimentos';
 import { FUENTE_CORREGIDA } from '../../lib/comida/aproximados';
-import { nutrientesCantidad, type Cantidad } from '../../lib/comida/porciones';
+import { nutrientesCantidad, porcionDe, type Cantidad } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
 import { BotonFavorito } from './BotonFavorito';
@@ -144,7 +144,7 @@ function Contenido({
   const enCorreccion =
     corrigiendo === 'alimento' ? alimento : corrigiendo !== null ? plato?.ingredientes[corrigiendo]?.alimento : undefined;
   const kcal = nutrientesCantidad(alimento, cantidad).kcal;
-  const estimada = cantidad.modo === 'unidades' && alimento.porciones[cantidad.porcion]?.estimada;
+  const estimada = cantidad.modo === 'unidades' && porcionDe(alimento, cantidad.porcion)?.estimada;
 
   return (
     <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.contenido}>

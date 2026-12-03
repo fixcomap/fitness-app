@@ -2,14 +2,22 @@
 // Se valida y se pasa a "cada 100 g" con lo mismo que Crear alimento (propios.ts). Guardado en mis
 // alimentos queda como propio; si no, como 'manual': sólo en ese día y fuera de recientes.
 import type { Alimento } from './alimentos';
-import { alimentoDesdeBorrador, BORRADOR_ALIMENTO_VACIO, erroresAlimento, leerValor, type BorradorAlimento } from './propios';
+import {
+  alimentoDesdeBorrador,
+  BORRADOR_ALIMENTO_VACIO,
+  erroresAlimento,
+  leerValor,
+  type BorradorAlimento,
+  type UnidadPorcion,
+} from './propios';
 
 export const NOMBRE_MANUAL = 'Agregado manual';
 export const FUENTE_MANUAL = 'Etiqueta cargada a mano, sólo para ese día';
 export const PORCION_INICIAL = '100';
 
 export interface BorradorManual {
-  porcionGramos: string; // la porción de la etiqueta
+  porcionGramos: string; // la porción de la etiqueta, en g o en ml
+  unidadPorcion: UnidadPorcion; // en ml, el alimento queda líquido y se carga en ml
   kcal: string; // opcional: vacía → P×4 + C×4 + G×9
   proteinas: string;
   carbos: string;
@@ -22,6 +30,7 @@ export type ErroresManual = Partial<Record<CampoManual, string>>;
 
 export const BORRADOR_MANUAL_VACIO: BorradorManual = {
   porcionGramos: PORCION_INICIAL,
+  unidadPorcion: 'g',
   kcal: '',
   proteinas: '',
   carbos: '',
@@ -51,6 +60,7 @@ function comoEtiqueta(b: BorradorManual): BorradorAlimento {
     nombre: b.nombre.trim() || NOMBRE_MANUAL,
     base: 'porcion',
     porcionGramos: b.porcionGramos,
+    unidadPorcion: b.unidadPorcion,
     kcal: b.kcal.trim() || (sugeridas === null ? '' : String(sugeridas)),
     proteinas: b.proteinas,
     carbos: b.carbos,

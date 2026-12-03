@@ -4,13 +4,17 @@ import { leerAlimento, type Alimento } from './alimentos';
 import { codigoValido } from './openFoodFacts';
 
 export type BaseEtiqueta = '100g' | 'porcion';
+// En qué viene la porción de la etiqueta: gramos, o ml (una bebida). En ml el alimento queda líquido, con
+// densidad 1: los valores de la etiqueta son cada 100 ml, y 100 ml cuentan como 100 g.
+export type UnidadPorcion = 'g' | 'ml';
 
 // Lo que se escribe en el formulario (texto, para validar mientras se escribe).
 export interface BorradorAlimento {
   nombre: string;
   marca: string; // opcional
   base: BaseEtiqueta; // cómo viene la tabla de la etiqueta
-  porcionGramos: string; // obligatoria si base es 'porcion'; opcional si es '100g'
+  porcionGramos: string; // obligatoria si base es 'porcion'; opcional si es '100g' (en g o en ml)
+  unidadPorcion: UnidadPorcion;
   porcionNombre: string; // "alfajor", "galletita"… vacío: "porción"
   kcal: string;
   proteinas: string;
@@ -34,6 +38,7 @@ export const BORRADOR_ALIMENTO_VACIO: BorradorAlimento = {
   marca: '',
   base: '100g',
   porcionGramos: '',
+  unidadPorcion: 'g',
   porcionNombre: '',
   kcal: '',
   proteinas: '',
@@ -70,8 +75,9 @@ export function erroresAlimento(b: BorradorAlimento): ErroresAlimento {
   const gramos = leerValor(b.porcionGramos);
   const { min, max } = LIMITES_ALIMENTO.porcionGramos;
   if (b.porcionGramos.trim() !== '' || b.base === 'porcion') {
-    if (gramos === null) e.porcionGramos = 'Escribí cuántos gramos tiene la porción.';
-    else if (gramos < min || gramos > max) e.porcionGramos = `Entre ${min} y ${max} g.`;
+    const enMl = b.unidadPorcion === 'ml';
+    if (gramos === null) e.porcionGramos = `Escribí cuántos ${enMl ? 'ml' : 'gramos'} tiene la porción.`;
+    else if (gramos < min || gramos > max) e.porcionGramos = `Entre ${min} y ${max} ${enMl ? 'ml' : 'g'}.`;
   }
 
   // Los límites se revisan cada 100 g, sea cual sea la base.
@@ -129,6 +135,7 @@ export function alimentoDesdeBorrador(b: BorradorAlimento, id: string): Alimento
             },
           ],
     fuente: 'Etiqueta del producto, cargada por vos',
+    ...(b.unidadPorcion === 'ml' && { densidad: 1, liquido: true }),
   };
 }
 

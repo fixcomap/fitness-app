@@ -12,6 +12,7 @@ import {
   type EstadoApp,
   type ProblemaAccion,
 } from './acciones';
+import { porcionDe } from '../comida/porciones';
 import { buscarAlimentoDeItem, type BaseLocal } from './alimentoDeAccion';
 
 export interface LineaTarjeta {
@@ -38,7 +39,7 @@ export function lineasComida(accion: AccionDe<'registrar_comida'>, base: BaseLoc
     const aproximado = donde === 'estimado';
     const c = item.cantidad;
     if ('gramos' in c) return { texto: lineaItem(item), aproximado, gramosPorUnidad: null };
-    const deLaBase = !aproximado && cantidad.modo === 'unidades' ? alimento.porciones[cantidad.porcion] : undefined;
+    const deLaBase = !aproximado && cantidad.modo === 'unidades' ? porcionDe(alimento, cantidad.porcion) : undefined;
     const gramos = deLaBase ? deLaBase.gramos : c.gramosPorUnidad;
     return {
       texto: lineaItem({ ...item, cantidad: { ...c, gramosPorUnidad: gramos } }),

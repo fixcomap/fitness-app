@@ -3,7 +3,7 @@
 // Funciones puras.
 import { ALIMENTOS_CASEROS, buscarCaseras, normalizar, type Alimento } from '../comida/alimentos';
 import { LIMITES_ALIMENTO } from '../comida/propios';
-import type { Cantidad } from '../comida/porciones';
+import { porcionesDe, type Cantidad } from '../comida/porciones';
 import { plural, type CantidadAccion, type ItemComida } from './acciones';
 
 export interface BaseLocal {
@@ -56,7 +56,8 @@ const esPorcion = (nombre: string, buscada: string) => normalizar(nombre) === no
 // con los gramos por unidad que estimó el coach.
 export function cantidadEn(alimento: Alimento, c: CantidadAccion): Cantidad {
   if ('gramos' in c) return { modo: 'gramos', gramos: c.gramos };
-  const porcion = alimento.porciones.findIndex((p) => esPorcion(p.nombre, c.porcion) || esPorcion(p.plural, c.porcion));
+  // También las genéricas: "un vaso de jugo" es el vaso de 200 ml.
+  const porcion = porcionesDe(alimento).findIndex((p) => esPorcion(p.nombre, c.porcion) || esPorcion(p.plural, c.porcion));
   if (porcion >= 0) return { modo: 'unidades', unidades: c.unidades, porcion };
   return { modo: 'gramos', gramos: Math.round(c.unidades * c.gramosPorUnidad) };
 }
