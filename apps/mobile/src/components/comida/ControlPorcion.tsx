@@ -5,11 +5,11 @@ import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { Alimento } from '../../lib/comida/alimentos';
 import {
   anchoGramos,
-  cambiarCantidad,
   cambiarModo,
   gramosDe,
   gramosEscritos,
   nutrientesCantidad,
+  pasoCantidad,
   textoCantidad,
   textoGramos,
   type Cantidad,
@@ -54,7 +54,7 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
       )}
 
       <View style={styles.fila}>
-        <BotonPaso icono="remove" etiqueta="Menos" onPress={() => onCambiar(cambiarCantidad(cantidad, -1))} />
+        <BotonPaso icono="remove" etiqueta="Menos" onPress={() => onCambiar(pasoCantidad(alimento, cantidad, -1))} />
         <View style={[styles.centro, compacto && styles.centroCompacto]}>
           {cantidad.modo === 'gramos' ? (
             <EntradaGramos gramos={cantidad.gramos} compacto={compacto} onCambiar={onCambiar} />
@@ -70,7 +70,7 @@ export function ControlPorcion({ alimento, cantidad, onCambiar, compacto = false
             </Text>
           )}
         </View>
-        <BotonPaso icono="add" etiqueta="Más" onPress={() => onCambiar(cambiarCantidad(cantidad, 1))} />
+        <BotonPaso icono="add" etiqueta="Más" onPress={() => onCambiar(pasoCantidad(alimento, cantidad, 1))} />
       </View>
 
       {compacto ? (

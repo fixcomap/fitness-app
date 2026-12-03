@@ -145,12 +145,27 @@ export function crearPlato(datos: { id: string; nombre: string; fuente: string; 
 
 // El mismo plato con otro peso: todos los ingredientes en proporción (el − y + del plato). Cada
 // ingrediente con un decimal y al menos 1 g, así que la suma puede quedar apenas distinta de lo pedido.
+// Lo menos que puede pesar un plato: 1 g por ingrediente.
+export const minimoGramosPlato = (plato: Plato) => plato.ingredientes.length;
+
+// Los ingredientes suman exactamente `gramos` (entre el mínimo y el máximo del plato): cada uno se escala y
+// se redondea a 0,1 g, con al menos 1 g, y lo que sobra o falta del redondeo va al ingrediente más grande.
+// Así el − y el + parten siempre de un número redondo (200 → 195 → 190, no 190,2).
 export function escalarPlato(plato: Plato, gramos: number): Plato {
-  const factor = gramos / gramosPlato(plato.ingredientes);
-  const ingredientes = plato.ingredientes.map((i) => ({
-    ...i,
-    gramos: Math.max(1, Math.round(i.gramos * factor * 10) / 10),
-  }));
+  // En décimas de gramo, para que las cuentas sean exactas.
+  const objetivo = Math.round(Math.min(MAXIMO_GRAMOS_PLATO, Math.max(minimoGramosPlato(plato), gramos)) * 10);
+  const actual = gramosPlato(plato.ingredientes) * 10;
+  const decimas = plato.ingredientes.map((i) => Math.max(10, Math.round((i.gramos * 10 * objetivo) / actual)));
+  const mayor = decimas.indexOf(Math.max(...decimas));
+  decimas[mayor] += objetivo - decimas.reduce((t, d) => t + d, 0);
+  // Si al más grande no le alcanza (muchos ingredientes en el mínimo), el resto se descuenta de los demás.
+  for (let k = 0; decimas[mayor] < 10 && k < decimas.length; k++) {
+    if (k === mayor || decimas[k] <= 10) continue;
+    const pasar = Math.min(decimas[k] - 10, 10 - decimas[mayor]);
+    decimas[k] -= pasar;
+    decimas[mayor] += pasar;
+  }
+  const ingredientes = plato.ingredientes.map((i, k) => ({ ...i, gramos: decimas[k] / 10 }));
   return crearPlato({ id: plato.id, nombre: plato.nombre, fuente: plato.fuente, ingredientes });
 }
 

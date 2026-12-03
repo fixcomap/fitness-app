@@ -15,7 +15,9 @@ import {
   tieneIngredientesAproximados,
   valoresPlato,
   type Alimento,
+  gramosPlato,
   type Ingrediente,
+  type Plato,
 } from './alimentos';
 import {
   alimentosRecientes,
@@ -28,7 +30,7 @@ import {
   type RegistroComida,
 } from './diario';
 import { corregirAproximado, FUENTE_CORREGIDA } from './aproximados';
-import { cantidadInicial, nutrientesDe, sumarNutrientes } from './porciones';
+import { cantidadInicial, nutrientesDe, pasoCantidad, sumarNutrientes, type Cantidad } from './porciones';
 
 const alimento = (id: string, valores: Partial<Alimento> = {}): Alimento => ({
   id,
@@ -268,5 +270,92 @@ describe('cambios sin guardar en la hoja del plato', () => {
   test('lo que no es un plato nunca pregunta', () => {
     expect(platoCambiado(pan, medalla)).toBe(false);
     expect(platoCambiado(hamburguesa, pan)).toBe(false);
+  });
+});
+
+describe('el − y + del plato entero (el bug de la tarta en el iPhone)', () => {
+  // Tarta de 200 g con gramos "raros", como los que devuelve la IA.
+  const tarta = crearPlato({
+    id: 'plato:tarta',
+    nombre: 'Tarta de jamón y queso',
+    fuente: 'Foto',
+    ingredientes: [
+      { alimento: alimento('casera:tapa', { kcal: 508 }), gramos: 80.3 },
+      { alimento: alimento('casera:jamon', { kcal: 145 }), gramos: 40.7 },
+      { alimento: alimento('casera:queso', { kcal: 300 }), gramos: 49.9 },
+      { alimento: alimento('casera:huevo', { kcal: 147 }), gramos: 29.1 },
+    ],
+  });
+  // Un toque: el paso sobre el total y el plato escalado a eso, como en la foto y en la hoja.
+  const tocar = (plato: Plato, sentido: 1 | -1) => {
+    const cantidad = pasoCantidad(plato, { modo: 'gramos', gramos: gramosPlato(plato.ingredientes) }, sentido) as Cantidad & { gramos: number };
+    return escalarPlato(plato, cantidad.gramos);
+  };
+  const total = (p: Plato) => gramosPlato(p.ingredientes);
+  const conMinimo = (p: Plato) => p.ingredientes.every((i) => i.gramos >= 1);
+
+  test('200 → 195 → 190 → … → 150 con −, y de vuelta a 200 con +, siempre exacto', () => {
+    let plato: Plato = tarta;
+    const bajando = [];
+    for (let k = 0; k < 10; k++) {
+      plato = tocar(plato, -1);
+      bajando.push(total(plato));
+    }
+    expect(bajando).toEqual([195, 190, 185, 180, 175, 170, 165, 160, 155, 150]);
+    const subiendo = [];
+    for (let k = 0; k < 10; k++) {
+      plato = tocar(plato, 1);
+      subiendo.push(total(plato));
+    }
+    expect(subiendo).toEqual([155, 160, 165, 170, 175, 180, 185, 190, 195, 200]);
+    // después de 20 toques los ingredientes casi no se corren (el redondeo lo absorbe el más grande)
+    plato.ingredientes.forEach((i, k) => expect(Math.abs(i.gramos - tarta.ingredientes[k].gramos)).toBeLessThanOrEqual(1));
+  });
+
+  test('el paso es de a 5 sobre el total, también desde un número no redondo', () => {
+    const raro = escalarPlato(tarta, 192.5);
+    expect(total(raro)).toBe(192.5);
+    expect(total(tocar(raro, -1))).toBe(190);
+    expect(total(tocar(raro, 1))).toBe(195);
+  });
+
+  test('al escalar, la suma da exactamente el objetivo: el resto va al ingrediente más grande', () => {
+    for (const gramos of [190, 199.9, 123, 77.7, 333.3, 1999]) {
+      const p = escalarPlato(tarta, gramos);
+      expect(total(p)).toBe(gramos);
+      expect(conMinimo(p)).toBe(true);
+    }
+  });
+
+  test('con 1 g por ingrediente como mínimo, el − baja hasta el mínimo del plato sin trabarse', () => {
+    let plato: Plato = tarta;
+    const vistos: number[] = [];
+    for (let k = 0; k < 60; k++) {
+      plato = tocar(plato, -1);
+      vistos.push(total(plato));
+      expect(conMinimo(plato)).toBe(true);
+    }
+    // de a 5 hasta 5 g, y después el mínimo: 4 ingredientes de 1 g
+    expect(vistos.slice(36, 41)).toEqual([15, 10, 5, 4, 4]);
+    expect(plato.ingredientes.map((i) => i.gramos)).toEqual([1, 1, 1, 1]);
+    // y vuelve a subir de a 5
+    expect([1, 2, 3].map(() => total((plato = tocar(plato, 1))))).toEqual([5, 10, 15]);
+  });
+
+  test('con un ingrediente chiquito (una pizca de sal), sigue exacto y sin trabarse', () => {
+    const conSal = crearPlato({
+      ...tarta,
+      ingredientes: [...tarta.ingredientes, { alimento: alimento('casera:sal', { kcal: 0, proteinas: 0, carbos: 0, grasas: 0 }), gramos: 1.2 }],
+    });
+    let plato: Plato = escalarPlato(conSal, 200);
+    for (const esperado of [195, 190, 185, 180]) {
+      plato = tocar(plato, -1);
+      expect(total(plato)).toBe(esperado);
+      expect(conMinimo(plato)).toBe(true);
+    }
+  });
+
+  test('lo que no es un plato sigue con el paso de siempre (de a 10 arriba de 50 g)', () => {
+    expect(pasoCantidad(pan, { modo: 'gramos', gramos: 200 }, -1)).toEqual({ modo: 'gramos', gramos: 190 });
   });
 });
