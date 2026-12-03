@@ -10,9 +10,54 @@ const {
   formatoTokens,
   resumir,
   lineasCoach,
+  lineasIngredientes,
+  normalizarNombre,
   restarDias,
   contextoDeDiaConsejo,
 } = require('../scripts/comparacion');
+
+// ── Ingredientes de la foto ──
+
+const caseros = ['Pan francés', 'Tomate', 'Hamburguesa de carne (sólo la medalla)'];
+const pan = { nombre: 'pan frances', gramos: 80, estado: 'no-aplica', kcal: 218, proteinas: 8.6, carbos: 41.5, grasas: 1.9 };
+const medalla = { nombre: 'Medallón de carne', gramos: 120, estado: 'cocido', kcal: 295, proteinas: 28.8, carbos: 0, grasas: 19 };
+
+test('los nombres se comparan sin tildes, mayúsculas ni espacios de más', () => {
+  assert.strictEqual(normalizarNombre('  Pan   Francés '), 'pan frances');
+});
+
+test('ingredientes aceptados: cada uno dice si es un casero', () => {
+  assert.deepStrictEqual(lineasIngredientes({ gramos: 200, ingredientes: [pan, medalla] }, caseros), [
+    '  ingredientes (2): aceptados',
+    '    - pan frances: 80 g, no-aplica, 218 kcal [casero]',
+    '    - Medallón de carne: 120 g, cocido, 295 kcal [no está en los caseros]',
+  ]);
+});
+
+test('ingredientes descartados: con el motivo de la API, y se listan igual', () => {
+  assert.deepStrictEqual(lineasIngredientes({ gramos: 300, ingredientes: [pan, medalla] }, caseros), [
+    '  ingredientes (2): descartados, suman 200 g y el plato tiene 300 g (más de ±15 %)',
+    '    - pan frances: 80 g, no-aplica, 218 kcal [casero]',
+    '    - Medallón de carne: 120 g, cocido, 295 kcal [no está en los caseros]',
+  ]);
+  assert.strictEqual(
+    lineasIngredientes({ gramos: 80, ingredientes: [pan] }, caseros)[0],
+    '  ingredientes (1): descartados, son 1 (van de 2 a 8)',
+  );
+  assert.strictEqual(
+    lineasIngredientes({ gramos: 200, ingredientes: [pan, { ...medalla, estado: 'frito' }] }, caseros)[0],
+    '  ingredientes (2): descartados, el ingrediente 2 es inválido',
+  );
+  assert.deepStrictEqual(lineasIngredientes({ gramos: 200 }, caseros), [
+    '  ingredientes (0): descartados, no vino una lista',
+  ]);
+});
+
+test('sin ingredientes: el plato no se desglosa', () => {
+  assert.deepStrictEqual(lineasIngredientes({ gramos: 180, ingredientes: [] }, caseros), [
+    '  sin ingredientes (no se desglosa)',
+  ]);
+});
 
 test('lee la carpeta, los candidatos y --solo', () => {
   assert.deepStrictEqual(

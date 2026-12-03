@@ -47,16 +47,28 @@ function redondearItem(item) {
 
 // Los ingredientes de un plato compuesto, o null si no tiene o no son confiables: con uno inválido, menos de
 // 2 o más de 8, o si sus gramos no suman los del plato, se descartan todos y el plato queda entero.
-function leerIngredientes(datos, gramosPlato) {
-  if (!Array.isArray(datos)) return null;
+// Lo mismo con el motivo, para probar-ia: { ingredientes, motivo } con motivo null si se aceptaron.
+function revisarIngredientes(datos, gramosPlato) {
+  const descartados = (motivo) => ({ ingredientes: null, motivo });
+  if (!Array.isArray(datos)) return descartados('no vino una lista');
+  if (datos.length === 0) return descartados('sin ingredientes');
   const leidos = datos.map((i) => esquemaIngrediente.safeParse(i));
-  if (leidos.some((r) => !r.success)) return null;
-  if (leidos.length < INGREDIENTES.minimo || leidos.length > INGREDIENTES.maximo) return null;
+  const invalido = leidos.findIndex((r) => !r.success);
+  if (invalido >= 0) return descartados(`el ingrediente ${invalido + 1} es inválido`);
+  if (leidos.length < INGREDIENTES.minimo || leidos.length > INGREDIENTES.maximo) {
+    return descartados(`son ${leidos.length} (van de ${INGREDIENTES.minimo} a ${INGREDIENTES.maximo})`);
+  }
   const ingredientes = leidos.map(({ data }) => ({ nombre: data.nombre, estado: data.estado, ...redondearValores(data) }));
   const suma = ingredientes.reduce((total, i) => total + i.gramos, 0);
-  if (Math.abs(suma - gramosPlato) > gramosPlato * INGREDIENTES.margenGramos) return null;
-  return ingredientes.some((i) => i.gramos === 0) ? null : ingredientes;
+  if (Math.abs(suma - gramosPlato) > gramosPlato * INGREDIENTES.margenGramos) {
+    const margen = Math.round(INGREDIENTES.margenGramos * 100);
+    return descartados(`suman ${suma} g y el plato tiene ${gramosPlato} g (más de ±${margen} %)`);
+  }
+  if (ingredientes.some((i) => i.gramos === 0)) return descartados('alguno queda en 0 g');
+  return { ingredientes, motivo: null };
 }
+
+const leerIngredientes = (datos, gramosPlato) => revisarIngredientes(datos, gramosPlato).ingredientes;
 
 // El total se calcula acá (no se le cree a la IA): suma de los ítems ya redondeados.
 function totalFoto(items) {
@@ -86,4 +98,4 @@ function leerResultadoFoto(datos) {
   return { items, total: totalFoto(items) };
 }
 
-module.exports = { COMIDAS, INGREDIENTES, MAXIMO_ITEMS, leerResultadoFoto, totalFoto };
+module.exports = { COMIDAS, INGREDIENTES, MAXIMO_ITEMS, leerResultadoFoto, revisarIngredientes, totalFoto };

@@ -26,6 +26,7 @@ const { leerResultadoFoto } = require('../src/ia/foto');
 const { EXTENSIONES, esFoto, fotoAJpeg } = require('./fotos');
 const { leerRespuestaCoach } = require('../src/ia/acciones');
 const { CATALOGO } = require('../src/ia/catalogo');
+const { CASEROS } = require('../src/ia/caseros');
 const { leerConsejo, datosDeHoy } = require('../src/ia/consejo');
 const {
   USO,
@@ -36,6 +37,7 @@ const {
   formatoTokens,
   resumir,
   lineasCoach,
+  lineasIngredientes,
   contextoDeDiaConsejo,
 } = require('./comparacion');
 
@@ -98,12 +100,15 @@ function mostrar(titulo, r, detalle) {
   for (const linea of detalle(r)) console.log(`    ${linea}`);
 }
 
-function detalleFoto({ salida }) {
+// Cada ítem como lo dejó la API y, debajo, los ingredientes tal como los devolvió la IA.
+function detalleFoto({ salida, datos }) {
+  const linea = (i) =>
+    `${i.nombre}: ${i.gramos} g, ${i.kcal} kcal (P ${i.proteinas} / C ${i.carbos} / G ${i.grasas}), confianza ${i.confianza}`;
   return [
-    ...salida.items.map(
-      (i) =>
-        `${i.nombre}: ${i.gramos} g, ${i.kcal} kcal (P ${i.proteinas} / C ${i.carbos} / G ${i.grasas}), confianza ${i.confianza}`,
-    ),
+    ...datos.items.flatMap((crudo) => {
+      const item = salida.items.find((i) => i.nombre === crudo.nombre);
+      return [item ? linea(item) : `${crudo.nombre}: descartado por la API`, ...lineasIngredientes(crudo, CASEROS)];
+    }),
     `Total: ${salida.total.kcal} kcal, P ${salida.total.proteinas} / C ${salida.total.carbos} / G ${salida.total.grasas}`,
   ];
 }
