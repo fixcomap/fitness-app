@@ -16,7 +16,15 @@ Cómo responder:
 - Los valores (gramos, kcal, proteínas, carbohidratos y grasas) son de la porción que se ve, no por 100 g.
 - Que las kcal cierren con los macros (4 kcal por gramo de proteína y de carbohidrato, 9 por gramo de grasa), con un margen razonable.
 - confianza: de 0 a 1, qué tan seguro estás de qué es y de cuánto hay. Bajala si la foto está oscura, borrosa o la comida está tapada.
-- Si en la foto no hay comida, devolvé la lista de ítems vacía.`;
+- Si en la foto no hay comida, devolvé la lista de ítems vacía.
+
+Ingredientes:
+- Solo para un plato compuesto que se sirve como una sola cosa y no es una comida típica de un solo componente: hamburguesa con pan, estofado de carne con papas, ensalada mixta, wok de pollo con verduras, sándwich armado. Ese plato es un solo ítem, con sus ingredientes adentro.
+- Para todo lo demás (milanesa, empanada, pizza, tarta, una fruta, una bebida) la lista de ingredientes va vacía.
+- Entre 2 y 8 ingredientes, solo los que se ven o son parte obvia del plato.
+- Cada ingrediente con sus gramos, si está crudo o cocido (o no-aplica, como el pan o el queso) y sus kcal y macros de esa cantidad, no por 100 g.
+- Los gramos de los ingredientes suman los gramos del plato, y sus kcal y macros suman las del plato.
+- Para el nombre de cada ingrediente, usá tal cual uno de la lista de comidas de la app si es ese alimento; si no está, un nombre común y corto ("pan integral", "carne vacuna cocida").`;
 
 const NOMBRE_COMIDA = {
   desayuno: 'el desayuno',

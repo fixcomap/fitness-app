@@ -91,12 +91,12 @@ test('si el pedido es ambiguo pregunta, y sin rutinas lo dice', () => {
   assert.deepStrictEqual(pedir('agregá curl', { ...contexto, rutinas: [] }).acciones, []);
 });
 
-test('la foto falsa es una milanesa con los valores de la base de la app y pasa la validación', async () => {
+test('la foto falsa: una milanesa y una hamburguesa con ingredientes de la base, y pasa la validación', async () => {
   const { datos } = await crearProveedorFalso().analizarFoto(Buffer.alloc(0), { comida: null });
   const r = leerResultadoFoto(datos);
-  assert.strictEqual(r.items.length, 1);
-  // 150 g de "Milanesa de carne frita" (238 kcal, 27,3 P, 9,9 C y 9,2 G cada 100 g).
-  assert.deepStrictEqual(datos.items[0], {
+  assert.strictEqual(r.items.length, 2);
+  // 150 g de "Milanesa de carne frita" (238 kcal, 27,3 P, 9,9 C y 9,2 G cada 100 g), sin ingredientes.
+  assert.deepStrictEqual(r.items[0], {
     nombre: 'Milanesa de carne frita',
     gramos: 150,
     kcal: 357,
@@ -105,6 +105,20 @@ test('la foto falsa es una milanesa con los valores de la base de la app y pasa 
     grasas: 13.8,
     confianza: 0.5,
   });
+  // La hamburguesa: sus ingredientes pasan la validación y el plato suma lo de ellos.
+  const hamburguesa = r.items[1];
+  assert.deepStrictEqual(
+    hamburguesa.ingredientes.map((i) => [i.nombre, i.gramos, i.estado]),
+    [
+      ['Pan francés', 80, 'no-aplica'],
+      ['Hamburguesa de carne (sólo la medalla)', 110, 'cocido'],
+      ['Tomate', 30, 'no-aplica'],
+      ['Lechuga', 10, 'no-aplica'],
+    ],
+  );
+  assert.strictEqual(hamburguesa.gramos, 230);
+  const kcal = hamburguesa.ingredientes.reduce((t, i) => t + i.kcal, 0);
+  assert.ok(Math.abs(hamburguesa.kcal - kcal) <= 1);
 });
 
 test('POST /coach con el proveedor falso', async () => {

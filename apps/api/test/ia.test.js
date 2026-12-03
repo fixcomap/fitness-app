@@ -16,6 +16,7 @@ const {
   diaDeSemana,
 } = require('../src/ia/prompts');
 const { TEXTO_CATALOGO } = require('../src/ia/catalogo');
+const { TEXTO_CASEROS } = require('../src/ia/caseros');
 
 const imagen = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
 const contexto = { perfil: { sexo: 'mujer' }, rutinas: [{ nombre: 'Piernas' }] };
@@ -180,6 +181,11 @@ test('el prompt de la foto pide comida argentina, porciones conservadoras y no i
   assert.match(SISTEMA_FOTO, /empanada/);
   assert.match(SISTEMA_FOTO, /conservadoras/);
   assert.match(SISTEMA_FOTO, /No agregues nada que no se vea/);
+  // Ingredientes solo en platos compuestos, sumando el plato y con los nombres de la base.
+  assert.match(SISTEMA_FOTO, /hamburguesa con pan, estofado de carne con papas/);
+  assert.match(SISTEMA_FOTO, /la lista de ingredientes va vacía/);
+  assert.match(SISTEMA_FOTO, /suman los gramos del plato/);
+  assert.match(SISTEMA_FOTO, /lista de comidas de la app/);
   assert.strictEqual(textoFoto('almuerzo'), 'Estimá qué hay en esta foto y cuánto. Es el almuerzo.');
   assert.strictEqual(textoFoto(null), 'Estimá qué hay en esta foto y cuánto.');
 });
@@ -332,7 +338,8 @@ test('Gemini: manda la foto con el prompt y lee JSON y tokens (con los de razona
 
   const [pedido] = cliente.pedidos;
   assert.strictEqual(pedido.model, 'm-foto');
-  assert.strictEqual(pedido.config.systemInstruction, SISTEMA_FOTO);
+  // Instrucciones y lista de caseros juntas, fijas: Gemini cachea el prefijo repetido.
+  assert.strictEqual(pedido.config.systemInstruction, `${SISTEMA_FOTO}\n\n${TEXTO_CASEROS}`);
   assert.strictEqual(pedido.config.responseMimeType, 'application/json');
   assert.strictEqual(pedido.config.responseJsonSchema.type, 'object');
   assert.strictEqual(pedido.config.responseJsonSchema.$schema, undefined);
@@ -407,7 +414,11 @@ test('Claude: manda la foto en base64 con salida estructurada y lee tokens', asy
   const [pedido] = pedidos;
   assert.strictEqual(pedido.cliente, 'm-foto');
   assert.strictEqual(pedido.model, 'm-foto');
-  assert.strictEqual(pedido.system, SISTEMA_FOTO);
+  // La lista de caseros va después de las instrucciones, con el punto de caché al final.
+  assert.deepStrictEqual(pedido.system, [
+    { type: 'text', text: SISTEMA_FOTO },
+    { type: 'text', text: TEXTO_CASEROS, cache_control: { type: 'ephemeral' } },
+  ]);
   assert.ok(pedido.output_config.format);
   const [foto, texto] = pedido.messages[0].content;
   assert.deepStrictEqual(foto.source, { type: 'base64', media_type: 'image/jpeg', data: imagen.toString('base64') });

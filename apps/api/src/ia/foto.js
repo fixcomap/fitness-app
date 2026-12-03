@@ -6,6 +6,9 @@ const { ErrorIa } = require('./proveedor');
 const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena', 'snacks'];
 
 const MAXIMO_ITEMS = 20;
+const ESTADOS = ['crudo', 'cocido', 'no-aplica'];
+// Un plato compuesto: de 2 a 8 ingredientes cuyos gramos sumen los del plato (±15 %).
+const INGREDIENTES = { minimo: 2, maximo: 8, margenGramos: 0.15 };
 
 // Rangos razonables para una porción: lo que se sale de acá se descarta.
 const esquemaItem = z.object({
@@ -18,18 +21,41 @@ const esquemaItem = z.object({
   confianza: z.number().min(0).max(1),
 });
 
+const esquemaIngrediente = z.object({
+  nombre: z.string().trim().min(1).max(60),
+  gramos: z.number().positive().max(3000),
+  estado: z.enum(ESTADOS),
+  kcal: z.number().min(0).max(5000),
+  proteinas: z.number().min(0).max(500),
+  carbos: z.number().min(0).max(500),
+  grasas: z.number().min(0).max(500),
+});
+
 const redondear = (n, decimales) => Math.round(n * 10 ** decimales) / 10 ** decimales;
 
+const redondearValores = (x) => ({
+  gramos: Math.round(x.gramos),
+  kcal: Math.round(x.kcal),
+  proteinas: redondear(x.proteinas, 1),
+  carbos: redondear(x.carbos, 1),
+  grasas: redondear(x.grasas, 1),
+});
+
 function redondearItem(item) {
-  return {
-    nombre: item.nombre,
-    gramos: Math.round(item.gramos),
-    kcal: Math.round(item.kcal),
-    proteinas: redondear(item.proteinas, 1),
-    carbos: redondear(item.carbos, 1),
-    grasas: redondear(item.grasas, 1),
-    confianza: redondear(item.confianza, 2),
-  };
+  return { nombre: item.nombre, ...redondearValores(item), confianza: redondear(item.confianza, 2) };
+}
+
+// Los ingredientes de un plato compuesto, o null si no tiene o no son confiables: con uno inválido, menos de
+// 2 o más de 8, o si sus gramos no suman los del plato, se descartan todos y el plato queda entero.
+function leerIngredientes(datos, gramosPlato) {
+  if (!Array.isArray(datos)) return null;
+  const leidos = datos.map((i) => esquemaIngrediente.safeParse(i));
+  if (leidos.some((r) => !r.success)) return null;
+  if (leidos.length < INGREDIENTES.minimo || leidos.length > INGREDIENTES.maximo) return null;
+  const ingredientes = leidos.map(({ data }) => ({ nombre: data.nombre, estado: data.estado, ...redondearValores(data) }));
+  const suma = ingredientes.reduce((total, i) => total + i.gramos, 0);
+  if (Math.abs(suma - gramosPlato) > gramosPlato * INGREDIENTES.margenGramos) return null;
+  return ingredientes.some((i) => i.gramos === 0) ? null : ingredientes;
 }
 
 // El total se calcula acá (no se le cree a la IA): suma de los ítems ya redondeados.
@@ -47,12 +73,17 @@ function totalFoto(items) {
 // { items, total }. Descarta los ítems inválidos; tira ErrorIa si no vino una lista.
 function leerResultadoFoto(datos) {
   if (!datos || !Array.isArray(datos.items)) throw new ErrorIa('formato', 'La IA no devolvió la lista de ítems');
+  // `ingredientes` va solo en los platos compuestos: la app vieja lo ignora.
   const items = datos.items
-    .map((item) => esquemaItem.safeParse(item))
-    .filter((r) => r.success)
-    .map((r) => redondearItem(r.data))
+    .map((item) => ({ item, r: esquemaItem.safeParse(item) }))
+    .filter(({ r }) => r.success)
+    .map(({ item, r }) => {
+      const redondeado = redondearItem(r.data);
+      const ingredientes = leerIngredientes(item.ingredientes, redondeado.gramos);
+      return ingredientes ? { ...redondeado, ingredientes } : redondeado;
+    })
     .slice(0, MAXIMO_ITEMS);
   return { items, total: totalFoto(items) };
 }
 
-module.exports = { COMIDAS, MAXIMO_ITEMS, leerResultadoFoto, totalFoto };
+module.exports = { COMIDAS, INGREDIENTES, MAXIMO_ITEMS, leerResultadoFoto, totalFoto };

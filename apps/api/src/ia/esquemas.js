@@ -13,6 +13,19 @@ const esquemaSalidaFoto = z.object({
       carbos: z.number().describe('Gramos de carbohidratos de esa porción'),
       grasas: z.number().describe('Gramos de grasas de esa porción'),
       confianza: z.number().describe('Qué tan seguro estás de este ítem, de 0 a 1'),
+      ingredientes: z
+        .array(
+          z.object({
+            nombre: z.string().describe('Nombre del ingrediente: el de la lista de comidas de la app si está'),
+            gramos: z.number().describe('Gramos de este ingrediente en el plato'),
+            estado: z.enum(['crudo', 'cocido', 'no-aplica']).describe('Si esos gramos son del alimento crudo o cocido'),
+            kcal: z.number().describe('Kcal de esos gramos'),
+            proteinas: z.number().describe('Gramos de proteínas de esos gramos'),
+            carbos: z.number().describe('Gramos de carbohidratos de esos gramos'),
+            grasas: z.number().describe('Gramos de grasas de esos gramos'),
+          }),
+        )
+        .describe('Solo en un plato compuesto (hamburguesa con pan, estofado): sus ingredientes. Si no, vacía'),
     }),
   ),
 });

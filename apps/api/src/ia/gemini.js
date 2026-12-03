@@ -1,6 +1,7 @@
 // Gemini, con clave (Gemini API) o en Vertex AI (cuenta de servicio). Mismo SDK para los dos.
 const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto, jsonSchema } = require('./esquemas');
 const { SISTEMA_COACH, SISTEMA_CONSEJO, SISTEMA_FOTO, MANUAL_COACH, contextoCoach, textoFoto } = require('./prompts');
+const { TEXTO_CASEROS } = require('./caseros');
 const { PEDIDO_CONSEJO, contextoConsejo } = require('./consejo');
 const { TEXTO_CATALOGO } = require('./catalogo');
 const { ErrorIa, historialDesdeUsuario } = require('./proveedor');
@@ -68,7 +69,8 @@ function crearProveedorGemini({ cliente, modeloFoto, modeloCoach, nombre = 'gemi
           ],
         },
       ];
-      return pedir(modeloFoto, SISTEMA_FOTO, contents, esquemaSalidaFoto);
+      // Instrucciones y lista de caseros fijas: Gemini reusa el prefijo repetido.
+      return pedir(modeloFoto, `${SISTEMA_FOTO}\n\n${TEXTO_CASEROS}`, contents, esquemaSalidaFoto);
     },
     responderCoach(mensajes, contexto) {
       const contents = historialDesdeUsuario(mensajes).map((m) => ({
