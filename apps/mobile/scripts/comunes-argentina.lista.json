@@ -1,0 +1,2842 @@
+[
+  {
+    "categoria": "gaseosa",
+    "nombre": "Coca-Cola Original",
+    "marca": "Coca-Cola",
+    "buscar": "coca cola",
+    "debe": [
+      "coca"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero",
+      "cafe",
+      "oreo",
+      "stevia",
+      "cherry",
+      "vainilla",
+      "life"
+    ],
+    "sinonimos": [
+      "coca",
+      "coca cola",
+      "coca-cola",
+      "coca original"
+    ]
+  },
+  {
+    "categoria": "gaseosa-zero",
+    "nombre": "Coca-Cola Zero",
+    "marca": "Coca-Cola",
+    "buscar": "coca cola zero",
+    "debe": [
+      "coca",
+      "zero"
+    ],
+    "no": [
+      "cafe",
+      "oreo",
+      "sprite",
+      "fanta",
+      "schweppes",
+      "aquarius"
+    ],
+    "sinonimos": [
+      "coca zero",
+      "coca cero",
+      "coca sin azucar",
+      "coca cola zero",
+      "coke zero"
+    ]
+  },
+  {
+    "categoria": "gaseosa-zero",
+    "nombre": "Coca-Cola Light",
+    "marca": "Coca-Cola",
+    "buscar": "coca cola light",
+    "debe": [
+      "coca",
+      "light"
+    ],
+    "sinonimos": [
+      "coca light",
+      "coca cola light"
+    ],
+    "no": [
+      "sprite",
+      "fanta",
+      "schweppes",
+      "aquarius"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Sprite",
+    "marca": "Sprite",
+    "buscar": "sprite",
+    "debe": [
+      "sprite"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "sprite",
+      "sprite lima limon"
+    ]
+  },
+  {
+    "categoria": "gaseosa-zero",
+    "nombre": "Sprite Zero",
+    "marca": "Sprite",
+    "buscar": "sprite zero",
+    "debe": [
+      "sprite",
+      "zero|sin azucar"
+    ],
+    "sinonimos": [
+      "sprite zero",
+      "sprite sin azucar"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Fanta Naranja",
+    "marca": "Fanta",
+    "buscar": "fanta naranja",
+    "debe": [
+      "fanta",
+      "naranja"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "fanta",
+      "fanta naranja"
+    ]
+  },
+  {
+    "categoria": "gaseosa-zero",
+    "nombre": "Fanta Naranja Zero",
+    "marca": "Fanta",
+    "buscar": "fanta zero",
+    "debe": [
+      "fanta",
+      "zero|sin azucar"
+    ],
+    "sinonimos": [
+      "fanta zero"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Pepsi",
+    "marca": "Pepsi",
+    "buscar": "pepsi",
+    "debe": [
+      "pepsi"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero",
+      "black",
+      "max",
+      "twist"
+    ],
+    "sinonimos": [
+      "pepsi"
+    ]
+  },
+  {
+    "categoria": "gaseosa-zero",
+    "nombre": "Pepsi Black",
+    "marca": "Pepsi",
+    "buscar": "pepsi black",
+    "debe": [
+      "pepsi",
+      "black|zero|sin azucar"
+    ],
+    "sinonimos": [
+      "pepsi black",
+      "pepsi zero",
+      "pepsi sin azucar"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "7Up",
+    "marca": "7Up",
+    "buscar": "7up",
+    "debe": [
+      "7up|7 up|seven up"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "7up",
+      "7 up",
+      "seven up",
+      "seven"
+    ]
+  },
+  {
+    "categoria": "gaseosa-zero",
+    "nombre": "7Up Free",
+    "marca": "7Up",
+    "buscar": "7up free",
+    "debe": [
+      "7up|7 up|seven up",
+      "free|zero|sin azucar"
+    ],
+    "sinonimos": [
+      "7up free",
+      "seven up free",
+      "7up zero"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Mirinda Naranja",
+    "marca": "Mirinda",
+    "buscar": "mirinda",
+    "debe": [
+      "mirinda",
+      "naranja"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero",
+      "citron",
+      "limon"
+    ],
+    "sinonimos": [
+      "mirinda"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Paso de los Toros Pomelo",
+    "marca": "Paso de los Toros",
+    "buscar": "paso de los toros pomelo",
+    "debe": [
+      "paso",
+      "toros",
+      "pomelo"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "paso de los toros",
+      "paso pomelo",
+      "paso de los toros pomelo"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Paso de los Toros Tónica",
+    "marca": "Paso de los Toros",
+    "buscar": "paso de los toros tonica",
+    "debe": [
+      "paso",
+      "toros",
+      "tonica"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "paso tonica",
+      "tonica paso de los toros"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Schweppes Tónica",
+    "marca": "Schweppes",
+    "buscar": "schweppes tonica",
+    "debe": [
+      "schweppes",
+      "tonica"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "schweppes",
+      "tonica schweppes"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Schweppes Pomelo",
+    "marca": "Schweppes",
+    "buscar": "schweppes pomelo",
+    "debe": [
+      "schweppes",
+      "pomelo"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "schweppes pomelo"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Cunnington Cola",
+    "marca": "Cunnington",
+    "buscar": "cunnington cola",
+    "debe": [
+      "cunnington",
+      "cola"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "cunnington cola",
+      "cunington cola"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Cunnington Pomelo",
+    "marca": "Cunnington",
+    "buscar": "cunnington pomelo",
+    "debe": [
+      "cunnington",
+      "pomelo"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "cunnington pomelo",
+      "cunington pomelo"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Cunnington Naranja",
+    "marca": "Cunnington",
+    "buscar": "cunnington naranja",
+    "debe": [
+      "cunnington",
+      "naranja"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "cunnington naranja",
+      "cunington naranja"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Cunnington Lima Limón",
+    "marca": "Cunnington",
+    "buscar": "cunnington lima",
+    "debe": [
+      "cunnington",
+      "lima"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "cunnington lima",
+      "cunington lima"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Manaos Cola",
+    "marca": "Manaos",
+    "buscar": "manaos cola",
+    "debe": [
+      "manaos",
+      "cola"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "manaos cola",
+      "manaos"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Manaos Lima Limón",
+    "marca": "Manaos",
+    "buscar": "manaos lima",
+    "debe": [
+      "manaos",
+      "lima"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "manaos lima"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Manaos Naranja",
+    "marca": "Manaos",
+    "buscar": "manaos naranja",
+    "debe": [
+      "manaos",
+      "naranja"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "manaos naranja"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Manaos Pomelo",
+    "marca": "Manaos",
+    "buscar": "manaos pomelo",
+    "debe": [
+      "manaos",
+      "pomelo"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "manaos pomelo"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Manaos Uva",
+    "marca": "Manaos",
+    "buscar": "manaos uva",
+    "debe": [
+      "manaos",
+      "uva"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "manaos uva"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Pritty Limón",
+    "marca": "Pritty",
+    "buscar": "pritty",
+    "debe": [
+      "pritty"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "pritty",
+      "pritty limon"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Secco Cola",
+    "marca": "Secco",
+    "buscar": "secco cola",
+    "debe": [
+      "secco",
+      "cola"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "secco",
+      "secco cola"
+    ]
+  },
+  {
+    "categoria": "gaseosa",
+    "nombre": "Crush Naranja",
+    "marca": "Crush",
+    "buscar": "crush naranja",
+    "debe": [
+      "crush",
+      "naranja"
+    ],
+    "no": [
+      "zero",
+      "light",
+      "sin azucar",
+      "diet",
+      "free",
+      "cero"
+    ],
+    "sinonimos": [
+      "crush"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Levité Pomelo",
+    "marca": "Villa del Sur",
+    "buscar": "levite pomelo",
+    "debe": [
+      "levite",
+      "pomelo"
+    ],
+    "sinonimos": [
+      "levite pomelo",
+      "levite"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Levité Manzana",
+    "marca": "Villa del Sur",
+    "buscar": "levite manzana",
+    "debe": [
+      "levite",
+      "manzana"
+    ],
+    "sinonimos": [
+      "levite manzana"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Levité Naranja",
+    "marca": "Villa del Sur",
+    "buscar": "levite naranja",
+    "debe": [
+      "levite",
+      "naranja"
+    ],
+    "sinonimos": [
+      "levite naranja"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Levité Pera",
+    "marca": "Villa del Sur",
+    "buscar": "levite pera",
+    "debe": [
+      "levite",
+      "pera"
+    ],
+    "sinonimos": [
+      "levite pera"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Aquarius Pomelo",
+    "marca": "Aquarius",
+    "buscar": "aquarius pomelo",
+    "debe": [
+      "aquarius",
+      "pomelo"
+    ],
+    "sinonimos": [
+      "aquarius pomelo",
+      "aquarius"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Aquarius Manzana",
+    "marca": "Aquarius",
+    "buscar": "aquarius manzana",
+    "debe": [
+      "aquarius",
+      "manzana"
+    ],
+    "sinonimos": [
+      "aquarius manzana"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Aquarius Naranja",
+    "marca": "Aquarius",
+    "buscar": "aquarius naranja",
+    "debe": [
+      "aquarius",
+      "naranja"
+    ],
+    "sinonimos": [
+      "aquarius naranja"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Aquarius Pera",
+    "marca": "Aquarius",
+    "buscar": "aquarius pera",
+    "debe": [
+      "aquarius",
+      "pera"
+    ],
+    "sinonimos": [
+      "aquarius pera"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Ser Agua Saborizada Pomelo",
+    "marca": "Ser",
+    "buscar": "ser agua pomelo",
+    "debe": [
+      "ser",
+      "pomelo"
+    ],
+    "sinonimos": [
+      "ser pomelo",
+      "agua ser"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Gatorade Manzana",
+    "marca": "Gatorade",
+    "buscar": "gatorade manzana",
+    "debe": [
+      "gatorade",
+      "manzana"
+    ],
+    "sinonimos": [
+      "gatorade",
+      "gatorade manzana"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Gatorade Naranja",
+    "marca": "Gatorade",
+    "buscar": "gatorade naranja",
+    "debe": [
+      "gatorade",
+      "naranja"
+    ],
+    "sinonimos": [
+      "gatorade naranja"
+    ]
+  },
+  {
+    "categoria": "agua-saborizada",
+    "nombre": "Powerade Uva",
+    "marca": "Powerade",
+    "buscar": "powerade uva",
+    "debe": [
+      "powerade",
+      "uva"
+    ],
+    "sinonimos": [
+      "powerade",
+      "powerade uva"
+    ],
+    "no": [
+      "creatine"
+    ]
+  },
+  {
+    "categoria": "jugo",
+    "nombre": "Cepita Naranja",
+    "marca": "Cepita",
+    "buscar": "cepita naranja",
+    "debe": [
+      "cepita",
+      "naranja"
+    ],
+    "no": [
+      "light",
+      "zero"
+    ],
+    "sinonimos": [
+      "cepita",
+      "cepita naranja"
+    ]
+  },
+  {
+    "categoria": "jugo",
+    "nombre": "Cepita Durazno",
+    "marca": "Cepita",
+    "buscar": "cepita durazno",
+    "debe": [
+      "cepita",
+      "durazno"
+    ],
+    "no": [
+      "light",
+      "zero"
+    ],
+    "sinonimos": [
+      "cepita durazno"
+    ]
+  },
+  {
+    "categoria": "jugo",
+    "nombre": "Baggio Pronto Multifruta",
+    "marca": "Baggio",
+    "buscar": "baggio multifruta",
+    "debe": [
+      "baggio",
+      "multifruta"
+    ],
+    "no": [
+      "light",
+      "zero"
+    ],
+    "sinonimos": [
+      "baggio",
+      "baggio multifruta"
+    ]
+  },
+  {
+    "categoria": "jugo",
+    "nombre": "Baggio Pronto Durazno",
+    "marca": "Baggio",
+    "buscar": "baggio durazno",
+    "debe": [
+      "baggio",
+      "durazno"
+    ],
+    "no": [
+      "light",
+      "zero"
+    ],
+    "sinonimos": [
+      "baggio durazno"
+    ]
+  },
+  {
+    "categoria": "jugo",
+    "nombre": "Ades Manzana",
+    "marca": "Ades",
+    "buscar": "ades manzana",
+    "debe": [
+      "ades",
+      "manzana"
+    ],
+    "no": [
+      "light",
+      "zero"
+    ],
+    "sinonimos": [
+      "ades",
+      "ades manzana"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Quilmes Clásica",
+    "marca": "Quilmes",
+    "buscar": "quilmes cerveza",
+    "debe": [
+      "quilmes"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00",
+      "stout",
+      "bock",
+      "red",
+      "1890",
+      "night",
+      "agua"
+    ],
+    "sinonimos": [
+      "quilmes",
+      "quilmes clasica",
+      "birra quilmes"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Brahma",
+    "marca": "Brahma",
+    "buscar": "cerveza brahma",
+    "debe": [
+      "brahma"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "brahma",
+      "cerveza brahma"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Stella Artois",
+    "marca": "Stella Artois",
+    "buscar": "cerveza stella artois",
+    "debe": [
+      "stella"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "stella artois",
+      "cerveza stella artois"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Heineken",
+    "marca": "Heineken",
+    "buscar": "cerveza heineken",
+    "debe": [
+      "heineken"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "heineken",
+      "cerveza heineken"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Budweiser",
+    "marca": "Budweiser",
+    "buscar": "cerveza budweiser",
+    "debe": [
+      "budweiser"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "budweiser",
+      "cerveza budweiser"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Andes Origen Rubia",
+    "marca": "Andes",
+    "buscar": "cerveza andes",
+    "debe": [
+      "andes"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "andes",
+      "cerveza andes"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Patagonia Amber Lager",
+    "marca": "Patagonia",
+    "buscar": "cerveza patagonia",
+    "debe": [
+      "patagonia",
+      "amber"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "patagonia",
+      "cerveza patagonia"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Schneider",
+    "marca": "Schneider",
+    "buscar": "cerveza schneider",
+    "debe": [
+      "schneider"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "schneider",
+      "cerveza schneider"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Imperial Lager",
+    "marca": "Imperial",
+    "buscar": "cerveza imperial",
+    "debe": [
+      "imperial"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "imperial",
+      "cerveza imperial"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Corona",
+    "marca": "Corona",
+    "buscar": "cerveza corona",
+    "debe": [
+      "corona"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "corona",
+      "cerveza corona"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Isenbeck",
+    "marca": "Isenbeck",
+    "buscar": "cerveza isenbeck",
+    "debe": [
+      "isenbeck"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "isenbeck",
+      "cerveza isenbeck"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Palermo",
+    "marca": "Palermo",
+    "buscar": "cerveza palermo",
+    "debe": [
+      "palermo"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "palermo",
+      "cerveza palermo"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Warsteiner",
+    "marca": "Warsteiner",
+    "buscar": "cerveza warsteiner",
+    "debe": [
+      "warsteiner"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "warsteiner",
+      "cerveza warsteiner"
+    ]
+  },
+  {
+    "categoria": "cerveza",
+    "nombre": "Miller",
+    "marca": "Miller",
+    "buscar": "cerveza miller",
+    "debe": [
+      "miller"
+    ],
+    "no": [
+      "sin alcohol",
+      "0,0",
+      "0.0",
+      "cero",
+      "lieber",
+      "00"
+    ],
+    "sinonimos": [
+      "miller",
+      "cerveza miller"
+    ]
+  },
+  {
+    "categoria": "leche",
+    "nombre": "La Serenísima Leche Entera",
+    "marca": "La Serenísima",
+    "buscar": "leche entera serenisima",
+    "debe": [
+      "leche",
+      "entera|clasica|3%",
+      "serenisima"
+    ],
+    "no": [
+      "polvo",
+      "chocolat",
+      "descremada"
+    ],
+    "sinonimos": [
+      "leche serenisima",
+      "leche la serenisima",
+      "leche entera serenisima"
+    ]
+  },
+  {
+    "categoria": "leche",
+    "nombre": "La Serenísima Leche Descremada",
+    "marca": "La Serenísima",
+    "buscar": "leche descremada serenisima",
+    "debe": [
+      "leche",
+      "descremada|liviana|1%",
+      "serenisima"
+    ],
+    "no": [
+      "polvo",
+      "chocolat"
+    ],
+    "sinonimos": [
+      "leche descremada serenisima",
+      "leche liviana serenisima"
+    ]
+  },
+  {
+    "categoria": "leche",
+    "nombre": "SanCor Leche Entera",
+    "marca": "SanCor",
+    "buscar": "leche entera sancor",
+    "debe": [
+      "leche",
+      "entera",
+      "sancor"
+    ],
+    "no": [
+      "polvo",
+      "chocolat"
+    ],
+    "sinonimos": [
+      "leche sancor",
+      "leche entera sancor"
+    ]
+  },
+  {
+    "categoria": "leche",
+    "nombre": "SanCor Leche Descremada",
+    "marca": "SanCor",
+    "buscar": "leche descremada sancor",
+    "debe": [
+      "leche",
+      "descremada|liviana",
+      "sancor"
+    ],
+    "no": [
+      "polvo",
+      "chocolat"
+    ],
+    "sinonimos": [
+      "leche descremada sancor"
+    ]
+  },
+  {
+    "categoria": "leche",
+    "nombre": "Ilolay Leche Entera",
+    "marca": "Ilolay",
+    "buscar": "leche ilolay",
+    "debe": [
+      "leche",
+      "ilolay"
+    ],
+    "no": [
+      "polvo",
+      "chocolat",
+      "descremada",
+      "lactosa",
+      "reducida"
+    ],
+    "sinonimos": [
+      "leche ilolay"
+    ]
+  },
+  {
+    "categoria": "chocolatada",
+    "nombre": "Cindor",
+    "marca": "Cindor",
+    "buscar": "cindor",
+    "debe": [
+      "cindor"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "cindor",
+      "chocolatada cindor"
+    ]
+  },
+  {
+    "categoria": "chocolatada",
+    "nombre": "La Serenísima Chocolatada",
+    "marca": "La Serenísima",
+    "buscar": "chocolatada serenisima",
+    "debe": [
+      "chocolat",
+      "serenisima"
+    ],
+    "no": [
+      "polvo",
+      "postre",
+      "light",
+      "protein"
+    ],
+    "sinonimos": [
+      "chocolatada serenisima"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Yogurísimo Bebible Frutilla",
+    "marca": "La Serenísima",
+    "buscar": "yogurisimo bebible frutilla",
+    "debe": [
+      "yogurisimo",
+      "bebible",
+      "frutilla"
+    ],
+    "no": [
+      "cero",
+      "light"
+    ],
+    "sinonimos": [
+      "yogurisimo bebible",
+      "yogurisimo frutilla"
+    ],
+    "liquido": true
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Yogurísimo Firme Vainilla",
+    "marca": "La Serenísima",
+    "buscar": "yogurisimo firme vainilla",
+    "debe": [
+      "yogurisimo",
+      "firme",
+      "vainilla"
+    ],
+    "no": [
+      "cero",
+      "light"
+    ],
+    "sinonimos": [
+      "yogurisimo firme"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Yogurísimo Griego Natural",
+    "marca": "La Serenísima",
+    "buscar": "yogurisimo griego",
+    "debe": [
+      "yogurisimo",
+      "griego"
+    ],
+    "no": [
+      "cero",
+      "light",
+      "frutilla",
+      "miel",
+      "durazno",
+      "duraznos",
+      "frutos"
+    ],
+    "sinonimos": [
+      "yogurisimo griego",
+      "griego serenisima"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Ser Yogur Bebible Frutilla",
+    "marca": "Ser",
+    "buscar": "ser yogur bebible frutilla",
+    "debe": [
+      "ser",
+      "bebible",
+      "frutilla"
+    ],
+    "sinonimos": [
+      "yogur ser",
+      "ser bebible"
+    ],
+    "liquido": true
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Ser Yogur Firme Vainilla",
+    "marca": "Ser",
+    "buscar": "ser yogur firme vainilla",
+    "debe": [
+      "ser",
+      "firme",
+      "vainilla"
+    ],
+    "sinonimos": [
+      "ser firme"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "SanCor Yogs Bebible Frutilla",
+    "marca": "SanCor",
+    "buscar": "yogs bebible frutilla",
+    "debe": [
+      "yogs",
+      "frutilla"
+    ],
+    "no": [
+      "cero",
+      "light"
+    ],
+    "sinonimos": [
+      "yogs",
+      "yogs frutilla"
+    ],
+    "liquido": true
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Activia Bebible Frutilla",
+    "marca": "Activia",
+    "buscar": "activia bebible",
+    "debe": [
+      "activia",
+      "bebible"
+    ],
+    "sinonimos": [
+      "activia",
+      "activia bebible"
+    ],
+    "liquido": true
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "Activia Firme Natural",
+    "marca": "Activia",
+    "buscar": "activia firme",
+    "debe": [
+      "activia",
+      "firme|natural"
+    ],
+    "no": [
+      "bebible"
+    ],
+    "sinonimos": [
+      "activia firme"
+    ]
+  },
+  {
+    "categoria": "postre",
+    "nombre": "Danette Chocolate",
+    "marca": "Danette",
+    "buscar": "danette chocolate",
+    "debe": [
+      "danette",
+      "chocolate"
+    ],
+    "sinonimos": [
+      "danette"
+    ]
+  },
+  {
+    "categoria": "postre",
+    "nombre": "Serenito Vainilla",
+    "marca": "La Serenísima",
+    "buscar": "serenito vainilla",
+    "debe": [
+      "serenito",
+      "vainilla"
+    ],
+    "sinonimos": [
+      "serenito"
+    ],
+    "no": [
+      "chocobombas"
+    ]
+  },
+  {
+    "categoria": "queso-untable",
+    "nombre": "Casancrem Clásico",
+    "marca": "Casancrem",
+    "buscar": "casancrem",
+    "debe": [
+      "casancrem"
+    ],
+    "no": [
+      "light",
+      "liviano"
+    ],
+    "sinonimos": [
+      "casancrem",
+      "queso crema casancrem"
+    ]
+  },
+  {
+    "categoria": "queso-untable",
+    "nombre": "Finlandia Clásico",
+    "marca": "Finlandia",
+    "buscar": "finlandia queso",
+    "debe": [
+      "finlandia",
+      "clasico|clasica|original"
+    ],
+    "no": [
+      "light",
+      "liviano",
+      "cheddar",
+      "saborizado",
+      "azul"
+    ],
+    "sinonimos": [
+      "finlandia",
+      "queso finlandia"
+    ]
+  },
+  {
+    "categoria": "queso-untable",
+    "nombre": "Mendicrim Clásico",
+    "marca": "Mendicrim",
+    "buscar": "mendicrim",
+    "debe": [
+      "mendicrim"
+    ],
+    "no": [
+      "light",
+      "liviano"
+    ],
+    "sinonimos": [
+      "mendicrim"
+    ]
+  },
+  {
+    "categoria": "manteca",
+    "nombre": "La Serenísima Manteca",
+    "marca": "La Serenísima",
+    "buscar": "manteca serenisima",
+    "debe": [
+      "manteca",
+      "serenisima"
+    ],
+    "no": [
+      "light",
+      "liviana"
+    ],
+    "sinonimos": [
+      "manteca serenisima"
+    ]
+  },
+  {
+    "categoria": "manteca",
+    "nombre": "SanCor Manteca",
+    "marca": "SanCor",
+    "buscar": "manteca sancor",
+    "debe": [
+      "manteca",
+      "sancor"
+    ],
+    "no": [
+      "light",
+      "liviana"
+    ],
+    "sinonimos": [
+      "manteca sancor"
+    ]
+  },
+  {
+    "categoria": "dulce-leche",
+    "nombre": "La Serenísima Dulce de Leche Clásico",
+    "marca": "La Serenísima",
+    "buscar": "dulce de leche serenisima",
+    "debe": [
+      "dulce",
+      "leche",
+      "serenisima"
+    ],
+    "no": [
+      "light",
+      "repostero",
+      "alfajor",
+      "colonial"
+    ],
+    "sinonimos": [
+      "dulce de leche serenisima",
+      "ddl serenisima"
+    ]
+  },
+  {
+    "categoria": "dulce-leche",
+    "nombre": "SanCor Dulce de Leche",
+    "marca": "SanCor",
+    "buscar": "dulce de leche sancor",
+    "debe": [
+      "dulce",
+      "leche",
+      "sancor"
+    ],
+    "no": [
+      "light",
+      "repostero",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "dulce de leche sancor"
+    ]
+  },
+  {
+    "categoria": "dulce-leche",
+    "nombre": "Chimbote Dulce de Leche",
+    "marca": "Chimbote",
+    "buscar": "dulce de leche chimbote",
+    "debe": [
+      "chimbote"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "chimbote",
+      "dulce de leche chimbote"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Oreo",
+    "marca": "Oreo",
+    "buscar": "oreo",
+    "debe": [
+      "oreo"
+    ],
+    "no": [
+      "alfajor",
+      "coca",
+      "helado",
+      "banada"
+    ],
+    "sinonimos": [
+      "oreo",
+      "galletitas oreo"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Pepitos",
+    "marca": "Pepitos",
+    "buscar": "pepitos",
+    "debe": [
+      "pepitos"
+    ],
+    "no": [
+      "alfajor",
+      "alf"
+    ],
+    "sinonimos": [
+      "pepitos"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Chocolinas",
+    "marca": "Chocolinas",
+    "buscar": "chocolinas",
+    "debe": [
+      "chocolinas"
+    ],
+    "sinonimos": [
+      "chocolinas"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Criollitas",
+    "marca": "Criollitas",
+    "buscar": "criollitas",
+    "debe": [
+      "criollitas"
+    ],
+    "sinonimos": [
+      "criollitas"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Express Clásicas",
+    "marca": "Terrabusi",
+    "buscar": "express",
+    "debe": [
+      "express"
+    ],
+    "no": [
+      "integral"
+    ],
+    "sinonimos": [
+      "express",
+      "galletitas express"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Traviata",
+    "marca": "Traviata",
+    "buscar": "traviata",
+    "debe": [
+      "traviata"
+    ],
+    "no": [
+      "integral"
+    ],
+    "sinonimos": [
+      "traviata"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Club Social Original",
+    "marca": "Club Social",
+    "buscar": "club social",
+    "debe": [
+      "club social|clubsocial"
+    ],
+    "no": [
+      "integral"
+    ],
+    "sinonimos": [
+      "club social"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Cerealitas Clásicas",
+    "marca": "Cerealitas",
+    "buscar": "cerealitas",
+    "debe": [
+      "cerealitas"
+    ],
+    "sinonimos": [
+      "cerealitas"
+    ],
+    "no": [
+      "granola"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Lincoln",
+    "marca": "Bagley",
+    "buscar": "lincoln",
+    "debe": [
+      "lincoln"
+    ],
+    "sinonimos": [
+      "lincoln",
+      "galletitas lincoln"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Opera",
+    "marca": "Terrabusi",
+    "buscar": "opera",
+    "debe": [
+      "opera"
+    ],
+    "sinonimos": [
+      "opera",
+      "oblea opera"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Melba",
+    "marca": "Terrabusi",
+    "buscar": "melba",
+    "debe": [
+      "melba"
+    ],
+    "sinonimos": [
+      "melba"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Variedad",
+    "marca": "Terrabusi",
+    "buscar": "variedad terrabusi",
+    "debe": [
+      "variedad"
+    ],
+    "sinonimos": [
+      "variedad",
+      "surtido terrabusi"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Rumba",
+    "marca": "Bagley",
+    "buscar": "rumba",
+    "debe": [
+      "rumba"
+    ],
+    "sinonimos": [
+      "rumba"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Merengadas",
+    "marca": "Bagley",
+    "buscar": "merengadas",
+    "debe": [
+      "merengadas"
+    ],
+    "sinonimos": [
+      "merengadas"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Sonrisas",
+    "marca": "Bagley",
+    "buscar": "sonrisas",
+    "debe": [
+      "sonrisas"
+    ],
+    "sinonimos": [
+      "sonrisas"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Tita",
+    "marca": "Terrabusi",
+    "buscar": "tita",
+    "debe": [
+      "tita"
+    ],
+    "sinonimos": [
+      "tita"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Rhodesia",
+    "marca": "Terrabusi",
+    "buscar": "rhodesia",
+    "debe": [
+      "rhodesia"
+    ],
+    "sinonimos": [
+      "rhodesia"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Toddy Galletitas",
+    "marca": "Toddy",
+    "buscar": "toddy galletitas",
+    "debe": [
+      "toddy",
+      "galletitas|galletas|cookies|chips"
+    ],
+    "no": [
+      "polvo"
+    ],
+    "sinonimos": [
+      "toddy",
+      "galletitas toddy"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Hogareñas Mix de Cereales",
+    "marca": "Bagley",
+    "buscar": "hogarenas",
+    "debe": [
+      "hogarenas"
+    ],
+    "sinonimos": [
+      "hogarenas"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Frutigran",
+    "marca": "Granix",
+    "buscar": "frutigran",
+    "debe": [
+      "frutigran"
+    ],
+    "sinonimos": [
+      "frutigran"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Maná Rellenas",
+    "marca": "Arcor",
+    "buscar": "mana rellenas",
+    "debe": [
+      "mana",
+      "rellenas"
+    ],
+    "sinonimos": [
+      "mana",
+      "galletitas mana"
+    ]
+  },
+  {
+    "categoria": "galletitas",
+    "nombre": "Okebon Leche",
+    "marca": "Arcor",
+    "buscar": "okebon",
+    "debe": [
+      "okebon"
+    ],
+    "sinonimos": [
+      "okebon"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Jorgito Chocolate",
+    "marca": "Jorgito",
+    "buscar": "jorgito",
+    "debe": [
+      "jorgito",
+      "chocolate|negro"
+    ],
+    "sinonimos": [
+      "jorgito"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Guaymallén Dulce de Leche",
+    "marca": "Guaymallén",
+    "buscar": "guaymallen",
+    "debe": [
+      "guaymallen"
+    ],
+    "sinonimos": [
+      "guaymallen"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Havanna Chocolate",
+    "marca": "Havanna",
+    "buscar": "alfajor havanna",
+    "debe": [
+      "havanna"
+    ],
+    "sinonimos": [
+      "havanna",
+      "alfajor havanna"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Fantoche Triple",
+    "marca": "Fantoche",
+    "buscar": "fantoche",
+    "debe": [
+      "fantoche"
+    ],
+    "sinonimos": [
+      "fantoche"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Capitán del Espacio Blanco",
+    "marca": "Capitán del Espacio",
+    "buscar": "capitan del espacio",
+    "debe": [
+      "capitan",
+      "blanco"
+    ],
+    "sinonimos": [
+      "capitan del espacio",
+      "capitan del espacio blanco"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Milka Mousse",
+    "marca": "Milka",
+    "buscar": "alfajor milka",
+    "debe": [
+      "milka",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "alfajor milka",
+      "milka mousse"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Terrabusi Triple Chocolate",
+    "marca": "Terrabusi",
+    "buscar": "alfajor terrabusi",
+    "debe": [
+      "terrabusi",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "alfajor terrabusi"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Tatín Triple",
+    "marca": "Tatín",
+    "buscar": "tatin",
+    "debe": [
+      "tatin",
+      "triple"
+    ],
+    "sinonimos": [
+      "tatin"
+    ],
+    "no": [
+      "blanco"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Bon o Bon Alfajor",
+    "marca": "Bon o Bon",
+    "buscar": "alfajor bon o bon",
+    "debe": [
+      "bon",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "alfajor bon o bon"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Cachafaz",
+    "marca": "Cachafaz",
+    "buscar": "cachafaz",
+    "debe": [
+      "cachafaz"
+    ],
+    "sinonimos": [
+      "cachafaz"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Oreo Alfajor",
+    "marca": "Oreo",
+    "buscar": "alfajor oreo",
+    "debe": [
+      "oreo",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "alfajor oreo"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Pepitos Alfajor",
+    "marca": "Pepitos",
+    "buscar": "alfajor pepitos",
+    "debe": [
+      "pepitos",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "alfajor pepitos"
+    ]
+  },
+  {
+    "categoria": "alfajor",
+    "nombre": "Águila Alfajor",
+    "marca": "Águila",
+    "buscar": "alfajor aguila",
+    "debe": [
+      "aguila",
+      "alfajor"
+    ],
+    "sinonimos": [
+      "alfajor aguila"
+    ],
+    "no": [
+      "mini",
+      "blanco"
+    ]
+  },
+  {
+    "categoria": "panificado",
+    "nombre": "Bimbo Pan Lactal Blanco",
+    "marca": "Bimbo",
+    "buscar": "pan lactal bimbo",
+    "debe": [
+      "bimbo",
+      "lactal|molde"
+    ],
+    "no": [
+      "integral",
+      "salvado",
+      "semillas",
+      "cero"
+    ],
+    "sinonimos": [
+      "lactal bimbo",
+      "pan bimbo"
+    ]
+  },
+  {
+    "categoria": "panificado",
+    "nombre": "Bimbo Pan Lactal Integral",
+    "marca": "Bimbo",
+    "buscar": "pan lactal integral bimbo",
+    "debe": [
+      "bimbo",
+      "integral",
+      "lactal|molde"
+    ],
+    "no": [
+      "semillas",
+      "cero"
+    ],
+    "sinonimos": [
+      "lactal integral bimbo"
+    ]
+  },
+  {
+    "categoria": "panificado",
+    "nombre": "Fargo Pan Lactal Blanco",
+    "marca": "Fargo",
+    "buscar": "pan lactal fargo",
+    "debe": [
+      "fargo",
+      "lactal|molde|blanco"
+    ],
+    "no": [
+      "integral",
+      "salvado",
+      "semillas"
+    ],
+    "sinonimos": [
+      "lactal fargo",
+      "pan fargo"
+    ]
+  },
+  {
+    "categoria": "panificado",
+    "nombre": "Fargo Pan Lactal Integral",
+    "marca": "Fargo",
+    "buscar": "pan lactal integral fargo",
+    "debe": [
+      "fargo",
+      "integral"
+    ],
+    "no": [
+      "semillas"
+    ],
+    "sinonimos": [
+      "lactal integral fargo"
+    ]
+  },
+  {
+    "categoria": "panificado",
+    "nombre": "Fargo Pan de Hamburguesa",
+    "marca": "Fargo",
+    "buscar": "pan hamburguesa fargo",
+    "debe": [
+      "fargo",
+      "hamburguesa"
+    ],
+    "sinonimos": [
+      "pan de hamburguesa fargo"
+    ]
+  },
+  {
+    "categoria": "panificado",
+    "nombre": "Bimbo Pan de Pancho",
+    "marca": "Bimbo",
+    "buscar": "pan pancho bimbo",
+    "debe": [
+      "bimbo",
+      "pancho"
+    ],
+    "sinonimos": [
+      "pan de pancho bimbo"
+    ]
+  },
+  {
+    "categoria": "tostadas-crackers",
+    "nombre": "Tostadas de Arroz Gallo",
+    "marca": "Gallo",
+    "buscar": "tostadas de arroz gallo",
+    "debe": [
+      "gallo",
+      "tostadas|galletas|galletitas"
+    ],
+    "sinonimos": [
+      "tostadas de arroz",
+      "galletas de arroz"
+    ]
+  },
+  {
+    "categoria": "budin-pasteleria",
+    "nombre": "Budín Marmolado Bimbo",
+    "marca": "Bimbo",
+    "buscar": "budin bimbo",
+    "debe": [
+      "budin",
+      "bimbo"
+    ],
+    "sinonimos": [
+      "budin bimbo"
+    ]
+  },
+  {
+    "categoria": "tostadas-crackers",
+    "nombre": "Twistos Queso",
+    "marca": "Twistos",
+    "buscar": "twistos queso",
+    "debe": [
+      "twistos",
+      "queso"
+    ],
+    "sinonimos": [
+      "twistos",
+      "twistos queso"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Lay's Clásicas",
+    "marca": "Lay's",
+    "buscar": "lays",
+    "debe": [
+      "lay",
+      "clasicas|clasica|original|sal"
+    ],
+    "no": [
+      "horno",
+      "mediterranea",
+      "jamon",
+      "serrano",
+      "queso",
+      "cebolla"
+    ],
+    "sinonimos": [
+      "lays",
+      "papas lays"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Pringles Original",
+    "marca": "Pringles",
+    "buscar": "pringles original",
+    "debe": [
+      "pringles"
+    ],
+    "no": [
+      "cheddar",
+      "crema",
+      "bbq",
+      "pizza"
+    ],
+    "sinonimos": [
+      "pringles"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Doritos Queso",
+    "marca": "Doritos",
+    "buscar": "doritos",
+    "debe": [
+      "doritos"
+    ],
+    "no": [
+      "dinamita"
+    ],
+    "sinonimos": [
+      "doritos"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Cheetos",
+    "marca": "Cheetos",
+    "buscar": "cheetos",
+    "debe": [
+      "cheetos"
+    ],
+    "sinonimos": [
+      "cheetos"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "3D Queso",
+    "marca": "3D",
+    "buscar": "3d",
+    "debe": [
+      "3d"
+    ],
+    "sinonimos": [
+      "3d",
+      "tres d"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Pehuamar Papas Fritas",
+    "marca": "Pehuamar",
+    "buscar": "papas pehuamar",
+    "debe": [
+      "pehuamar",
+      "papas"
+    ],
+    "sinonimos": [
+      "papas pehuamar"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Pehuamar Palitos",
+    "marca": "Pehuamar",
+    "buscar": "palitos pehuamar",
+    "debe": [
+      "pehuamar",
+      "palitos"
+    ],
+    "sinonimos": [
+      "palitos pehuamar",
+      "palitos"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Krachitos Papas",
+    "marca": "Krachitos",
+    "buscar": "krachitos",
+    "debe": [
+      "krachitos"
+    ],
+    "sinonimos": [
+      "krachitos"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Saladix Jamón",
+    "marca": "Saladix",
+    "buscar": "saladix",
+    "debe": [
+      "saladix"
+    ],
+    "sinonimos": [
+      "saladix"
+    ]
+  },
+  {
+    "categoria": "snack",
+    "nombre": "Chizitos",
+    "marca": "Chizitos",
+    "buscar": "chizitos",
+    "debe": [
+      "chizitos"
+    ],
+    "sinonimos": [
+      "chizitos"
+    ]
+  },
+  {
+    "categoria": "golosina",
+    "nombre": "Bon o Bon Bombón",
+    "marca": "Bon o Bon",
+    "buscar": "bon o bon",
+    "debe": [
+      "bon o bon|bonobon"
+    ],
+    "no": [
+      "alfajor",
+      "helado",
+      "postre"
+    ],
+    "sinonimos": [
+      "bon o bon",
+      "bonobon"
+    ]
+  },
+  {
+    "categoria": "golosina",
+    "nombre": "Mantecol",
+    "marca": "Mantecol",
+    "buscar": "mantecol",
+    "debe": [
+      "mantecol"
+    ],
+    "no": [
+      "helado"
+    ],
+    "sinonimos": [
+      "mantecol"
+    ]
+  },
+  {
+    "categoria": "golosina",
+    "nombre": "Rocklets",
+    "marca": "Rocklets",
+    "buscar": "rocklets",
+    "debe": [
+      "rocklets"
+    ],
+    "no": [
+      "helado"
+    ],
+    "sinonimos": [
+      "rocklets"
+    ]
+  },
+  {
+    "categoria": "golosina",
+    "nombre": "Milka Chocolate con Leche",
+    "marca": "Milka",
+    "buscar": "milka chocolate leche",
+    "debe": [
+      "milka"
+    ],
+    "no": [
+      "alfajor",
+      "galletita",
+      "oreo",
+      "mousse",
+      "cookies",
+      "galletitas"
+    ],
+    "sinonimos": [
+      "milka",
+      "chocolate milka"
+    ]
+  },
+  {
+    "categoria": "golosina",
+    "nombre": "Cofler Block",
+    "marca": "Cofler",
+    "buscar": "cofler block",
+    "debe": [
+      "block"
+    ],
+    "no": [
+      "alfajor",
+      "helado"
+    ],
+    "sinonimos": [
+      "block",
+      "cofler block"
+    ]
+  },
+  {
+    "categoria": "golosina",
+    "nombre": "Shot",
+    "marca": "Shot",
+    "buscar": "shot chocolate",
+    "debe": [
+      "shot"
+    ],
+    "no": [
+      "alfajor",
+      "helado"
+    ],
+    "sinonimos": [
+      "shot"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Zucaritas",
+    "marca": "Kellogg's",
+    "buscar": "zucaritas",
+    "debe": [
+      "zucaritas"
+    ],
+    "sinonimos": [
+      "zucaritas"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Corn Flakes Kellogg's",
+    "marca": "Kellogg's",
+    "buscar": "corn flakes kelloggs",
+    "debe": [
+      "corn flakes|copos"
+    ],
+    "no": [
+      "azucarados",
+      "granix"
+    ],
+    "sinonimos": [
+      "corn flakes",
+      "copos de maiz"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Froot Loops",
+    "marca": "Kellogg's",
+    "buscar": "froot loops",
+    "debe": [
+      "froot loops|fruit loops"
+    ],
+    "sinonimos": [
+      "froot loops",
+      "fruit loops"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Special K Original",
+    "marca": "Kellogg's",
+    "buscar": "special k",
+    "debe": [
+      "special k"
+    ],
+    "no": [
+      "barra",
+      "frutos",
+      "chocolate"
+    ],
+    "sinonimos": [
+      "special k"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Chocapic",
+    "marca": "Nestlé",
+    "buscar": "chocapic",
+    "debe": [
+      "chocapic"
+    ],
+    "sinonimos": [
+      "chocapic"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Nesquik Cereal",
+    "marca": "Nestlé",
+    "buscar": "nesquik cereal",
+    "debe": [
+      "nesquik",
+      "cereal"
+    ],
+    "no": [
+      "polvo",
+      "chocolatada"
+    ],
+    "sinonimos": [
+      "nesquik cereal"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Granix Copos de Maíz",
+    "marca": "Granix",
+    "buscar": "copos granix",
+    "debe": [
+      "granix",
+      "copos"
+    ],
+    "no": [
+      "azucarados"
+    ],
+    "sinonimos": [
+      "copos granix"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Quaker Avena Instantánea",
+    "marca": "Quaker",
+    "buscar": "avena instantanea quaker",
+    "debe": [
+      "quaker",
+      "avena",
+      "instantanea"
+    ],
+    "no": [
+      "barra"
+    ],
+    "sinonimos": [
+      "avena quaker",
+      "quaker",
+      "avena instantanea"
+    ]
+  },
+  {
+    "categoria": "cereal",
+    "nombre": "Cereal Mix Barra",
+    "marca": "Cereal Mix",
+    "buscar": "cereal mix barra",
+    "debe": [
+      "cereal mix"
+    ],
+    "sinonimos": [
+      "cereal mix",
+      "barrita cereal mix"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Paladini Jamón Cocido",
+    "marca": "Paladini",
+    "buscar": "jamon cocido paladini",
+    "debe": [
+      "paladini",
+      "jamon"
+    ],
+    "no": [
+      "crudo",
+      "salchichon"
+    ],
+    "sinonimos": [
+      "jamon paladini"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Cagnoli Jamón Cocido",
+    "marca": "Cagnoli",
+    "buscar": "jamon cocido cagnoli",
+    "debe": [
+      "cagnoli",
+      "jamon"
+    ],
+    "no": [
+      "crudo"
+    ],
+    "sinonimos": [
+      "jamon cagnoli"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Paladini Paleta Cocida",
+    "marca": "Paladini",
+    "buscar": "paleta paladini",
+    "debe": [
+      "paladini",
+      "paleta"
+    ],
+    "sinonimos": [
+      "paleta paladini"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Paladini Mortadela",
+    "marca": "Paladini",
+    "buscar": "mortadela paladini",
+    "debe": [
+      "paladini",
+      "mortadela"
+    ],
+    "sinonimos": [
+      "mortadela paladini",
+      "mortadela"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Vienissima Salchichas",
+    "marca": "Vienissima",
+    "buscar": "vienissima",
+    "debe": [
+      "vienissima"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "vienissima",
+      "salchichas vienissima"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Paladini Salchichas",
+    "marca": "Paladini",
+    "buscar": "salchichas paladini",
+    "debe": [
+      "paladini",
+      "salchicha"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "salchichas paladini"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Paty Hamburguesas Clásicas",
+    "marca": "Paty",
+    "buscar": "paty hamburguesa",
+    "debe": [
+      "paty"
+    ],
+    "no": [
+      "pollo",
+      "light",
+      "vegetal"
+    ],
+    "sinonimos": [
+      "paty",
+      "hamburguesa paty"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Swift Hamburguesas",
+    "marca": "Swift",
+    "buscar": "swift hamburguesa",
+    "debe": [
+      "swift",
+      "hamburguesa"
+    ],
+    "no": [
+      "pollo",
+      "light"
+    ],
+    "sinonimos": [
+      "hamburguesa swift"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "La Serenísima Queso Cremoso",
+    "marca": "La Serenísima",
+    "buscar": "queso cremoso serenisima",
+    "debe": [
+      "cremoso",
+      "serenisima"
+    ],
+    "no": [
+      "light",
+      "liviano"
+    ],
+    "sinonimos": [
+      "cremoso serenisima"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "SanCor Queso Tybo en Fetas",
+    "marca": "SanCor",
+    "buscar": "tybo sancor",
+    "debe": [
+      "tybo"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "tybo",
+      "queso tybo"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "SanCor Port Salut",
+    "marca": "SanCor",
+    "buscar": "port salut sancor",
+    "debe": [
+      "port salut",
+      "sancor"
+    ],
+    "no": [
+      "light",
+      "liviano"
+    ],
+    "sinonimos": [
+      "port salut sancor"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "La Paulina Muzzarella",
+    "marca": "La Paulina",
+    "buscar": "muzzarella la paulina",
+    "debe": [
+      "paulina",
+      "muzzarella|mozzarella"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "muzzarella la paulina"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "La Paulina Port Salut",
+    "marca": "La Paulina",
+    "buscar": "port salut la paulina",
+    "debe": [
+      "paulina",
+      "port salut"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "port salut la paulina"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "La Serenísima Queso Rallado",
+    "marca": "La Serenísima",
+    "buscar": "queso rallado serenisima",
+    "debe": [
+      "rallado",
+      "serenisima"
+    ],
+    "sinonimos": [
+      "rallado serenisima"
+    ],
+    "no": [
+      "light",
+      "reducido"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "Ilolay Queso Cremoso",
+    "marca": "Ilolay",
+    "buscar": "queso cremoso ilolay",
+    "debe": [
+      "ilolay",
+      "cremoso"
+    ],
+    "no": [
+      "light"
+    ],
+    "sinonimos": [
+      "cremoso ilolay"
+    ]
+  },
+  {
+    "categoria": "queso",
+    "nombre": "Tregar Queso Cheddar en Fetas",
+    "marca": "Tregar",
+    "buscar": "cheddar tregar",
+    "debe": [
+      "tregar",
+      "cheddar"
+    ],
+    "sinonimos": [
+      "cheddar tregar"
+    ]
+  }
+]

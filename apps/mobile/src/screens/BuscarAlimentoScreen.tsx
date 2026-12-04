@@ -8,16 +8,21 @@ import { HojaAgregarManual, type AbiertaManual } from '../components/comida/Hoja
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { useComidas } from '../estado/Comidas';
-import { buscarCaseras, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
+import { ALIMENTOS_CASEROS, buscarAlimentos, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
+import { ALIMENTOS_COMUNES } from '../lib/comida/comunes';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
 import { alimentosRecientes, NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
 import { NOMBRE_PESTANA, pestanaInicial, pestanasBuscador, type PestanaBuscador } from '../lib/comida/favoritos';
 import {
   armarResultados,
+  claveFila,
+  filasBuscador,
+  type FilaBuscador,
   BUSQUEDA_VACIA,
   buscarGuardados,
-  claveItem,
+  conLiquidoDetectado,
   esErrorLimite,
+  textoVerMas,
   type ItemResultado,
   type ProductoSinDatos,
   type ResultadoBusquedaOff,
@@ -29,6 +34,8 @@ import { colores, radios } from '../theme/tema';
 // Se busca en Open Food Facts después de dejar de escribir un rato, y desde 3 letras.
 const ESPERA_BUSQUEDA_MS = 400;
 const MINIMO_LETRAS = 3;
+// Cuántos alimentos locales (propios, caseras y comunes) se muestran como mucho.
+const MAXIMO_LOCALES = 40;
 
 type EstadoEnvasados =
   | { tipo: 'nada' }
@@ -82,16 +89,17 @@ export function BuscarAlimentoScreen({
   useEffect(() => () => pedido.current?.abort(), []);
 
   const consulta = normalizar(texto);
-  // Los propios van primero: si alguien lo creó, es lo que busca.
+  // Propios, caseras y comunes de Argentina juntos, lo más parecido arriba; si empatan, los propios (si
+  // alguien lo creó, es lo que busca).
   const locales = useMemo(
-    () => [...(consulta ? buscarGuardados(propios, consulta) : []), ...buscarCaseras(texto)],
-    [consulta, propios, texto],
+    () => buscarAlimentos(texto, [...propios, ...ALIMENTOS_CASEROS, ...ALIMENTOS_COMUNES], MAXIMO_LOCALES),
+    [propios, texto],
   );
   const recientes = useMemo(
     () =>
       alimentosRecientes(registros)
         .filter((alimento) => !ingrediente || alimento.origen !== 'plato')
-        .map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
+        .map((alimento): ItemResultado => ({ tipo: 'alimento', alimento: conLiquidoDetectado(alimento) })),
     [registros, ingrediente],
   );
   const listaFavoritos = useMemo(
@@ -130,8 +138,18 @@ export function BuscarAlimentoScreen({
     return armarResultados(locales, { alimentos: usados, sinDatos: [] }, BUSQUEDA_VACIA, guardados);
   }, [actual, envasados, locales, consulta, productos, propios]);
 
+  // "Ver más" (los dudosos y los sin datos) vale para la búsqueda en que se tocó: al cambiar lo que se busca, se cierra.
+  const [verMasDe, setVerMasDe] = useState<string | null>(null);
+  const verMas = verMasDe === consulta;
+  const hayMas = pestana === 'resultados' && !verMas && resultados.mas.length > 0;
+
   const buscando = consulta.length >= MINIMO_LETRAS && (!actual || envasados.tipo === 'buscando');
-  const lista = pestana === 'resultados' ? resultados : pestana === 'recientes' ? recientes : listaFavoritos;
+  const lista: FilaBuscador[] =
+    pestana === 'resultados'
+      ? filasBuscador(resultados, texto, verMas)
+      : pestana === 'recientes'
+        ? recientes
+        : listaFavoritos;
   const abrir = (alimento: Alimento) => setElegido({ alimento, cantidad: cantidadInicial(alimento) });
 
   // Un producto sin datos: la búsqueda a veces no trae las kcal que el producto sí tiene, así que
@@ -239,12 +257,14 @@ export function BuscarAlimentoScreen({
 
       <FlatList
         data={lista}
-        keyExtractor={claveItem}
+        keyExtractor={claveFila}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         renderItem={({ item }) =>
-          item.tipo === 'alimento' ? (
-            <Fila alimento={item.alimento} onPress={() => abrir(item.alimento)} />
+          item.tipo === 'titulo' ? (
+            <Text style={styles.tituloSeccion}>{item.texto}</Text>
+          ) : item.tipo === 'alimento' ? (
+            <Fila alimento={item.alimento} dudoso={item.dudoso === true} onPress={() => abrir(item.alimento)} />
           ) : (
             <FilaSinDatos
               producto={item.producto}
@@ -275,23 +295,35 @@ export function BuscarAlimentoScreen({
             </View>
           ) : (
             // Al final de los resultados, y también cuando no hay ninguno.
-            <Pressable
-              onPress={() =>
-                setManual({
-                  comida,
-                  nombreInicial: texto.trim(),
-                  ...(ingrediente && { textoBoton: 'Agregar ingrediente' }),
-                })
-              }
-              style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
-              accessibilityRole="button"
-            >
-              <Ionicons name="create-outline" size={22} color={colores.acento} />
-              <View style={styles.flex}>
-                <Text style={styles.textoCrear}>¿No lo encontrás? Cargalo a mano</Text>
-                <Text style={styles.subtitulo}>Con los valores de la etiqueta, por porción.</Text>
-              </View>
-            </Pressable>
+            <View>
+              {hayMas && (
+                <Pressable
+                  onPress={() => setVerMasDe(consulta)}
+                  style={({ pressed }) => [styles.verMas, pressed && styles.presionado]}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.textoVerMas}>{textoVerMas(resultados.mas)}</Text>
+                  <Ionicons name="chevron-down" size={18} color={colores.textoSecundario} />
+                </Pressable>
+              )}
+              <Pressable
+                onPress={() =>
+                  setManual({
+                    comida,
+                    nombreInicial: texto.trim(),
+                    ...(ingrediente && { textoBoton: 'Agregar ingrediente' }),
+                  })
+                }
+                style={({ pressed }) => [styles.crear, pressed && styles.presionado]}
+                accessibilityRole="button"
+              >
+                <Ionicons name="create-outline" size={22} color={colores.acento} />
+                <View style={styles.flex}>
+                  <Text style={styles.textoCrear}>¿No lo encontrás? Cargalo a mano</Text>
+                  <Text style={styles.subtitulo}>Con los valores de la etiqueta, por porción.</Text>
+                </View>
+              </Pressable>
+            </View>
           )
         }
         ListEmptyComponent={
@@ -302,7 +334,7 @@ export function BuscarAlimentoScreen({
                 ? 'Acá aparecen los últimos alimentos que cargaste.'
                 : consulta.length === 0
                   ? 'Escribí qué comiste, o escaneá el código del envase.'
-                  : actual && envasados.tipo === 'listo'
+                  : actual && envasados.tipo === 'listo' && !hayMas
                     ? 'No encontramos nada con ese nombre.'
                     : ''}
           </Text>
@@ -338,7 +370,8 @@ export function BuscarAlimentoScreen({
   );
 }
 
-function Fila({ alimento, onPress }: { alimento: Alimento; onPress: () => void }) {
+// dudoso: sus valores no cierran o son absurdos; se puede cargar igual, pero se avisa.
+function Fila({ alimento, dudoso, onPress }: { alimento: Alimento; dudoso: boolean; onPress: () => void }) {
   return (
     <Pressable
       onPress={onPress}
@@ -351,6 +384,7 @@ function Fila({ alimento, onPress }: { alimento: Alimento; onPress: () => void }
         </Text>
         <Text style={styles.subtitulo} numberOfLines={1}>
           {subtituloAlimento(alimento)}
+          {dudoso && <Text style={styles.sinDatos}> · Datos dudosos</Text>}
         </Text>
       </View>
       <BotonFavorito alimento={alimento} tamano={20} />
@@ -456,11 +490,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   crear: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 16 },
+  verMas: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 14 },
+  textoVerMas: { color: colores.textoSecundario, fontSize: 15, fontWeight: '700' },
   textoCrear: { color: colores.acento, fontSize: 16, fontWeight: '800' },
   reintentar: { color: colores.texto, fontWeight: '800', textDecorationLine: 'underline' },
   sinDatos: { color: colores.acentoSuave },
   masSinDatos: { backgroundColor: colores.tarjeta },
   aviso: { color: colores.acentoSuave, fontSize: 13, paddingVertical: 10 },
+  tituloSeccion: {
+    color: colores.textoSecundario,
+    fontSize: 13,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    paddingTop: 18,
+    paddingBottom: 6,
+  },
   buscando: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   textoVacio: { color: colores.textoSecundario, fontSize: 14, textAlign: 'center', paddingVertical: 24 },
 });

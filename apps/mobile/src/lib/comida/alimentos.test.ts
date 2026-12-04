@@ -1,12 +1,16 @@
 import caseras from '../../data/alimentosCaseros.json';
 import {
   ALIMENTOS_CASEROS,
+  buscarAlimentos,
   buscarCaseras,
+  coincidencia,
   esAproximado,
   LIMITES_DENSIDAD,
   leerAlimento,
   normalizar,
+  sinSinonimos,
   subtituloAlimento,
+  textoBusqueda,
   type Alimento,
 } from './alimentos';
 import { cantidadInicial } from './porciones';
@@ -48,7 +52,8 @@ describe('base de comidas caseras', () => {
   });
 
   test('pasan la validación de lo guardado', () => {
-    for (const a of ALIMENTOS_CASEROS) expect(leerAlimento(a)).toEqual(a);
+    // los sinónimos no se guardan: son sólo para buscar
+    for (const a of ALIMENTOS_CASEROS) expect(leerAlimento(a)).toEqual(sinSinonimos(a));
   });
 
   test('tiene las comidas pedidas', () => {
@@ -221,6 +226,72 @@ describe('buscarCaseras', () => {
   });
 });
 
+describe('sinónimos y orden por coincidencia', () => {
+  const casera = (id: string) => ALIMENTOS_CASEROS.find((c) => c.id === `casera:${id}`)!;
+  const propio = (nombre: string, extra: Partial<Alimento> = {}): Alimento => ({
+    ...sinSinonimos(casera('gaseosa-cola')),
+    id: `propio:${nombre}`,
+    nombre,
+    origen: 'propio',
+    ...extra,
+  });
+
+  test('sin guiones ni signos: "Coca-Cola" es "coca cola"', () => {
+    expect(textoBusqueda('Coca-Cola  Zero')).toBe('coca cola zero');
+    expect(textoBusqueda('Levité (pomelo)')).toBe('levite pomelo');
+  });
+
+  test('"coca" encuentra la gaseosa cola de los caseros por su sinónimo', () => {
+    expect(nombres(buscarCaseras('coca'))).toEqual(['Gaseosa cola (promedio)', 'Gaseosa cola zero (promedio)']);
+    expect(nombres(buscarCaseras('coca zero'))).toEqual(['Gaseosa cola zero (promedio)']);
+    expect(nombres(buscarCaseras('coca light'))).toEqual(['Gaseosa cola zero (promedio)']);
+    expect(nombres(buscarCaseras('Coca-Cola'))[0]).toBe('Gaseosa cola (promedio)');
+  });
+
+  test('qué tan bien coincide: exacto (también sin espacios), empieza, todas las palabras', () => {
+    const sevenUp = propio('7Up Lima Limón', { sinonimos: ['7up', 'seven up'] });
+    expect(coincidencia(sevenUp, '7 up')).toBe(0);
+    expect(coincidencia(sevenUp, 'Seven Up')).toBe(0);
+    expect(coincidencia(sevenUp, '7up lima')).toBe(1);
+    expect(coincidencia(sevenUp, 'limon')).toBe(2);
+    expect(coincidencia(propio('Agua', { marca: 'Villavicencio' }), 'agua villavicencio')).toBe(2); // por la marca
+    expect(coincidencia(sevenUp, 'sprite')).toBeNull();
+    expect(coincidencia(sevenUp, '  ')).toBeNull();
+  });
+
+  test('entre los que coinciden bien, primero lo creado por el usuario, después lo de marca y al final las caseras', () => {
+    const lista = [
+      casera('gaseosa-cola-light'),
+      propio('Coca cola de la abuela'),
+      casera('gaseosa-cola'),
+      { ...propio('Coca-Cola Zero'), origen: 'envasado' as const, marca: 'Coca-Cola' },
+      propio('Coca'),
+      propio('Alfajor de coca'),
+    ];
+    expect(nombres(buscarAlimentos('coca', lista))).toEqual([
+      'Coca', // propio, exacto
+      'Coca cola de la abuela', // propio, empieza con "coca"
+      'Coca-Cola Zero', // de marca, empieza con "coca"
+      'Gaseosa cola (promedio)', // casera, exacto por sinónimo
+      'Gaseosa cola zero (promedio)', // casera, empieza con "coca" por "coca light"
+      'Alfajor de coca', // sólo tiene la palabra: al final, aunque sea propio
+    ]);
+  });
+
+  test('con límite', () => {
+    expect(buscarAlimentos('milanesa', ALIMENTOS_CASEROS, 2)).toHaveLength(2);
+  });
+
+  test('los sinónimos no se guardan con el alimento', () => {
+    const cola = casera('gaseosa-cola');
+    expect(cola.sinonimos).toContain('coca');
+    expect(sinSinonimos(cola)).not.toHaveProperty('sinonimos');
+    expect(leerAlimento(cola)).not.toHaveProperty('sinonimos');
+    const sinNada = casera('banana');
+    expect(sinSinonimos(sinNada)).toBe(sinNada);
+  });
+});
+
 test('subtítulo: origen y kcal cada 100 g', () => {
   const [milanesa] = buscarCaseras('milanesa de carne al horno');
   expect(subtituloAlimento(milanesa)).toBe('Casera · 216 kcal / 100 g');
@@ -230,6 +301,16 @@ test('subtítulo: origen y kcal cada 100 g', () => {
   expect(subtituloAlimento({ ...milanesa, origen: 'propio', marca: 'Lay’s' })).toBe(
     'Lay’s · creado por vos · 216 kcal / 100 g',
   );
+});
+
+test('subtítulo de los líquidos: kcal cada 100 ml, con su densidad', () => {
+  const leche = ALIMENTOS_CASEROS.find((c) => c.id === 'casera:leche-entera')!;
+  expect(subtituloAlimento(leche)).toBe(`Casera · ${Math.round(leche.kcal * 1.03)} kcal / 100 ml`);
+  const coca: Alimento = { ...leche, origen: 'envasado', marca: 'Coca-Cola', kcal: 30, densidad: 1 };
+  expect(subtituloAlimento(coca)).toBe('Coca-Cola · 30 kcal / 100 ml');
+  // con densidad pero sin ser líquido (la miel): cada 100 g
+  const miel = ALIMENTOS_CASEROS.find((c) => c.id === 'casera:miel')!;
+  expect(subtituloAlimento(miel)).toMatch(/kcal \/ 100 g$/);
 });
 
 test('solo los estimados son aproximados', () => {
