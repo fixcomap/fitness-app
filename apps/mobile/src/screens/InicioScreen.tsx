@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvisoFuenteActividad } from '../components/actividad/AvisoFuenteActividad';
 import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
 import { TarjetaCoach } from '../components/inicio/TarjetaCoach';
+import { TarjetaPeso } from '../components/inicio/TarjetaPeso';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useConsejoDelDia } from '../hooks/useConsejoDelDia';
 import type { DestinoConsejo } from '../lib/coach/consejo';
@@ -16,11 +17,13 @@ import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
 import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
+import { usePeso } from '../estado/Peso';
 import { diaComidas } from '../lib/comida/diario';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
 import { entrenoDeHoy as elegirEntrenoDeHoy, rutinaDelDia } from '../lib/entreno/rutinas';
 import { claveDia } from '../lib/pasosManuales';
 import { metasNutricion } from '../lib/perfil';
+import { resumenPeso } from '../lib/peso';
 import {
   armarResumenDia,
   kcalRestantes,
@@ -44,6 +47,7 @@ interface InicioScreenProps {
   onArmarSesion: () => void; // lleva a Entreno para elegir ejercicios
   onAbrirCoach: () => void;
   onAbrirPerfil: () => void;
+  onAbrirPeso: () => void;
   onIrA: (destino: DestinoConsejo) => void; // a donde lleva el consejo del día
 }
 
@@ -52,6 +56,7 @@ export function InicioScreen({
   onArmarSesion,
   onAbrirCoach,
   onAbrirPerfil,
+  onAbrirPeso,
   onIrA,
 }: InicioScreenProps) {
   const hoy = new Date();
@@ -78,6 +83,8 @@ export function InicioScreen({
 
   const { ejerciciosArmados, enCurso, historial, rutinas } = useEntreno();
   const { registros } = useComidas();
+  const { pesos } = usePeso();
+  const peso = useMemo(() => resumenPeso(pesos, claveDia(new Date())), [pesos]);
   const entrenoDeHoy = useMemo(
     () => elegirEntrenoDeHoy(enCurso, rutinaDelDia(rutinas, new Date()), ejerciciosArmados),
     [enCurso, rutinas, ejerciciosArmados],
@@ -172,6 +179,11 @@ export function InicioScreen({
             <Text style={styles.etiqueta}>hoy: {minutosActivos.hoy} min</Text>
           </View>
         </View>
+
+        {/* Peso (se puede ocultar desde Perfil) */}
+        {config.mostrarPesoEnInicio && (
+          <TarjetaPeso tendencia={peso.tendencia} cambioSemana={peso.cambioSemana} onPress={onAbrirPeso} />
+        )}
 
         {/* Permiso del podómetro o aviso de Android */}
         <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} onAbrirAjustes={fuente.abrirAjustes} />

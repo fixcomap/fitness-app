@@ -11,6 +11,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -59,7 +60,7 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
-  const { config, cambiarMetaPasos } = useDatosDelDia();
+  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio } = useDatosDelDia();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
   // Solo en desarrollo: el onboarding de nuevo, encima de la app (no se desmonta nada ni se borran datos).
   const [bienvenida, setBienvenida] = useState(false);
@@ -102,6 +103,18 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
 
         <Seccion titulo="Peso">
           <FilaPeso onPress={onAbrirPeso} />
+          <View style={[styles.tarjeta, styles.filaEnlace]}>
+            <View style={styles.flex}>
+              <Text style={styles.textoEnlace}>Mostrar el peso en Inicio</Text>
+              <Text style={styles.ayuda}>Si preferís no verlo todos los días, apagalo: lo seguís teniendo acá.</Text>
+            </View>
+            <Switch
+              value={config.mostrarPesoEnInicio}
+              onValueChange={cambiarMostrarPesoEnInicio}
+              trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+              accessibilityLabel="Mostrar el peso en Inicio"
+            />
+          </View>
         </Seccion>
 
         <Seccion titulo="Metas">

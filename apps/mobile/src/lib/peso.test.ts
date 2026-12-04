@@ -8,6 +8,7 @@ import {
   leerKg,
   leerPesosGuardados,
   mensajeActualizarPerfil,
+  resumenPeso,
   ofrecerActualizarPerfil,
   tendenciaEn,
   tendenciaPeso,
@@ -129,6 +130,16 @@ describe('tendencia', () => {
   test('días entre dos fechas', () => {
     expect(diasEntre('2026-02-28', '2026-03-01')).toBe(1);
     expect(diasEntre('2026-12-03', '2026-11-26')).toBe(-7);
+  });
+});
+
+describe('resumen para Inicio', () => {
+  test('sin pesos: nada; con pesos: la tendencia y el cambio de la semana si se sabe', () => {
+    expect(resumenPeso([], '2026-12-03')).toEqual({ tendencia: null, cambioSemana: null });
+    const pocos = resumenPeso([registro('2026-12-02', 80)], '2026-12-03');
+    expect(pocos).toEqual({ tendencia: 80, cambioSemana: null });
+    const semana = resumenPeso([registro('2026-11-20', 81), registro('2026-12-03', 80)], '2026-12-03');
+    expect(semana.cambioSemana).toBeLessThan(0);
   });
 });
 

@@ -141,6 +141,13 @@ export function textoCambio(kg: number): string {
   return `${redondeado > 0 ? '+' : '−'}${textoKg(Math.abs(redondeado))} kg`;
 }
 
+// Lo que muestra la tarjeta de Inicio: la tendencia y cuánto cambió en la semana (null si no se sabe).
+export function resumenPeso(registros: readonly RegistroPeso[], hoy: string) {
+  const puntos = tendenciaPeso(registros);
+  const ultimo = puntos[puntos.length - 1];
+  return { tendencia: ultimo?.tendencia ?? null, cambioSemana: cambioTendencia(puntos, hoy, 7) };
+}
+
 // Si al anotar este peso conviene ofrecer actualizar el del perfil (que se usa para el objetivo de kcal): si
 // es el más reciente y es distinto. Sólo se ofrece; se cambia si el usuario confirma.
 export function ofrecerActualizarPerfil(registros: readonly RegistroPeso[], dia: string, pesoPerfil: number): boolean {

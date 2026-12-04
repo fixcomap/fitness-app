@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { guardarConfiguracion, leerConfiguracionGuardada } from '../lib/almacenamiento';
 import { CONFIGURACION_POR_DEFECTO, validarMetaPasos, type Configuracion } from '../lib/configuracion';
 
-// Configuración del usuario guardada en el celu (por ahora, la meta de pasos).
+// Configuración del usuario guardada en el celu: la meta de pasos y si el peso se ve en Inicio.
 export function useConfiguracion() {
   const [config, setConfig] = useState<Configuracion>(CONFIGURACION_POR_DEFECTO);
 
@@ -29,5 +29,16 @@ export function useConfiguracion() {
     return meta;
   }, []);
 
-  return useMemo(() => ({ config, cambiarMetaPasos }), [config, cambiarMetaPasos]);
+  const cambiarMostrarPesoEnInicio = useCallback((mostrarPesoEnInicio: boolean) => {
+    setConfig((actual) => {
+      const nueva = { ...actual, mostrarPesoEnInicio };
+      guardarConfiguracion(nueva).catch(() => {});
+      return nueva;
+    });
+  }, []);
+
+  return useMemo(
+    () => ({ config, cambiarMetaPasos, cambiarMostrarPesoEnInicio }),
+    [config, cambiarMetaPasos, cambiarMostrarPesoEnInicio],
+  );
 }

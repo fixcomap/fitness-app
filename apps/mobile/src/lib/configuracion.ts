@@ -3,9 +3,10 @@
 
 export interface Configuracion {
   metaPasos: number;
+  mostrarPesoEnInicio: boolean; // hay quien prefiere no verlo todos los días
 }
 
-export const CONFIGURACION_POR_DEFECTO: Configuracion = { metaPasos: 10000 };
+export const CONFIGURACION_POR_DEFECTO: Configuracion = { metaPasos: 10000, mostrarPesoEnInicio: true };
 
 export const META_PASOS_MINIMA = 1000;
 export const META_PASOS_MAXIMA = 50000;
@@ -24,6 +25,10 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
   if (guardada && typeof guardada === 'object' && 'metaPasos' in guardada) {
     const meta = validarMetaPasos(Number((guardada as { metaPasos: unknown }).metaPasos));
     if (meta !== null) config.metaPasos = meta;
+  }
+  if (guardada && typeof guardada === 'object' && 'mostrarPesoEnInicio' in guardada) {
+    const mostrar = (guardada as { mostrarPesoEnInicio: unknown }).mostrarPesoEnInicio;
+    if (typeof mostrar === 'boolean') config.mostrarPesoEnInicio = mostrar;
   }
   return config;
 }
