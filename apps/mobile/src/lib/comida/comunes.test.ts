@@ -58,6 +58,14 @@ describe('en el buscador, con las caseras', () => {
     }
   });
 
+  test('"coca zero": la Coca-Cola Zero antes que la gaseosa cola zero (promedio) de las caseras', () => {
+    const r = nombres(locales('coca zero'));
+    expect(r[0]).toBe('Coca-Cola Zero');
+    expect(r.indexOf('Gaseosa cola zero (promedio)')).toBeGreaterThan(0);
+    const coca = nombres(locales('coca'));
+    expect(coca.indexOf('Gaseosa cola zero (promedio)')).toBeGreaterThan(coca.indexOf('Coca-Cola Zero'));
+  });
+
   test('la Coca-Cola Zero, verificada: 0 kcal, líquida, vaso de 200 ml', () => {
     const zero = ALIMENTOS_COMUNES.find((a) => a.codigo === '7790895067570')!;
     expect(zero).toMatchObject({ nombre: 'Coca-Cola Zero', marca: 'Coca-Cola', kcal: 0, proteinas: 0, carbos: 0, grasas: 0 });

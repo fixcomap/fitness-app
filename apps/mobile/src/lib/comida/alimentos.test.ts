@@ -242,8 +242,9 @@ describe('sinónimos y orden por coincidencia', () => {
   });
 
   test('"coca" encuentra la gaseosa cola de los caseros por su sinónimo', () => {
-    expect(nombres(buscarCaseras('coca'))).toEqual(['Gaseosa cola (promedio)', 'Gaseosa cola light']);
-    expect(nombres(buscarCaseras('coca zero'))).toEqual(['Gaseosa cola light']);
+    expect(nombres(buscarCaseras('coca'))).toEqual(['Gaseosa cola (promedio)', 'Gaseosa cola zero (promedio)']);
+    expect(nombres(buscarCaseras('coca zero'))).toEqual(['Gaseosa cola zero (promedio)']);
+    expect(nombres(buscarCaseras('coca light'))).toEqual(['Gaseosa cola zero (promedio)']);
     expect(nombres(buscarCaseras('Coca-Cola'))[0]).toBe('Gaseosa cola (promedio)');
   });
 
@@ -272,7 +273,7 @@ describe('sinónimos y orden por coincidencia', () => {
       'Coca cola de la abuela', // propio, empieza con "coca"
       'Coca-Cola Zero', // de marca, empieza con "coca"
       'Gaseosa cola (promedio)', // casera, exacto por sinónimo
-      'Gaseosa cola light', // casera, empieza con "coca" por "coca light"
+      'Gaseosa cola zero (promedio)', // casera, empieza con "coca" por "coca light"
       'Alfajor de coca', // sólo tiene la palabra: al final, aunque sea propio
     ]);
   });
