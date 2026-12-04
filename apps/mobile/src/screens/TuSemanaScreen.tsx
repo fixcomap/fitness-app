@@ -6,11 +6,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { TarjetaIdea } from '../components/analisis/TarjetaIdea';
 import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
+import { useComidas } from '../estado/Comidas';
 import { usePerfilActual } from '../estado/Perfil';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { useResumenSemana } from '../hooks/useResumenSemana';
+import { cruzarEntrenoYProteina } from '../lib/analisis/entrenoComida';
 import { detectarEstancamiento } from '../lib/analisis/estancamiento';
 import { lineasResumen, mensajeResumenCoach, semanaConDatos, textoRangoSemana } from '../lib/analisis/semana';
+import { alimentosRecientes } from '../lib/comida/diario';
 import { colores, espacios, radios } from '../theme/tema';
 
 // "Tu semana": la última semana terminada (lunes a domingo) comparada con la anterior. Son datos, sin notas
@@ -26,6 +29,15 @@ export function TuSemanaScreen({
   const { habilitado: coachHabilitado } = useCoachHabilitado();
   const { actual, anterior, datos } = useResumenSemana();
   const perfil = usePerfilActual();
+  const { favoritos } = useComidas();
+  const cruce = useMemo(
+    () =>
+      cruzarEntrenoYProteina(actual.hasta, datos.diario, datos.sesiones, {
+        favoritos,
+        recientes: alimentosRecientes(datos.diario),
+      }),
+    [actual.hasta, datos.diario, datos.sesiones, favoritos],
+  );
   // Con el peso apagado en Perfil ("Peso en Tu semana"), datos.pesos es null: nada que salga del peso.
   const estancamiento = useMemo(
     () =>
@@ -84,6 +96,10 @@ export function TuSemanaScreen({
             texto={estancamiento.texto}
             opciones={estancamiento.opciones}
           />
+        )}
+
+        {cruce && (
+          <TarjetaIdea icono="barbell-outline" titulo="Proteína y entreno" texto={cruce.texto} opciones={cruce.ideas} />
         )}
 
         {/* La meta que se ajusta sola, si está prendida y tiene algo para proponer esta semana */}
