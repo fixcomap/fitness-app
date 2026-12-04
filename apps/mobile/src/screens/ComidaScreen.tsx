@@ -53,6 +53,7 @@ import { diaAlSoltar, type PuntoToque } from '../lib/comida/gestoDia';
 import { detalleCantidad, gramosDe, nutrientesDe, type Cantidad } from '../lib/comida/porciones';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
 import { formatearNumero } from '../lib/formato';
+import { comidasQueFaltan, repartirLoQueQueda, textoDiaPasado, textoPorcion, type PorcionDelDia } from '../lib/comida/reparto';
 import { claveDia } from '../lib/pasosManuales';
 import { metasNutricion } from '../lib/perfil';
 import { armarResumenDia, kcalRestantes, porcentaje, type Meta } from '../lib/resumenDia';
@@ -159,6 +160,14 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     });
   };
   const restantes = kcalRestantes(kcal);
+  // Hoy: lo que queda repartido entre las comidas que faltan (una guía, no una regla).
+  const reparto =
+    dia === hoy
+      ? repartirLoQueQueda(
+          { kcal: restantes, proteinas: macros.proteinas.meta - macros.proteinas.actual },
+          comidasQueFaltan(delDia.secciones, new Date()),
+        )
+      : {};
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
@@ -201,11 +210,11 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
                 {formatearNumero(kcal.comidas)}
                 <Text style={styles.kcalObjetivo}> / {formatearNumero(disponible)} kcal</Text>
               </Text>
-              <Text style={[styles.quedan, restantes === 0 && styles.pasado]}>
-                {restantes > 0
-                  ? `Te quedan ${formatearNumero(restantes)}`
-                  : `Pasaste ${formatearNumero(kcal.comidas - disponible)}`}
-              </Text>
+              {restantes > 0 ? (
+                <Text style={styles.quedan}>Te quedan {formatearNumero(restantes)}</Text>
+              ) : (
+                kcal.comidas > disponible && <Text style={styles.diaPasado}>{textoDiaPasado(dia === hoy)}</Text>
+              )}
             </View>
             <BarraProgreso porcentaje={porcentaje(kcal.comidas, disponible)} />
             {kcal.actividad > 0 && (
@@ -230,6 +239,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               desplegada={desplegadas[s.comida] ?? s.registros.length > 0}
               onAlternar={() => setDesplegadas((d) => ({ ...d, [s.comida]: !(d[s.comida] ?? s.registros.length > 0) }))}
               onAgregar={() => setMenu(s.comida)}
+              sugerencia={s.comida === 'snacks' ? undefined : reparto[s.comida]}
               // Sólo mirando un día anterior y si hay algo para copiar.
               onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
               onTocar={(r) => {
@@ -397,8 +407,10 @@ function Seccion({
   onAgregar,
   onCopiarAHoy,
   onTocar,
+  sugerencia,
 }: {
   seccion: SeccionDiario;
+  sugerencia?: PorcionDelDia; // lo que le toca de lo que queda (solo hoy y si todavía falta)
   desplegada: boolean;
   onAlternar: () => void;
   onAgregar: () => void;
@@ -422,11 +434,19 @@ function Seccion({
           style={styles.tituloSeccion}
           accessibilityRole="button"
           accessibilityState={{ expanded: desplegada }}
-          accessibilityLabel={`${nombre}, ${seccion.totales.kcal} kcal`}
+          accessibilityLabel={
+            sugerencia
+              ? `${nombre}, sugerido ${textoPorcion(sugerencia).replace('≈ ', 'unas ')}`
+              : `${nombre}, ${seccion.totales.kcal} kcal`
+          }
         >
           <Ionicons name={desplegada ? 'chevron-down' : 'chevron-forward'} size={18} color={colores.textoSecundario} />
           <Text style={styles.nombreSeccion}>{nombre}</Text>
-          <Text style={styles.kcalSeccion}>{formatearNumero(seccion.totales.kcal)} kcal</Text>
+          {sugerencia ? (
+            <Text style={styles.sugerencia}>{textoPorcion(sugerencia)}</Text>
+          ) : (
+            <Text style={styles.kcalSeccion}>{formatearNumero(seccion.totales.kcal)} kcal</Text>
+          )}
         </Pressable>
         {onCopiarAHoy && (
           <Pressable
@@ -549,7 +569,8 @@ const styles = StyleSheet.create({
   kcalComidas: { color: colores.texto, fontSize: 38, fontWeight: '800', flexShrink: 1 },
   kcalObjetivo: { color: colores.textoSecundario, fontSize: 15, fontWeight: '600' },
   quedan: { color: colores.acentoSuave, fontSize: 14, fontWeight: '800' },
-  pasado: { color: colores.acento },
+  diaPasado: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  sugerencia: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600' },
   nota: { color: colores.textoSecundario, fontSize: 12 },
   macros: { flexDirection: 'row', gap: 16, marginTop: 4 },
   macro: { flex: 1, gap: 4 },
