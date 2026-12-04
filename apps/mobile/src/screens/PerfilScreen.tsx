@@ -20,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
 import { KcalObjetivo } from '../components/perfil/KcalObjetivo';
 import { MetaPasos } from '../components/perfil/MetaPasos';
+import { RecordatorioPeso } from '../components/perfil/RecordatorioPeso';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useDatosDelDia } from '../estado/DatosDelDia';
@@ -35,6 +36,7 @@ import {
   leerVideosReportados,
 } from '../lib/almacenamiento';
 import { cancelarAvisoDescanso } from '../lib/avisoDescanso';
+import { cancelarRecordatorioPeso } from '../lib/avisoPeso';
 import { borrarMisDatos, mensajeErrorBorrado } from '../lib/borrarDatos';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
 import {
@@ -60,7 +62,7 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
-  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio } = useDatosDelDia();
+  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso } = useDatosDelDia();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
   // Solo en desarrollo: el onboarding de nuevo, encima de la app (no se desmonta nada ni se borran datos).
   const [bienvenida, setBienvenida] = useState(false);
@@ -114,6 +116,9 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
               trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
               accessibilityLabel="Mostrar el peso en Inicio"
             />
+          </View>
+          <View style={styles.tarjeta}>
+            <RecordatorioPeso recordatorio={config.recordatorioPeso} onCambiar={cambiarRecordatorioPeso} />
           </View>
         </Seccion>
 
@@ -257,6 +262,7 @@ function BorrarMisDatos() {
         borrarEnCelu: () =>
           reiniciar(async () => {
             await cancelarAvisoDescanso();
+            await cancelarRecordatorioPeso();
             await borrarTodoEnCelu();
           }),
       });

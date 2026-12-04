@@ -1,8 +1,15 @@
 import { CONFIGURACION_POR_DEFECTO, leerConfiguracion, validarMetaPasos } from './configuracion';
 
-test('la meta de pasos por defecto es 10.000, y el peso se ve en Inicio', () => {
+test('la meta de pasos por defecto es 10.000, el peso se ve en Inicio y el recordatorio está apagado', () => {
   expect(CONFIGURACION_POR_DEFECTO.metaPasos).toBe(10000);
   expect(CONFIGURACION_POR_DEFECTO.mostrarPesoEnInicio).toBe(true);
+  expect(CONFIGURACION_POR_DEFECTO.recordatorioPeso.activo).toBe(false);
+});
+
+test('el recordatorio guardado; si no cierra, apagado', () => {
+  const recordatorioPeso = { activo: true, hora: 7, minuto: 0, dias: [1, 4] };
+  expect(leerConfiguracion({ recordatorioPeso }).recordatorioPeso).toEqual(recordatorioPeso);
+  expect(leerConfiguracion({ recordatorioPeso: { activo: true } }).recordatorioPeso.activo).toBe(false);
 });
 
 describe('validarMetaPasos', () => {
@@ -30,6 +37,7 @@ describe('leerConfiguracion', () => {
 
   test('el peso oculto en Inicio, si se eligió; si lo guardado no es un sí o un no, se ve', () => {
     expect(leerConfiguracion({ metaPasos: 8000, mostrarPesoEnInicio: false })).toEqual({
+      ...CONFIGURACION_POR_DEFECTO,
       metaPasos: 8000,
       mostrarPesoEnInicio: false,
     });

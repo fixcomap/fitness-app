@@ -1,12 +1,19 @@
 // Configuración del usuario. Los valores por defecto viven acá; los que el
 // usuario cambia se guardan en el celu (ver almacenamiento).
 
+import { leerRecordatorioPeso, RECORDATORIO_PESO_POR_DEFECTO, type RecordatorioPeso } from './recordatorioPeso';
+
 export interface Configuracion {
   metaPasos: number;
   mostrarPesoEnInicio: boolean; // hay quien prefiere no verlo todos los días
+  recordatorioPeso: RecordatorioPeso; // apagado por defecto
 }
 
-export const CONFIGURACION_POR_DEFECTO: Configuracion = { metaPasos: 10000, mostrarPesoEnInicio: true };
+export const CONFIGURACION_POR_DEFECTO: Configuracion = {
+  metaPasos: 10000,
+  mostrarPesoEnInicio: true,
+  recordatorioPeso: RECORDATORIO_PESO_POR_DEFECTO,
+};
 
 export const META_PASOS_MINIMA = 1000;
 export const META_PASOS_MAXIMA = 50000;
@@ -29,6 +36,9 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
   if (guardada && typeof guardada === 'object' && 'mostrarPesoEnInicio' in guardada) {
     const mostrar = (guardada as { mostrarPesoEnInicio: unknown }).mostrarPesoEnInicio;
     if (typeof mostrar === 'boolean') config.mostrarPesoEnInicio = mostrar;
+  }
+  if (guardada && typeof guardada === 'object' && 'recordatorioPeso' in guardada) {
+    config.recordatorioPeso = leerRecordatorioPeso((guardada as { recordatorioPeso: unknown }).recordatorioPeso);
   }
   return config;
 }
