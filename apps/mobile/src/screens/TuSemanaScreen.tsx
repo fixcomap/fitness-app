@@ -8,11 +8,13 @@ import { TarjetaIdea } from '../components/analisis/TarjetaIdea';
 import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useComidas } from '../estado/Comidas';
+import { useMedidas } from '../estado/Medidas';
 import { usePerfilActual } from '../estado/Perfil';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { useResumenSemana } from '../hooks/useResumenSemana';
 import { cruzarEntrenoYProteina } from '../lib/analisis/entrenoComida';
 import { detectarEstancamiento } from '../lib/analisis/estancamiento';
+import { detectarRecomposicion } from '../lib/analisis/recomposicion';
 import { lineasResumen, mensajeResumenCoach, semanaConDatos, textoRangoSemana } from '../lib/analisis/semana';
 import { alimentosRecientes, restarDias } from '../lib/comida/diario';
 import { fuerzaConPesoEstable, mejorasDeLaSemana } from '../lib/entreno/fuerza';
@@ -38,6 +40,12 @@ export function TuSemanaScreen({
     [datos.sesiones, actual.desde, actual.hasta],
   );
   const destacado = fuerzaConPesoEstable(mejoras, actual.cambioPesoKg);
+  const { mediciones } = useMedidas();
+  // Con el peso apagado en Perfil, tampoco (sale de comparar las medidas con el peso).
+  const recomposicion = useMemo(
+    () => (datos.pesos ? detectarRecomposicion(mediciones, datos.pesos, actual.hasta) : null),
+    [mediciones, datos.pesos, actual.hasta],
+  );
   const cruce = useMemo(
     () =>
       cruzarEntrenoYProteina(actual.hasta, datos.diario, datos.sesiones, {
@@ -116,6 +124,10 @@ export function TuSemanaScreen({
                 `${buscarEjercicioPorId(m.ejercicioId)?.nombre ?? m.ejercicioId}: +${m.porcentaje} % (${formatearKg(m.antes)} → ${formatearKg(m.ahora)} kg)`,
             )}
           />
+        )}
+
+        {recomposicion && (
+          <TarjetaIdea icono="body-outline" titulo="Medidas y peso" texto={recomposicion.texto} />
         )}
 
         {cruce && (
