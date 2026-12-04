@@ -16,6 +16,7 @@ export interface AguaValor {
   // Suma una toma (hoy, salvo que se diga otro día); devuelve su id, para poder deshacerla.
   sumar: (ml: number, opciones?: { dia?: string; origen?: OrigenAgua; ahora?: Date }) => string;
   borrar: (id: string) => void;
+  reemplazar: (tomas: TomaAgua[]) => void; // lo usan las acciones del coach (aplicar y deshacer)
 }
 
 const Contexto = createContext<AguaValor | null>(null);
@@ -58,7 +59,12 @@ export function ProveedorAgua({ children }: { children: ReactNode }) {
   );
   const borrar = useCallback((id: string) => setTomas((t) => borrarToma(t, id)), []);
 
-  const valor = useMemo(() => ({ listo, tomas, objetivo, sumar, borrar }), [listo, tomas, objetivo, sumar, borrar]);
+  const reemplazar = useCallback((nuevas: TomaAgua[]) => setTomas(nuevas), []);
+
+  const valor = useMemo(
+    () => ({ listo, tomas, objetivo, sumar, borrar, reemplazar }),
+    [listo, tomas, objetivo, sumar, borrar, reemplazar],
+  );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
 

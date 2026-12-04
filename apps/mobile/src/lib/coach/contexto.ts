@@ -13,6 +13,7 @@ import { sumarDias } from '../fechas';
 import { claveDia } from '../pasosManuales';
 import { metasNutricion, type Lugar, type Nivel, type ObjetivoEntreno, type PerfilUsuario } from '../perfil';
 import type { Objetivo, Sexo } from '../calorias';
+import { totalDelDia as aguaDelDia, type TomaAgua } from '../agua';
 
 // El chat guarda 40 mensajes en el celular; a la API van solo los últimos 10.
 export const MAXIMO_MENSAJES_GUARDADOS = 40;
@@ -29,6 +30,7 @@ const MAXIMO_NOMBRE_RUTINA = 40;
 const MAXIMO_PASOS_DIA = 200_000;
 const MAXIMO_DURACION_MIN = 600;
 const MAXIMO_META_PASOS = 100_000;
+const MAXIMO_AGUA_DIA = 30_000;
 const DIAS_RESUMEN = 7;
 
 export interface MensajeChat {
@@ -46,6 +48,7 @@ export interface DiaResumen {
   entrenos: { nombre: string; ejercicios: number; duracionMin: number }[];
   pasos: number;
   kcalActividad: number; // caminata + entrenos, como en el resumen del día
+  aguaMl?: number; // solo si registra el agua
 }
 
 export interface ContextoCoach {
@@ -65,6 +68,8 @@ export interface ContextoCoach {
     kcalObjetivo: number;
     proteinasObjetivo: number; // g por día, el mismo objetivo que muestra la app
     metaPasos: number;
+    // Solo si registra el agua: sin esto, la API no deja que el coach la cargue (ni la menciona).
+    objetivoAguaMl?: number;
   };
   ultimos7Dias: DiaResumen[]; // hoy y los 6 días anteriores, del más viejo al más nuevo
   rutinas: Rutina[];
@@ -83,6 +88,8 @@ export interface DatosCoach {
   rutinas: readonly Rutina[];
   totalDelDia: TotalDelDia; // pasos del día (historial + sensor + cargas manuales)
   metaPasos: number; // de la configuración
+  // El agua, solo si la registra ("Registrar el agua" en Perfil); si no, null o sin pasar.
+  agua?: { tomas: readonly TomaAgua[]; objetivoMl: number } | null;
 }
 
 const recortar = (texto: string, maximo: number) => texto.trim().slice(0, maximo);
@@ -121,6 +128,7 @@ function resumenDia(fecha: string, d: DatosCoach): DiaResumen {
     })),
     pasos,
     kcalActividad: kcalCaminata(pasos, d.perfil.alturaCm, d.perfil.pesoKg) + redondear(kcalEntrenos),
+    ...(d.agua ? { aguaMl: Math.min(redondear(aguaDelDia(d.agua.tomas, fecha)), MAXIMO_AGUA_DIA) } : {}),
   };
 }
 
@@ -144,6 +152,7 @@ export function armarContexto(d: DatosCoach): ContextoCoach {
       kcalObjetivo: metas.kcal,
       proteinasObjetivo: metas.proteinas,
       metaPasos: Math.min(redondear(d.metaPasos), MAXIMO_META_PASOS),
+      ...(d.agua ? { objetivoAguaMl: redondear(d.agua.objetivoMl) } : {}),
     },
     ultimos7Dias: dias.map((fecha) => resumenDia(fecha, d)),
     rutinas: d.rutinas.slice(0, MAXIMO_RUTINAS).map((r) => ({

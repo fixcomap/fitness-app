@@ -17,6 +17,7 @@ const ICONO: Record<TipoAccion, NombreIcono> = {
   borrar_rutinas: 'trash-outline',
   registrar_comida: 'restaurant-outline',
   cargar_pasos: 'walk-outline',
+  cargar_agua: 'water-outline',
 };
 
 const FINAL: Record<Exclude<EstadoAccion, 'pendiente'>, string> = {

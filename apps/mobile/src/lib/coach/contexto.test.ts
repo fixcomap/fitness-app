@@ -57,6 +57,13 @@ const datos: DatosCoach = {
   rutinas: [rutina],
   totalDelDia: (clave) => ({ pasos: pasos[clave] ?? 0, minutos: 0 }),
   metaPasos: 8000,
+  agua: {
+    tomas: [
+      { id: 'a1', dia: '2026-11-26', ml: 500, creado: '2026-11-26T13:00:00.000Z', origen: 'app' },
+      { id: 'a2', dia: '2026-11-25', ml: 1750, creado: '2026-11-25T20:00:00.000Z', origen: 'coach' },
+    ],
+    objetivoMl: 2750,
+  },
 };
 const usuario = (texto: string): MensajeChat => ({ rol: 'usuario', texto });
 const coach = (texto: string): MensajeChat => ({ rol: 'coach', texto });
@@ -147,5 +154,27 @@ describe('armarPedido', () => {
   // La API valida este mismo archivo con su esquema (apps/api/test/pedidoApp.test.js).
   test('coincide con el pedido de ejemplo que valida la API', () => {
     expect(armarPedido([usuario('¿Cómo vengo esta semana?')], datos)).toEqual(pedidoEsperado);
+  });
+});
+
+describe('agua', () => {
+  const tomas = [
+    { id: 'a', dia: '2026-11-26', ml: 250, creado: '2026-11-26T10:00:00.000Z', origen: 'app' as const },
+    { id: 'b', dia: '2026-11-26', ml: 500, creado: '2026-11-26T15:00:00.000Z', origen: 'coach' as const },
+    { id: 'c', dia: '2026-11-25', ml: 1000, creado: '2026-11-25T15:00:00.000Z', origen: 'app' as const },
+  ];
+
+  test('si la registra: el objetivo en el perfil y lo de cada día', () => {
+    const c = armarContexto({ ...datos, agua: { tomas, objetivoMl: 2750 } });
+    expect(c.perfil.objetivoAguaMl).toBe(2750);
+    expect(c.ultimos7Dias.map((d) => d.aguaMl)).toEqual([0, 0, 0, 0, 0, 1000, 750]);
+  });
+
+  test('si no la registra (apagada), no va nada: el coach no la carga ni la menciona', () => {
+    for (const agua of [null, undefined]) {
+      const c = armarContexto({ ...datos, agua });
+      expect(c.perfil).not.toHaveProperty('objetivoAguaMl');
+      expect(c.ultimos7Dias.every((d) => !('aguaMl' in d))).toBe(true);
+    }
   });
 });

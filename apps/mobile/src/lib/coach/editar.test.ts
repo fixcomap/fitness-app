@@ -27,6 +27,8 @@ describe('qué se edita', () => {
   test('borrar rutinas y pasos de otro día no se editan', () => {
     expect(editorDe({ id: 'a', tipo: 'borrar_rutinas', rutinaIds: ['r1'] }, ahora)).toBeNull();
     expect(editorDe({ ...pasos, dia: '2026-11-25' }, ahora)).toBeNull();
+    // el agua es un número: si no es lo que quería, se cancela y se carga a mano
+    expect(editorDe({ id: 'a', tipo: 'cargar_agua', dia: '2026-11-26', ml: 500 }, ahora)).toBeNull();
   });
 });
 

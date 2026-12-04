@@ -120,7 +120,7 @@ test('con aplicar: registra la casera y crea el estimado de lo que no está', ()
       comida: 'almuerzo',
       items: [item(), item({ busqueda: 'chipá', estado: 'no-aplica', cantidad: { unidades: 4, porcion: 'chipá', gramosPorUnidad: 15 } })],
     },
-    { rutinas: [], diario: [], cargas: [] },
+    { rutinas: [], diario: [], cargas: [], agua: [] },
     {
       ahora: new Date(2026, 10, 26, 14),
       perfil: { alturaCm: 175, sexo: 'hombre' },

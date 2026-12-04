@@ -4,6 +4,7 @@
 // validar contra lo guardado (validarContraEstado) antes de aplicarlas.
 // Funciones puras: no tocan lo que reciben ni guardan nada.
 import { buscarEjercicioPorId } from '../../data/ejercicios';
+import { agregarToma, LIMITES_TOMA, textoMl, type TomaAgua } from '../agua';
 import { normalizar, type Alimento, type Nutrientes } from '../comida/alimentos';
 import { agregarRegistro, COMIDAS, etiquetaDia, NOMBRE_COMIDA, nuevoRegistro, restarDias, type Comida, type RegistroComida } from '../comida/diario';
 import { formatearDecimal, type Cantidad } from '../comida/porciones';
@@ -42,6 +43,7 @@ export const TIPOS_ACCION = [
   'borrar_rutinas',
   'registrar_comida',
   'cargar_pasos',
+  'cargar_agua',
 ] as const;
 export type TipoAccion = (typeof TIPOS_ACCION)[number];
 
@@ -68,7 +70,8 @@ export type AccionCoach =
   | { id: string; tipo: 'quitar_ejercicios'; rutinaId: string; ejercicioIds: string[] }
   | { id: string; tipo: 'borrar_rutinas'; rutinaIds: string[] }
   | { id: string; tipo: 'registrar_comida'; dia: string; comida: Comida; items: ItemComida[] }
-  | { id: string; tipo: 'cargar_pasos'; dia: string; unidad: TipoCarga; valor: number; hora?: string };
+  | { id: string; tipo: 'cargar_pasos'; dia: string; unidad: TipoCarga; valor: number; hora?: string }
+  | { id: string; tipo: 'cargar_agua'; dia: string; ml: number };
 
 export type AccionDe<T extends TipoAccion> = Extract<AccionCoach, { tipo: T }>;
 
@@ -184,6 +187,10 @@ export function leerAccion(x: unknown): AccionCoach | null {
       if (x.hora !== undefined && x.hora !== null && !esHora(x.hora)) return null;
       return { id, tipo: x.tipo, dia: x.dia, unidad: x.unidad, valor: x.valor, ...(esHora(x.hora) ? { hora: x.hora } : {}) };
     }
+    case 'cargar_agua': {
+      if (!esDia(x.dia) || !enRango(x.ml, LIMITES_TOMA.min, LIMITES_TOMA.max)) return null;
+      return { id, tipo: x.tipo, dia: x.dia, ml: Math.round(x.ml) };
+    }
     default:
       return null;
   }
@@ -207,11 +214,13 @@ export function leerRespuestaCoach(x: unknown): RespuestaCoach | null {
 
 // ── Estado de la app que tocan las acciones ──
 
-// Cada acción toca una sola de estas claves (lo que se guarda en el celu: rutinas, diario y cargas de pasos).
+// Cada acción toca una sola de estas claves (lo que se guarda en el celu: rutinas, diario, cargas de pasos y
+// agua).
 export interface EstadoApp {
   rutinas: Rutina[];
   diario: RegistroComida[];
   cargas: CargaPasos[];
+  agua: TomaAgua[];
 }
 export type ClaveEstado = keyof EstadoApp;
 
@@ -222,6 +231,7 @@ export const CLAVE_DE_ACCION: Record<TipoAccion, ClaveEstado> = {
   borrar_rutinas: 'rutinas',
   registrar_comida: 'diario',
   cargar_pasos: 'cargas',
+  cargar_agua: 'agua',
 };
 
 // Lo que hace falta para aplicar (y describir) acciones, además del estado.
@@ -306,7 +316,8 @@ export function validarContraEstado(accion: AccionCoach, estado: EstadoApp, ahor
         ? null
         : problema('no-existe-rutina', accion.rutinaIds.length === 1 ? 'Esa rutina ya no existe.' : 'Esas rutinas ya no existen.');
     case 'registrar_comida':
-    case 'cargar_pasos': {
+    case 'cargar_pasos':
+    case 'cargar_agua': {
       if (!diaPermitido(accion.dia, hoy)) {
         return problema('fecha-no-permitida', 'Solo se puede cargar hoy o en los 6 días anteriores.');
       }
@@ -367,6 +378,9 @@ export function conflictos(accion: AccionCoach, estado: EstadoApp): Conflicto[] 
       if (delDia === 0) return [];
       return [{ tipo: 'ya-cargado', mensaje: `Ese día ya tiene ${delDia === 1 ? '1 carga manual' : `${delDia} cargas manuales`}: esta se suma.` }];
     }
+    case 'cargar_agua':
+      // Tomar agua varias veces es lo normal: se suma sin avisar.
+      return [];
   }
 }
 
@@ -443,6 +457,11 @@ export function aplicar(accion: AccionCoach, estado: EstadoApp, entorno: Entorno
     const carga = crearCarga({ tipo: accion.unidad, valor: accion.valor, franja, registrado }, entorno.perfil, entorno.crearId());
     const cargas = [...estado.cargas, carga];
     return { ok: true, estadoNuevo: { ...estado, cargas }, deshacer: { accionId, clave: 'cargas', anterior: estado.cargas, vence } };
+  }
+  if (accion.tipo === 'cargar_agua') {
+    const toma = { id: entorno.crearId(), dia: accion.dia, ml: accion.ml, creado: entorno.ahora.toISOString(), origen: 'coach' as const };
+    const agua = agregarToma(estado.agua, toma, claveDia(entorno.ahora));
+    return { ok: true, estadoNuevo: { ...estado, agua }, deshacer: { accionId, clave: 'agua', anterior: estado.agua, vence } };
   }
   return { ok: false, problema: problema('no-existe', 'Acción desconocida.') };
 }
@@ -540,5 +559,14 @@ export function describir(accion: AccionCoach, estado: EstadoApp, entorno: Pick<
         lineas: [accion.hora ? `${linea} · hasta las ${accion.hora}` : linea],
       };
     }
+    case 'cargar_agua':
+      return { titulo: `Agua · ${etiquetaDia(accion.dia, hoy)}`, lineas: [textoAguaAccion(accion.ml)] };
   }
+}
+
+// "500 ml · 2 vasos", "250 ml · 1 vaso" o "330 ml".
+export function textoAguaAccion(ml: number): string {
+  const vasos = ml / 250;
+  if (!Number.isInteger(vasos)) return textoMl(ml);
+  return `${textoMl(ml)} · ${vasos} ${vasos === 1 ? 'vaso' : 'vasos'}`;
 }

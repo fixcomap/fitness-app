@@ -3,7 +3,7 @@ import { cambiarGramosPorUnidad, lineasComida, pideConfirmacion, segundosRestant
 
 const ahora = new Date(2026, 10, 26, 21, 30);
 const perfil = { alturaCm: 180, sexo: 'hombre' as const };
-const vacio: EstadoApp = { rutinas: [], diario: [], cargas: [] };
+const vacio: EstadoApp = { rutinas: [], diario: [], cargas: [], agua: [] };
 const base = { recientes: [], propios: [] };
 const estimado = { kcal: 250, proteinas: 10, carbos: 30, grasas: 10 };
 
