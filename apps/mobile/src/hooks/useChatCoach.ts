@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { useAgua } from '../estado/Agua';
 import { usePeso } from '../estado/Peso';
+import { useMetaAdaptativa } from './useMetaAdaptativa';
+import { useResumenSemana } from './useResumenSemana';
+import { semanaConDatos } from '../lib/analisis/semana';
 import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
@@ -40,6 +43,13 @@ export function useChatCoach(): ChatCoach {
   const { registros: diario } = useComidas();
   const { tomas, objetivo: objetivoAgua } = useAgua();
   const { pesos } = usePeso();
+  // La semana pasada (si tiene algo) y la meta que se ajusta sola (si está prendida): solo para el chat.
+  const { actual, anterior } = useResumenSemana();
+  const { resultado: metaAdaptativa } = useMetaAdaptativa();
+  const semana = useMemo(
+    () => (semanaConDatos(actual) ? { actual, anterior: semanaConDatos(anterior) ? anterior : null } : null),
+    [actual, anterior],
+  );
   // El agua va al coach solo si la registra: si no, ni la carga ni la menciona.
   const agua = useMemo(
     () => (config.registrarAgua ? { tomas, objetivoMl: objetivoAgua } : null),
@@ -56,13 +66,13 @@ export function useChatCoach(): ChatCoach {
   const control = useRef<AbortController | null>(null);
 
   const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
-  const datos = useRef({ perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos });
+  const datos = useRef({ perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos, semana, metaAdaptativa });
   useEffect(() => {
     actuales.current = mensajes;
   }, [mensajes]);
   useEffect(() => {
-    datos.current = { perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos };
-  }, [perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos]);
+    datos.current = { perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos, semana, metaAdaptativa };
+  }, [perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos, semana, metaAdaptativa]);
 
   useEffect(() => {
     let vigente = true;
