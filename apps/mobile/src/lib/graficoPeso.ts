@@ -28,41 +28,59 @@ export function restarDiasA(dia: string, dias: number): string {
   return new Date(Date.UTC(a, m - 1, d - dias)).toISOString().slice(0, 10);
 }
 
-function desdeDelRango(puntos: readonly PuntoPeso[], rango: RangoGrafico, hoy: string): string {
+// El día del borde izquierdo. En "Todo", el primer peso, o `inicio` si es anterior: así el gráfico del peso y
+// los de las medidas, que se ven juntos, arrancan el mismo día.
+export function desdeDelRango(
+  puntos: readonly { dia: string }[],
+  rango: RangoGrafico,
+  hoy: string,
+  inicio?: string,
+): string {
   const { dias } = RANGOS_GRAFICO.find((r) => r.id === rango)!;
-  const desde = dias === null ? (puntos[0]?.dia ?? hoy) : restarDiasA(hoy, dias);
+  const primero = [puntos[0]?.dia, inicio].filter((d): d is string => !!d).sort()[0];
+  const desde = dias === null ? (primero ?? hoy) : restarDiasA(hoy, dias);
   return diasEntre(desde, hoy) < DIAS_MINIMOS ? restarDiasA(hoy, DIAS_MINIMOS) : desde;
 }
 
 // Los pesos que entran en el rango.
-export function puntosDelRango(puntos: readonly PuntoPeso[], rango: RangoGrafico, hoy: string): PuntoPeso[] {
-  const desde = desdeDelRango(puntos, rango, hoy);
+export function puntosDelRango(
+  puntos: readonly PuntoPeso[],
+  rango: RangoGrafico,
+  hoy: string,
+  inicio?: string,
+): PuntoPeso[] {
+  const desde = desdeDelRango(puntos, rango, hoy, inicio);
   return puntos.filter((p) => p.dia >= desde && p.dia <= hoy);
 }
 
 // La línea de la tendencia en el rango: si hay pesos de antes, arranca en el borde izquierdo (interpolada), así
 // no empieza en el aire; y sigue hasta hoy.
-export function lineaTendencia(puntos: readonly PuntoPeso[], rango: RangoGrafico, hoy: string) {
-  const desde = desdeDelRango(puntos, rango, hoy);
-  const dentro = puntosDelRango(puntos, rango, hoy).map((p) => ({ dia: p.dia, kg: p.tendencia }));
+export function lineaTendencia(puntos: readonly PuntoPeso[], rango: RangoGrafico, hoy: string, inicio?: string) {
+  const desde = desdeDelRango(puntos, rango, hoy, inicio);
+  const dentro = puntosDelRango(puntos, rango, hoy, inicio).map((p) => ({ dia: p.dia, kg: p.tendencia }));
   if (dentro.length === 0) return [];
-  const inicio = tendenciaEn(puntos, desde);
-  const linea = inicio !== null && dentro[0].dia > desde ? [{ dia: desde, kg: inicio }, ...dentro] : dentro;
+  const enElBorde = tendenciaEn(puntos, desde);
+  const linea = enElBorde !== null && dentro[0].dia > desde ? [{ dia: desde, kg: enElBorde }, ...dentro] : dentro;
   const ultimo = linea[linea.length - 1];
   return ultimo.dia < hoy ? [...linea, { dia: hoy, kg: ultimo.kg }] : linea;
 }
 
 // Cada cuántos kg va una marca: que queden entre 3 y 6.
-function pasoMarcas(alto: number): number {
+export function pasoMarcas(alto: number): number {
   for (const paso of [0.5, 1, 2, 5, 10, 20]) if (alto / paso <= 5) return paso;
   return 50;
 }
 
 // La escala del gráfico: null si no hay pesos en el rango.
-export function escalaGrafico(puntos: readonly PuntoPeso[], rango: RangoGrafico, hoy: string): EscalaGrafico | null {
-  const dentro = puntosDelRango(puntos, rango, hoy);
+export function escalaGrafico(
+  puntos: readonly PuntoPeso[],
+  rango: RangoGrafico,
+  hoy: string,
+  inicio?: string,
+): EscalaGrafico | null {
+  const dentro = puntosDelRango(puntos, rango, hoy, inicio);
   if (dentro.length === 0) return null;
-  const valores = [...dentro.map((p) => p.kg), ...lineaTendencia(puntos, rango, hoy).map((p) => p.kg)];
+  const valores = [...dentro.map((p) => p.kg), ...lineaTendencia(puntos, rango, hoy, inicio).map((p) => p.kg)];
   let bajo = Math.min(...valores);
   let alto = Math.max(...valores);
   if (alto - bajo < KG_MINIMOS) {
@@ -75,7 +93,7 @@ export function escalaGrafico(puntos: readonly PuntoPeso[], rango: RangoGrafico,
   const maxKg = Math.ceil(alto / paso) * paso;
   const marcas: number[] = [];
   for (let kg = minKg; kg <= maxKg + 1e-9; kg += paso) marcas.push(Math.round(kg * 10) / 10);
-  return { desde: desdeDelRango(puntos, rango, hoy), hasta: hoy, minKg, maxKg, marcas };
+  return { desde: desdeDelRango(puntos, rango, hoy, inicio), hasta: hoy, minKg, maxKg, marcas };
 }
 
 // Dónde va un punto en un gráfico de ancho × alto (y crece hacia abajo).

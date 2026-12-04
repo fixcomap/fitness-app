@@ -14,15 +14,28 @@ import { textoKg, type PuntoPeso } from '../../lib/peso';
 import { colores } from '../../theme/tema';
 
 const ALTO = 180;
-const MARGEN_IZQUIERDO = 34; // los kg del eje
-const MARGEN_VERTICAL = 8; // que los puntos de arriba y abajo no se corten
-const ALTO_FECHAS = 18;
+// Los gráficos de medidas (GraficoMedida) usan los mismos márgenes, así las fechas quedan alineadas.
+export const MARGEN_IZQUIERDO = 34; // los kg del eje
+export const MARGEN_DERECHO = 6;
+export const MARGEN_VERTICAL = 8; // que los puntos de arriba y abajo no se corten
+export const ALTO_FECHAS = 18;
 
-// Peso real en puntos y tendencia en línea, en el rango elegido.
-export function GraficoPeso({ puntos, rango, hoy }: { puntos: readonly PuntoPeso[]; rango: RangoGrafico; hoy: string }) {
+// Peso real en puntos y tendencia en línea, en el rango elegido. `inicio`: la primera medición, para que en
+// "Todo" arranque el mismo día que los gráficos de medidas.
+export function GraficoPeso({
+  puntos,
+  rango,
+  hoy,
+  inicio,
+}: {
+  puntos: readonly PuntoPeso[];
+  rango: RangoGrafico;
+  hoy: string;
+  inicio?: string;
+}) {
   const [ancho, setAncho] = useState(0);
-  const escala = escalaGrafico(puntos, rango, hoy);
-  const dentro = puntosDelRango(puntos, rango, hoy);
+  const escala = escalaGrafico(puntos, rango, hoy, inicio);
+  const dentro = puntosDelRango(puntos, rango, hoy, inicio);
 
   if (!escala) {
     return (
@@ -32,13 +45,13 @@ export function GraficoPeso({ puntos, rango, hoy }: { puntos: readonly PuntoPeso
     );
   }
 
-  const anchoUtil = Math.max(0, ancho - MARGEN_IZQUIERDO - 6);
+  const anchoUtil = Math.max(0, ancho - MARGEN_IZQUIERDO - MARGEN_DERECHO);
   const altoUtil = ALTO - 2 * MARGEN_VERTICAL;
   const punto = (dia: string, kg: number) => {
     const { x, y } = posicionEn(escala, anchoUtil, altoUtil, dia, kg);
     return { x: x + MARGEN_IZQUIERDO, y: y + MARGEN_VERTICAL };
   };
-  const linea = lineaTendencia(puntos, rango, hoy)
+  const linea = lineaTendencia(puntos, rango, hoy, inicio)
     .map((p) => punto(p.dia, p.kg))
     .map(({ x, y }) => `${x},${y}`)
     .join(' ');

@@ -16,11 +16,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../components/Chip';
+import { GraficoMedida } from '../components/peso/GraficoMedida';
 import { GraficoPeso } from '../components/peso/GraficoPeso';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
+import { useMedidas } from '../estado/Medidas';
 import { usePeso } from '../estado/Peso';
 import { etiquetaDia } from '../lib/comida/diario';
-import { RANGOS_GRAFICO, type RangoGrafico } from '../lib/graficoPeso';
+import { cambioCintura, puntosMedida, textoCambioCm } from '../lib/graficoMedidas';
+import { desdeDelRango, RANGOS_GRAFICO, type RangoGrafico } from '../lib/graficoPeso';
+import { textoAproximado, textoCm } from '../lib/grasaCorporal';
 import { claveDia } from '../lib/pasosManuales';
 import {
   anotarPeso,
@@ -44,6 +48,7 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
   const { pesos, anotar, editar, borrar } = usePeso();
+  const { mediciones } = useMedidas();
   const hoy = claveDia(new Date());
   const [texto, setTexto] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -55,6 +60,11 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
   const deHoy = pesos.find((p) => p.dia === hoy);
   const semana = cambioTendencia(puntos, hoy, 7);
   const mes = cambioTendencia(puntos, hoy, 30);
+  // Los gráficos de cintura y grasa van debajo del del peso, con el mismo rango y desde el mismo día.
+  const primeraMedicion = mediciones[0]?.dia;
+  const desde = desdeDelRango(puntos, rango, hoy, primeraMedicion);
+  const ultimaMedicion = mediciones[mediciones.length - 1];
+  const cintura = cambioCintura(mediciones, desde, hoy);
 
   // Después de anotar o editar el peso más reciente: se ofrece (no se cambia solo) usarlo en el perfil.
   const ofrecerPerfil = (registros: readonly RegistroPeso[], dia: string, kg: number) => {
@@ -154,61 +164,88 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
           <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
         </Pressable>
 
+        {ultimo && (
+          <View style={styles.tarjeta}>
+            <Text style={styles.etiqueta}>Tendencia</Text>
+            <Text style={styles.tendencia}>
+              {textoKg(ultimo.tendencia)}
+              <Text style={styles.unidadGrande}> kg</Text>
+            </Text>
+            <View style={styles.filaCambios}>
+              <Cambio titulo="Última semana" kg={semana} />
+              <Cambio titulo="Último mes" kg={mes} />
+            </View>
+            <Text style={styles.ayuda}>
+              La tendencia suaviza las subidas y bajadas de un día (agua, sal, la hora): muestra hacia dónde vas.
+            </Text>
+          </View>
+        )}
+
+        {(ultimo || ultimaMedicion) && (
+          <View style={styles.tarjeta}>
+            <View style={styles.rangos}>
+              {RANGOS_GRAFICO.map((r) => (
+                <Chip key={r.id} texto={r.texto} activo={rango === r.id} onPress={() => setRango(r.id)} />
+              ))}
+            </View>
+            {ultimo && (
+              <>
+                <Text style={styles.tituloGrafico}>Peso</Text>
+                <GraficoPeso puntos={puntos} rango={rango} hoy={hoy} inicio={primeraMedicion} />
+                <View style={styles.leyenda}>
+                  <View style={styles.itemLeyenda}>
+                    <View style={styles.punto} />
+                    <Text style={styles.textoLeyenda}>Peso del día</Text>
+                  </View>
+                  <View style={styles.itemLeyenda}>
+                    <View style={styles.raya} />
+                    <Text style={styles.textoLeyenda}>Tendencia</Text>
+                  </View>
+                </View>
+              </>
+            )}
+            {ultimaMedicion && (
+              <>
+                <View style={[styles.encabezadoGrafico, ultimo && styles.separadoGrafico]}>
+                  <Text style={styles.tituloGrafico}>Cintura</Text>
+                  <Text style={styles.valorGrafico}>
+                    {textoCm(ultimaMedicion.cinturaCm)} cm{cintura !== null ? ` · ${textoCambioCm(cintura)}` : ''}
+                  </Text>
+                </View>
+                <GraficoMedida puntos={puntosMedida(mediciones, 'cintura')} serie="cintura" desde={desde} hoy={hoy} />
+                <View style={[styles.encabezadoGrafico, styles.separadoGrafico]}>
+                  <Text style={styles.tituloGrafico}>Grasa corporal estimada</Text>
+                  <Text style={styles.valorGrafico}>{textoAproximado(ultimaMedicion.porcentaje)}</Text>
+                </View>
+                <GraficoMedida puntos={puntosMedida(mediciones, 'grasa')} serie="grasa" desde={desde} hoy={hoy} />
+                <Text style={styles.ayuda}>
+                  La barra gris es el rango probable de cada estimación: cambios más chicos que eso pueden ser de la
+                  medición. La cintura sirve sola, aunque el peso no se mueva.
+                </Text>
+              </>
+            )}
+          </View>
+        )}
+
         {ultimo ? (
-          <>
-            <View style={styles.tarjeta}>
-              <Text style={styles.etiqueta}>Tendencia</Text>
-              <Text style={styles.tendencia}>
-                {textoKg(ultimo.tendencia)}
-                <Text style={styles.unidadGrande}> kg</Text>
-              </Text>
-              <View style={styles.filaCambios}>
-                <Cambio titulo="Última semana" kg={semana} />
-                <Cambio titulo="Último mes" kg={mes} />
-              </View>
-              <Text style={styles.ayuda}>
-                La tendencia suaviza las subidas y bajadas de un día (agua, sal, la hora): muestra hacia dónde vas.
-              </Text>
+          <View style={styles.seccion}>
+            <Text style={styles.tituloSeccion}>Registros</Text>
+            <View style={styles.tarjetaLista}>
+              {[...pesos].reverse().map((p, i) => (
+                <Pressable
+                  key={p.id}
+                  onPress={() => setEditando(p)}
+                  style={({ pressed }) => [styles.filaRegistro, i > 0 && styles.separador, pressed && styles.presionado]}
+                  accessibilityRole="button"
+                  accessibilityHint="Editar o borrar"
+                >
+                  <Text style={styles.diaRegistro}>{etiquetaDia(p.dia, hoy)}</Text>
+                  <Text style={styles.kgRegistro}>{textoKg(p.kg)} kg</Text>
+                  <Ionicons name="chevron-forward" size={16} color={colores.textoSecundario} />
+                </Pressable>
+              ))}
             </View>
-
-            <View style={styles.tarjeta}>
-              <View style={styles.rangos}>
-                {RANGOS_GRAFICO.map((r) => (
-                  <Chip key={r.id} texto={r.texto} activo={rango === r.id} onPress={() => setRango(r.id)} />
-                ))}
-              </View>
-              <GraficoPeso puntos={puntos} rango={rango} hoy={hoy} />
-              <View style={styles.leyenda}>
-                <View style={styles.itemLeyenda}>
-                  <View style={styles.punto} />
-                  <Text style={styles.textoLeyenda}>Peso del día</Text>
-                </View>
-                <View style={styles.itemLeyenda}>
-                  <View style={styles.raya} />
-                  <Text style={styles.textoLeyenda}>Tendencia</Text>
-                </View>
-              </View>
-            </View>
-
-            <View style={styles.seccion}>
-              <Text style={styles.tituloSeccion}>Registros</Text>
-              <View style={styles.tarjetaLista}>
-                {[...pesos].reverse().map((p, i) => (
-                  <Pressable
-                    key={p.id}
-                    onPress={() => setEditando(p)}
-                    style={({ pressed }) => [styles.filaRegistro, i > 0 && styles.separador, pressed && styles.presionado]}
-                    accessibilityRole="button"
-                    accessibilityHint="Editar o borrar"
-                  >
-                    <Text style={styles.diaRegistro}>{etiquetaDia(p.dia, hoy)}</Text>
-                    <Text style={styles.kgRegistro}>{textoKg(p.kg)} kg</Text>
-                    <Ionicons name="chevron-forward" size={16} color={colores.textoSecundario} />
-                  </Pressable>
-                ))}
-              </View>
-            </View>
-          </>
+          </View>
         ) : (
           <Text style={styles.ayuda}>
             Cuando anotes tu peso vas a ver la tendencia y el gráfico. Anotalo cuando quieras: no hace falta todos los
@@ -388,6 +425,10 @@ const styles = StyleSheet.create({
   valorCambio: { color: colores.texto, fontSize: 18, fontWeight: '800' },
   rangos: { flexDirection: 'row', gap: espacios.s },
   leyenda: { flexDirection: 'row', gap: espacios.m },
+  encabezadoGrafico: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: espacios.s },
+  separadoGrafico: { marginTop: espacios.s },
+  tituloGrafico: { color: colores.texto, fontSize: 15, fontWeight: '800' },
+  valorGrafico: { color: colores.textoSecundario, fontSize: 14, fontWeight: '700' },
   itemLeyenda: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   punto: { width: 8, height: 8, borderRadius: 4, backgroundColor: colores.textoSecundario },
   raya: { width: 16, height: 3, borderRadius: 2, backgroundColor: colores.acento },
