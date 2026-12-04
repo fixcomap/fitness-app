@@ -26,6 +26,7 @@ const medicion: MedicionCuerpo = {
   cuelloCm: 38,
   cinturaCm: 85,
   porcentaje: 16.1,
+  margen: 3,
 };
 
 test('las mediciones se guardan y se leen', async () => {

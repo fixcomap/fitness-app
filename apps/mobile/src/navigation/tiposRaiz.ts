@@ -18,6 +18,7 @@ export type RaizParamList = {
   EditarRutina: { id?: string; dia?: DiaSemana } | undefined;
   Perfil: undefined;
   Peso: undefined;
+  Medidas: undefined;
   BuscarAlimento: { dia: string; comida: Comida };
   EscanearCodigo: { dia: string; comida: Comida };
   FotoComida: { dia: string; comida: Comida };

@@ -39,7 +39,7 @@ const ERROR_KG = 'Escribí un peso entre 30 y 300 kg.';
 
 // Peso: anotar el de hoy, la tendencia (sin juicio: ni bien ni mal), el gráfico y los registros para editar o
 // borrar. Nunca se pide ni se insiste: se anota cuando uno quiere.
-export function PesoScreen({ onVolver }: { onVolver: () => void }) {
+export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void; onAbrirMedidas: () => void }) {
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
@@ -141,6 +141,18 @@ export function PesoScreen({ onVolver }: { onVolver: () => void }) {
             deHoy && <Text style={styles.ayuda}>Hoy anotaste {textoKg(deHoy.kg)} kg. Si anotás otro, lo reemplaza.</Text>
           )}
         </View>
+
+        <Pressable
+          onPress={onAbrirMedidas}
+          style={({ pressed }) => [styles.tarjeta, styles.filaEnlace, pressed && styles.presionado]}
+          accessibilityRole="button"
+        >
+          <View style={styles.flex}>
+            <Text style={styles.textoEnlace}>Medidas y grasa corporal</Text>
+            <Text style={styles.ayuda}>Con una cinta métrica: cuello y cintura{perfil.sexo === 'mujer' ? ', y cadera' : ''}.</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
+        </Pressable>
 
         {ultimo ? (
           <>
@@ -321,6 +333,9 @@ function EditorPeso({ registro, hoy, onCerrar, onGuardar, onBorrar }: HojaEditar
 const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   presionado: { opacity: 0.8 },
+  flex: { flex: 1 },
+  filaEnlace: { flexDirection: 'row', alignItems: 'center' },
+  textoEnlace: { color: colores.texto, fontSize: 16, fontWeight: '700' },
   apagado: { opacity: 0.4 },
   encabezado: {
     flexDirection: 'row',

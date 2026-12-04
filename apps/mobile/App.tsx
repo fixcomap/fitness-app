@@ -7,6 +7,7 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ProveedorComidas } from './src/estado/Comidas';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
+import { ProveedorMedidas } from './src/estado/Medidas';
 import { ProveedorPerfil, usePerfil } from './src/estado/Perfil';
 import { ProveedorPeso } from './src/estado/Peso';
 import { ProveedorReinicio } from './src/estado/Reinicio';
@@ -36,9 +37,11 @@ function Puerta() {
       <ProveedorEntreno>
         <ProveedorComidas>
           <ProveedorPeso>
-            <NavigationContainer theme={tema}>
-              <Raiz />
-            </NavigationContainer>
+            <ProveedorMedidas>
+              <NavigationContainer theme={tema}>
+                <Raiz />
+              </NavigationContainer>
+            </ProveedorMedidas>
           </ProveedorPeso>
         </ProveedorComidas>
       </ProveedorEntreno>

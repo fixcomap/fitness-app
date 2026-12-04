@@ -1,5 +1,6 @@
-// Estimación de grasa corporal con cinta métrica: la fórmula de la Marina de EE. UU. (US Navy), versión en cm.
-// Es una estimación, no un estudio médico: por eso se muestra como un rango (±3 puntos) y sin etiquetas.
+// Estimación de grasa corporal: combina la fórmula de la Marina de EE. UU. (cinta métrica, versión en cm) con
+// la de Deurenberg (IMC y edad), en un promedio ponderado por lo precisa que es cada una. Es una estimación, no
+// un estudio médico: se muestra el valor central aproximado y un rango probable, sin etiquetas.
 // Todo lo de este archivo son funciones puras; el guardado está en almacenamiento.ts.
 //
 // Referencia: J. A. Hodgdon y M. B. Beckett, "Prediction of percent body fat for U.S. Navy men from body
@@ -9,6 +10,13 @@
 // LibreTexts, Physiology Labs, 3.2.04); el test la compara con la versión original en pulgadas.
 //   Hombres: 495 / (1,0324 − 0,19077 × log10(cintura − cuello) + 0,15456 × log10(altura)) − 450
 //   Mujeres: 495 / (1,29579 − 0,35004 × log10(cintura + cadera − cuello) + 0,22100 × log10(altura)) − 450
+// Error estándar de la estimación (SEE) contra pesaje hidrostático: 3,52 puntos en hombres (informe 84-11) y
+// ~4,0 en mujeres (informe 84-29, ADA146456: 4,04 en la muestra de la Marina).
+//
+// Deurenberg, Weststrate y Seidell, "Body mass index as a measure of body fatness: age- and sex-specific
+// prediction formulas", British Journal of Nutrition 65 (1991): 105–114, https://pubmed.ncbi.nlm.nih.gov/2043597/
+// Fórmula para adultos (mayores de 15 años, como todos los usuarios de la app):
+//   1,20 × IMC + 0,23 × edad − 10,8 × sexo − 5,4   (sexo: 1 hombre, 0 mujer), con SEE 4,1 puntos.
 import type { Sexo } from './calorias';
 
 export interface MedidasCuerpo {
@@ -23,7 +31,18 @@ export interface MedicionCuerpo extends MedidasCuerpo {
   medido: string; // ISO
   sexo: Sexo;
   alturaCm: number; // la del perfil al medir
-  porcentaje: number; // estimado, con un decimal
+  edad?: number; // la del perfil al medir (para Deurenberg)
+  pesoKg?: number; // la tendencia del peso al medir, o el del perfil (para Deurenberg)
+  porcentaje: number; // estimado (combinado), con un decimal
+  margen: number; // ± puntos del rango probable, con un decimal
+}
+
+// Datos del perfil (y el peso) que usa la fórmula de Deurenberg.
+export interface DatosPersona {
+  sexo: Sexo;
+  alturaCm: number;
+  edad: number;
+  pesoKg: number;
 }
 
 // Lo que puede medir un adulto (cm). Afuera de esto, es un error de tipeo o de unidad.
@@ -35,7 +54,17 @@ export const LIMITES_MEDIDAS = {
 
 // Un resultado fuera de esto no es posible: algo se midió mal.
 const PORCENTAJE_POSIBLE = { min: 2, max: 70 };
-export const MARGEN_PUNTOS = 3;
+
+// Errores estándar (puntos de % de grasa) de cada fórmula, de los estudios citados arriba.
+export const ERROR_MARINA: Record<Sexo, number> = { hombre: 3.52, mujer: 4.04 };
+export const ERROR_DEURENBERG = 4.1;
+// Los errores de las dos fórmulas no son independientes (las dos miden el cuerpo desde afuera y se equivocan
+// parecido con la misma contextura): se supone una correlación de 0,5, así el combinado no promete de más.
+const CORRELACION_ERRORES = 0.5;
+// Con la Marina sola el rango era de ±3 puntos: el combinado lo achica en proporción a su error, nunca por
+// debajo de ±2,5.
+export const MARGEN_MARINA = 3;
+export const MARGEN_MINIMO = 2.5;
 
 const redondear1 = (x: number) => Math.round(x * 10) / 10;
 
@@ -57,6 +86,39 @@ export function porcentajeGrasa(sexo: Sexo, alturaCm: number, m: MedidasCuerpo):
   return (
     495 / (1.29579 - 0.35004 * Math.log10(m.cinturaCm + caderaCm - m.cuelloCm) + 0.221 * Math.log10(alturaCm)) - 450
   );
+}
+
+// Deurenberg (adultos): con el IMC, la edad y el sexo.
+export function porcentajeDeurenberg({ sexo, alturaCm, edad, pesoKg }: DatosPersona): number {
+  const imc = pesoKg / (alturaCm / 100) ** 2;
+  return 1.2 * imc + 0.23 * edad - 10.8 * (sexo === 'hombre' ? 1 : 0) - 5.4;
+}
+
+export interface EstimacionGrasa {
+  porcentaje: number; // combinado
+  margen: number; // ± puntos
+  marina: number;
+  deurenberg: number;
+}
+
+// Promedio ponderado por la inversa de la varianza de cada fórmula. El margen sale del error del combinado
+// (con errores correlacionados) en proporción al de la Marina sola, con un mínimo de ±2,5. Si las dos
+// fórmulas no coinciden (por ejemplo, alguien musculoso, con IMC alto y cintura chica), el rango se abre hasta
+// cubrir las dos: mejor honesto que angosto.
+export function estimarGrasa(persona: DatosPersona, m: MedidasCuerpo): EstimacionGrasa {
+  const marina = porcentajeGrasa(persona.sexo, persona.alturaCm, m);
+  const deurenberg = porcentajeDeurenberg(persona);
+  const a = ERROR_MARINA[persona.sexo];
+  const b = ERROR_DEURENBERG;
+  const pesoMarina = b ** 2 / (a ** 2 + b ** 2);
+  const pesoDeurenberg = 1 - pesoMarina;
+  const porcentaje = pesoMarina * marina + pesoDeurenberg * deurenberg;
+  const errorCombinado = Math.sqrt(
+    pesoMarina ** 2 * a ** 2 + pesoDeurenberg ** 2 * b ** 2 + 2 * pesoMarina * pesoDeurenberg * CORRELACION_ERRORES * a * b,
+  );
+  const hastaLaMasLejana = Math.max(Math.abs(porcentaje - marina), Math.abs(porcentaje - deurenberg));
+  const margen = Math.max(MARGEN_MINIMO, (MARGEN_MARINA * errorCombinado) / a, hastaLaMasLejana);
+  return { porcentaje, margen, marina, deurenberg };
 }
 
 export type ErroresMedidas = Partial<Record<keyof MedidasCuerpo | 'general', string>>;
@@ -86,40 +148,78 @@ export function validarMedidas(sexo: Sexo, alturaCm: number, m: Partial<MedidasC
   return {};
 }
 
-// El rango que se muestra: ±3 puntos alrededor del estimado (nunca menos de 2 %).
-export function rangoGrasa(porcentaje: number): { desde: number; hasta: number } {
-  const centro = Math.round(porcentaje);
-  return { desde: Math.max(PORCENTAJE_POSIBLE.min, centro - MARGEN_PUNTOS), hasta: centro + MARGEN_PUNTOS };
+// El rango probable: el estimado ± el margen, en números enteros (nunca menos de 2 %).
+export function rangoGrasa(porcentaje: number, margen: number): { desde: number; hasta: number } {
+  return {
+    desde: Math.max(PORCENTAJE_POSIBLE.min, Math.round(porcentaje - margen)),
+    hasta: Math.round(porcentaje + margen),
+  };
 }
 
-// "16–22 %".
-export function textoRango(porcentaje: number): string {
-  const { desde, hasta } = rangoGrasa(porcentaje);
-  return `${desde}–${hasta} %`;
+// "≈ 16 %": el valor central, grande.
+export const textoAproximado = (porcentaje: number) => `≈ ${Math.round(porcentaje)} %`;
+
+// "probablemente entre 13 y 19 %": debajo, chico.
+export function textoProbable(porcentaje: number, margen: number): string {
+  const { desde, hasta } = rangoGrasa(porcentaje, margen);
+  return `probablemente entre ${desde} y ${hasta} %`;
 }
 
 export const ACLARACION_GRASA = 'Es una estimación con cinta métrica, no un estudio médico.';
 
-export interface NuevaMedicion extends MedidasCuerpo {
+// Dónde medir, con el número que tiene en la ilustración. La cadera, sólo en mujeres.
+export interface PuntoMedida {
+  numero: number;
+  campo: keyof MedidasCuerpo;
+  nombre: string;
+  donde: string;
+}
+
+export function puntosDeMedida(sexo: Sexo): PuntoMedida[] {
+  const puntos: PuntoMedida[] = [
+    { numero: 1, campo: 'cuelloCm', nombre: 'Cuello', donde: 'Justo debajo de la nuez.' },
+    {
+      numero: 2,
+      campo: 'cinturaCm',
+      nombre: 'Cintura',
+      donde: sexo === 'hombre' ? 'A la altura del ombligo.' : 'En la parte más angosta, entre las costillas y el ombligo.',
+    },
+  ];
+  if (sexo === 'mujer') {
+    puntos.push({ numero: 3, campo: 'caderaCm', nombre: 'Cadera', donde: 'En la parte más ancha de la cola.' });
+  }
+  return puntos;
+}
+
+export const CONSEJOS_MEDIR: readonly string[] = [
+  'A la mañana, antes de comer.',
+  'Relajado, parado derecho y sin meter panza.',
+  'La cinta firme, sin apretar la piel, y paralela al piso.',
+  'Medí dos veces cada lugar: si no coinciden, una tercera.',
+];
+
+export interface NuevaMedicion extends MedidasCuerpo, DatosPersona {
   dia: string;
   medido: string;
-  sexo: Sexo;
-  alturaCm: number;
 }
 
 // Guarda una medición con su resultado. Una por día: si ese día ya había una, la reemplaza (con el mismo id).
 export function anotarMedicion(mediciones: readonly MedicionCuerpo[], nueva: NuevaMedicion, id: string): MedicionCuerpo[] {
   const anterior = mediciones.find((m) => m.dia === nueva.dia);
+  const { porcentaje, margen } = estimarGrasa(nueva, nueva);
   const medicion: MedicionCuerpo = {
     id: anterior?.id ?? id,
     dia: nueva.dia,
     medido: nueva.medido,
     sexo: nueva.sexo,
     alturaCm: nueva.alturaCm,
+    edad: nueva.edad,
+    pesoKg: Math.round(nueva.pesoKg * 10) / 10,
     cuelloCm: redondear1(nueva.cuelloCm),
     cinturaCm: redondear1(nueva.cinturaCm),
     ...(nueva.sexo === 'mujer' && nueva.caderaCm !== undefined && { caderaCm: redondear1(nueva.caderaCm) }),
-    porcentaje: redondear1(porcentajeGrasa(nueva.sexo, nueva.alturaCm, nueva)),
+    porcentaje: redondear1(porcentaje),
+    margen: redondear1(margen),
   };
   return [...mediciones.filter((m) => m.dia !== nueva.dia), medicion].sort((a, b) => a.dia.localeCompare(b.dia));
 }
@@ -147,12 +247,16 @@ export function leerMedicionesGuardadas(datos: unknown): MedicionCuerpo[] {
       enRango(m.cuelloCm, LIMITES_MEDIDAS.cuelloCm) &&
       enRango(m.cinturaCm, LIMITES_MEDIDAS.cinturaCm) &&
       (m.caderaCm === undefined || enRango(m.caderaCm, LIMITES_MEDIDAS.caderaCm)) &&
+      (m.edad === undefined || enRango(m.edad, { min: 10, max: 120 })) &&
+      (m.pesoKg === undefined || enRango(m.pesoKg, { min: 20, max: 400 })) &&
+      (m.margen === undefined || enRango(m.margen, { min: MARGEN_MINIMO, max: 40 })) &&
       enRango(m.porcentaje, PORCENTAJE_POSIBLE),
   );
   const porDia = new Map<string, MedicionCuerpo>();
   for (const m of validas) {
     const otra = porDia.get(m.dia);
-    if (!otra || m.medido > otra.medido) porDia.set(m.dia, m);
+    // Las de antes de combinar con Deurenberg no tienen margen: eran de la Marina sola, ±3.
+    if (!otra || m.medido > otra.medido) porDia.set(m.dia, { ...m, margen: m.margen ?? MARGEN_MARINA });
   }
   return [...porDia.values()].sort((a, b) => a.dia.localeCompare(b.dia));
 }
