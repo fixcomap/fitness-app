@@ -6,6 +6,16 @@ test('la meta de pasos por defecto es 10.000, el peso se ve en Inicio y el recor
   expect(CONFIGURACION_POR_DEFECTO.recordatorioPeso.activo).toBe(false);
 });
 
+test('la meta de agua: por defecto la calcula el peso; la escrita a mano se guarda; si no vale, vuelve al peso', () => {
+  expect(CONFIGURACION_POR_DEFECTO.metaAguaMl).toBeNull();
+  expect(leerConfiguracion({}).metaAguaMl).toBeNull();
+  expect(leerConfiguracion({ metaAguaMl: 3000 }).metaAguaMl).toBe(3000);
+  expect(leerConfiguracion({ metaAguaMl: 3020 }).metaAguaMl).toBe(3000);
+  expect(leerConfiguracion({ metaAguaMl: 50 }).metaAguaMl).toBeNull();
+  expect(leerConfiguracion({ metaAguaMl: '3000' }).metaAguaMl).toBeNull();
+  expect(leerConfiguracion({ metaAguaMl: null }).metaAguaMl).toBeNull();
+});
+
 test('el recordatorio guardado; si no cierra, apagado', () => {
   const recordatorioPeso = { activo: true, hora: 7, minuto: 0, dias: [1, 4] };
   expect(leerConfiguracion({ recordatorioPeso }).recordatorioPeso).toEqual(recordatorioPeso);

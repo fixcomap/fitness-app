@@ -1,5 +1,6 @@
 // Agua del día: cada vez que se toma algo se anota una toma (ml) en su día; el total del día es la suma.
-// El objetivo sale del peso (35 ml por kg, redondeado a un vaso, entre 1,5 y 4 litros). Es sólo un registro:
+// El objetivo sale del peso (35 ml por kg, redondeado a un vaso, entre 1,5 y 4 litros), salvo que se escriba
+// a mano en Perfil. Es sólo un registro:
 // no reta ni insiste si no se llega. Funciones puras; el guardado está en almacenamiento.ts.
 import { DIAS_GUARDADOS, restarDias } from './comida/diario';
 import { formatearNumero } from './formato';
@@ -25,6 +26,21 @@ export const LIMITES_TOMA = { min: 50, max: 5000 } as const;
 export function objetivoAgua(pesoKg: number): number {
   const redondeado = Math.round((pesoKg * ML_POR_KG) / VASO_ML) * VASO_ML;
   return Math.min(OBJETIVO_AGUA.max, Math.max(OBJETIVO_AGUA.min, redondeado));
+}
+
+// La meta escrita a mano en Perfil: de 50 en 50 ml, entre 1 y 6 litros.
+export const META_AGUA = { min: 1000, max: 6000, paso: 50 } as const;
+
+// Devuelve la meta redondeada a 50 ml, o null si no es válida.
+export function validarMetaAgua(valor: number): number | null {
+  if (!Number.isFinite(valor)) return null;
+  const redondeada = Math.round(valor / META_AGUA.paso) * META_AGUA.paso;
+  return redondeada >= META_AGUA.min && redondeada <= META_AGUA.max ? redondeada : null;
+}
+
+// El objetivo del día: la meta escrita a mano si hay (ya no sigue al peso); si no, la calculada por el peso.
+export function objetivoAguaDe(pesoKg: number, metaManual: number | null): number {
+  return metaManual ?? objetivoAgua(pesoKg);
 }
 
 export const tomaValida = (ml: number) => Number.isFinite(ml) && ml >= LIMITES_TOMA.min && ml <= LIMITES_TOMA.max;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { guardarConfiguracion, leerConfiguracionGuardada } from '../lib/almacenamiento';
 import { programarRecordatorioPeso } from '../lib/avisoPeso';
+import { validarMetaAgua } from '../lib/agua';
 import { CONFIGURACION_POR_DEFECTO, validarMetaPasos, type Configuracion } from '../lib/configuracion';
 import type { RecordatorioPeso } from '../lib/recordatorioPeso';
 
@@ -51,6 +52,18 @@ export function useConfiguracion() {
     });
   }, []);
 
+  // null: vuelve a calcularse por el peso. Devuelve la meta guardada, o null si no es válida.
+  const cambiarMetaAgua = useCallback((valor: number | null) => {
+    const meta = valor === null ? null : validarMetaAgua(valor);
+    if (valor !== null && meta === null) return null;
+    setConfig((actual) => {
+      const nueva = { ...actual, metaAguaMl: meta };
+      guardarConfiguracion(nueva).catch(() => {});
+      return nueva;
+    });
+    return meta;
+  }, []);
+
   // Sólo lo guarda: programar los avisos lo hace quien lo cambia (avisoPeso.ts), que pide el permiso.
   const cambiarRecordatorioPeso = useCallback((recordatorioPeso: RecordatorioPeso) => {
     setConfig((actual) => {
@@ -61,7 +74,14 @@ export function useConfiguracion() {
   }, []);
 
   return useMemo(
-    () => ({ config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso, cambiarRegistrarAgua }),
-    [config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso, cambiarRegistrarAgua],
+    () => ({
+      config,
+      cambiarMetaPasos,
+      cambiarMostrarPesoEnInicio,
+      cambiarRecordatorioPeso,
+      cambiarRegistrarAgua,
+      cambiarMetaAgua,
+    }),
+    [config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso, cambiarRegistrarAgua, cambiarMetaAgua],
   );
 }

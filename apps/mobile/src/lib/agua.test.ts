@@ -3,11 +3,13 @@ import {
   borrarToma,
   leerAguaGuardada,
   objetivoAgua,
+  objetivoAguaDe,
   progresoAgua,
   textoLitros,
   textoMl,
   tomasDelDia,
   totalDelDia,
+  validarMetaAgua,
   type TomaAgua,
 } from './agua';
 
@@ -86,4 +88,22 @@ test('leer lo guardado: descarta lo inválido', () => {
   const datos = [buena, { ...buena, id: 'x', ml: 9000 }, { ...buena, id: 'y', dia: 'ayer' }, { ...buena, id: 'z', origen: 'otro' }, null];
   expect(leerAguaGuardada(JSON.parse(JSON.stringify(datos)))).toEqual([buena]);
   expect(leerAguaGuardada('x')).toEqual([]);
+});
+
+describe('meta de agua a mano', () => {
+  test('sin meta a mano, sigue al peso; con meta a mano, queda fija aunque cambie el peso', () => {
+    expect(objetivoAguaDe(80, null)).toBe(2750);
+    expect(objetivoAguaDe(70, null)).toBe(2500);
+    expect(objetivoAguaDe(80, 3000)).toBe(3000);
+    expect(objetivoAguaDe(70, 3000)).toBe(3000);
+  });
+
+  test('se redondea a 50 ml, entre 1 y 6 litros', () => {
+    expect(validarMetaAgua(2730)).toBe(2750);
+    expect(validarMetaAgua(1000)).toBe(1000);
+    expect(validarMetaAgua(6000)).toBe(6000);
+    expect(validarMetaAgua(900)).toBeNull();
+    expect(validarMetaAgua(6100)).toBeNull();
+    expect(validarMetaAgua(Number.NaN)).toBeNull();
+  });
 });
