@@ -84,3 +84,16 @@ test('Tu semana: el peso se ve por defecto, el aviso de los lunes está apagado 
     resumenCerrado: null,
   });
 });
+
+test('la meta adaptativa: apagada por defecto; lo guardado se lee y lo inválido se descarta', () => {
+  expect(CONFIGURACION_POR_DEFECTO.metaAdaptativa).toBe(false);
+  expect(CONFIGURACION_POR_DEFECTO.metaAdaptativaRespondida).toBeNull();
+  expect(leerConfiguracion({ metaAdaptativa: true, metaAdaptativaRespondida: '2026-12-07' })).toMatchObject({
+    metaAdaptativa: true,
+    metaAdaptativaRespondida: '2026-12-07',
+  });
+  expect(leerConfiguracion({ metaAdaptativa: 1, metaAdaptativaRespondida: 7 })).toMatchObject({
+    metaAdaptativa: false,
+    metaAdaptativaRespondida: null,
+  });
+});

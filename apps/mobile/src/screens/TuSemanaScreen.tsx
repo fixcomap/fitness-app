@@ -3,6 +3,8 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
+import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
+import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { useResumenSemana } from '../hooks/useResumenSemana';
 import { lineasResumen, mensajeResumenCoach, semanaConDatos, textoRangoSemana } from '../lib/analisis/semana';
 import { colores, espacios, radios } from '../theme/tema';
@@ -19,6 +21,7 @@ export function TuSemanaScreen({
   const insets = useSafeAreaInsets();
   const { habilitado: coachHabilitado } = useCoachHabilitado();
   const { actual, anterior } = useResumenSemana();
+  const metaAdaptativa = useMetaAdaptativa();
   const conDatos = semanaConDatos(actual);
   const lineas = lineasResumen(actual, semanaConDatos(anterior) ? anterior : null);
 
@@ -60,6 +63,14 @@ export function TuSemanaScreen({
                 <Text style={styles.valor}>{l.valor}</Text>
               </View>
             ))}
+          </View>
+        )}
+
+        {/* La meta que se ajusta sola, si está prendida y tiene algo para proponer esta semana */}
+        {metaAdaptativa.pendiente && (
+          <View style={styles.tarjeta}>
+            <Text style={styles.subtitulo}>Tu meta de kcal</Text>
+            <MetaAdaptativa estado={metaAdaptativa} conInterruptor={false} />
           </View>
         )}
 
@@ -109,6 +120,7 @@ const styles = StyleSheet.create({
   comparacion: { color: colores.textoSecundario, fontSize: 13, marginTop: 2 },
   valor: { color: colores.texto, fontSize: 18, fontWeight: '800' },
   ayuda: { color: colores.textoSecundario, fontSize: 14, lineHeight: 20 },
+  subtitulo: { color: colores.texto, fontSize: 17, fontWeight: '800', marginBottom: 6 },
   botonCoach: {
     flexDirection: 'row',
     alignItems: 'center',

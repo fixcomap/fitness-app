@@ -18,6 +18,8 @@ export interface Configuracion {
   pesoEnResumen: boolean; // el peso en "Tu semana" (cambio, estancamiento, recomposición); se puede apagar
   recordatorioResumen: RecordatorioResumen; // aviso de los lunes, apagado por defecto
   resumenCerrado: string | null; // el lunes de la última tarjeta de "Tu semana" cerrada en Inicio
+  metaAdaptativa: boolean; // meta de kcal que se ajusta sola (propone, no aplica); apagada por defecto
+  metaAdaptativaRespondida: string | null; // el lunes de la semana en que se aceptó o se dejó pasar la propuesta
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
@@ -29,6 +31,8 @@ export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   pesoEnResumen: true,
   recordatorioResumen: RECORDATORIO_RESUMEN_POR_DEFECTO,
   resumenCerrado: null,
+  metaAdaptativa: false,
+  metaAdaptativaRespondida: null,
 };
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -71,6 +75,10 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
     if (typeof g.pesoEnResumen === 'boolean') config.pesoEnResumen = g.pesoEnResumen;
     if ('recordatorioResumen' in g) config.recordatorioResumen = leerRecordatorioResumen(g.recordatorioResumen);
     if (typeof g.resumenCerrado === 'string' && DIA.test(g.resumenCerrado)) config.resumenCerrado = g.resumenCerrado;
+    if (typeof g.metaAdaptativa === 'boolean') config.metaAdaptativa = g.metaAdaptativa;
+    if (typeof g.metaAdaptativaRespondida === 'string' && DIA.test(g.metaAdaptativaRespondida)) {
+      config.metaAdaptativaRespondida = g.metaAdaptativaRespondida;
+    }
   }
   return config;
 }

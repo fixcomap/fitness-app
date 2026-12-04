@@ -19,11 +19,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
 import { KcalObjetivo } from '../components/perfil/KcalObjetivo';
+import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
 import { MetaAgua } from '../components/perfil/MetaAgua';
 import { MetaPasos } from '../components/perfil/MetaPasos';
 import { RecordatorioPeso } from '../components/perfil/RecordatorioPeso';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import { buscarEjercicioPorId } from '../data/ejercicios';
+import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { programarRecordatorioResumen } from '../lib/avisoResumen';
 import { useAgua } from '../estado/Agua';
 import { useDatosDelDia } from '../estado/DatosDelDia';
@@ -75,6 +77,7 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
     cambiar,
   } = useDatosDelDia();
   const { objetivoPorPeso } = useAgua();
+  const metaAdaptativa = useMetaAdaptativa();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
   // Solo en desarrollo: el onboarding de nuevo, encima de la app (no se desmonta nada ni se borran datos).
   const [bienvenida, setBienvenida] = useState(false);
@@ -174,6 +177,9 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
               sexo={perfil.sexo}
               onCambiar={(kcalPersonalizadas) => guardar({ ...perfil, kcalPersonalizadas })}
             />
+          </View>
+          <View style={styles.tarjeta}>
+            <MetaAdaptativa estado={metaAdaptativa} onCambiarActiva={(activa) => cambiar({ metaAdaptativa: activa })} />
           </View>
           <View style={styles.tarjeta}>
             <MetaPasos meta={config.metaPasos} onCambiar={cambiarMetaPasos} />
