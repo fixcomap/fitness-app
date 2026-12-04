@@ -17,6 +17,7 @@ import {
   armarResultados,
   BUSQUEDA_VACIA,
   buscarGuardados,
+  conLiquidoDetectado,
   claveItem,
   esErrorLimite,
   textoVerMas,
@@ -96,7 +97,7 @@ export function BuscarAlimentoScreen({
     () =>
       alimentosRecientes(registros)
         .filter((alimento) => !ingrediente || alimento.origen !== 'plato')
-        .map((alimento): ItemResultado => ({ tipo: 'alimento', alimento })),
+        .map((alimento): ItemResultado => ({ tipo: 'alimento', alimento: conLiquidoDetectado(alimento) })),
     [registros, ingrediente],
   );
   const listaFavoritos = useMemo(

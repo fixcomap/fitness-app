@@ -25,6 +25,8 @@ import {
   categoriaOff,
   identidadProducto,
   mismoProducto,
+  conLiquidoDetectado,
+  esBebidaPorNombre,
   esCodigoArgentino,
   esNombreLatino,
   kcalCorregidas,
@@ -673,5 +675,90 @@ describe('Argentina antes que otros países', () => {
       '6410405337832',
       '0758104007882',
     ]);
+  });
+});
+
+describe('bebidas por el nombre', () => {
+  // Como vienen de Open Food Facts (Argentina): sin unidad de volumen, sin categorías y "cada 100 g".
+  const bebida = (code: string, product_name: string, brands: string, kcal: number, carbos: number) => ({
+    code,
+    product_name,
+    brands,
+    nutrition_data_per: '100g',
+    nutriments: { 'energy-kcal_100g': kcal, proteins_100g: 0, carbohydrates_100g: carbos, fat_100g: 0 },
+  });
+  const coca = bebida('7790895000782', 'Coca', 'Cocacola', 42, 10.6);
+  const zero = bebida('7790895067570', 'Coca-Cola Zero', 'Coca-Cola', 0, 0);
+  const levite = bebida('7799155000982', 'Levite sabor a Pomelo', 'Villa del sur', 35, 8.5);
+
+  test('gaseosas, aguas, jugos, leches, cervezas, mate o té: bebidas', () => {
+    for (const nombre of [
+      'Coca',
+      'Cocacola',
+      'Coca-Cola Zero',
+      'Levité Pomelo',
+      'Agua mineral',
+      'Jugo de naranja',
+      'Néctar de durazno',
+      'Cerveza rubia',
+      'Leche entera',
+      'Chocolatada',
+      'Yogur bebible frutilla',
+      'Bebida isotónica',
+      'Energizante',
+      'Té verde listo para tomar',
+      'Mate cocido listo',
+      'Soda',
+    ]) {
+      expect([nombre, esBebidaPorNombre(nombre)]).toEqual([nombre, true]);
+    }
+  });
+
+  test('salvo lo que el nombre dice que es sólido', () => {
+    for (const nombre of [
+      'Dulce de leche',
+      'Chocolate con leche',
+      'Galletitas de agua',
+      'Alfajor de chocolate',
+      'Leche en polvo',
+      'Helado de dulce de leche',
+      'Queso cremoso',
+      'Yogur firme frutilla',
+      'Yerba mate',
+      'Té en saquitos',
+      'Colación', // "cola" sólo como palabra entera
+      'Pan lactal',
+    ]) {
+      expect([nombre, esBebidaPorNombre(nombre)]).toEqual([nombre, false]);
+    }
+  });
+
+  test('Coca de Cocacola, Coca-Cola Zero y Levite: líquidas, densidad 1, "/ 100 ml" y en ml', () => {
+    for (const p of [coca, zero, levite]) {
+      const a = alimentoDesdeOff(p)!;
+      expect([p.product_name, a.liquido, a.densidad]).toEqual([p.product_name, true, 1]);
+      expect(subtituloAlimento(a)).toMatch(/kcal \/ 100 ml$/);
+      expect(cantidadInicial(a)).toMatchObject({ modo: 'ml' });
+    }
+    expect(subtituloAlimento(alimentoDesdeOff(coca)!)).toBe('Cocacola · 42 kcal / 100 ml');
+  });
+
+  test('los guardados antes del arreglo, sin líquido: al leerlos y al recordarlos, pasan a líquidos', () => {
+    const viejos = [coca, zero, levite].map((p) => {
+      const { liquido: _l, densidad: _d, ...sinLiquido } = alimentoDesdeOff(p)!;
+      return sinLiquido;
+    });
+    const leidos = leerProductosGuardados(JSON.parse(JSON.stringify(viejos)));
+    expect(leidos.map((a) => [a.nombre, a.liquido, a.densidad])).toEqual([
+      ['Coca', true, 1],
+      ['Coca-Cola Zero', true, 1],
+      ['Levite sabor a Pomelo', true, 1],
+    ]);
+    expect(subtituloAlimento(leidos[0])).toBe('Cocacola · 42 kcal / 100 ml');
+    expect(recordarProducto([], viejos[1])[0]).toMatchObject({ liquido: true, densidad: 1 });
+    expect(buscarGuardados(leidos, 'coca').every((a) => a.liquido)).toBe(true);
+    // lo demás queda igual
+    const alfajor = { ...viejos[0], nombre: 'Alfajor triple' };
+    expect(conLiquidoDetectado(alfajor)).toBe(alfajor);
   });
 });

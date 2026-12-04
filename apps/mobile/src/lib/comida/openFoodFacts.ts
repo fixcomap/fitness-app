@@ -123,10 +123,31 @@ const CATEGORIAS_BEBIDAS = [
 // Lo que está en esas categorías pero no se toma así: leche en polvo, jugos en polvo, concentrados.
 const NO_ES_LIQUIDO = /powder|dried|dehydrated|instant|concentrate/;
 
+// Nombres de bebidas ("Coca", "Levité Pomelo", "Leche entera"), salvo que digan algo sólido ("Dulce de leche",
+// "Galletitas de agua", "Yerba mate", "Té en saquitos").
+const NOMBRE_BEBIDA =
+  /\b(gaseosas?|coca|cocacola|cola|sodas?|aguas?|jugos?|nectar(es)?|cervezas?|levite|bebibles?|bebidas?|leches?|chocolatadas?|te|mate|energizantes?|isotonicas?)\b/;
+const NOMBRE_SOLIDO =
+  /\b(dulce de leche|chocolates? con leche|galletitas?|galletas?|alfajor(es)?|en polvo|helados?|quesos?|yogur(es)? firmes?|yerba|saquitos?)\b/;
+
+export function esBebidaPorNombre(nombre: string): boolean {
+  const t = textoBusqueda(nombre);
+  return NOMBRE_BEBIDA.test(t) && !NOMBRE_SOLIDO.test(t);
+}
+
+// Un envasado guardado antes de que se detectaran bien las bebidas: si por el nombre es una, pasa a líquido
+// (densidad 1: los valores de Open Food Facts de las bebidas son cada 100 ml). Así no depende de cuándo se
+// guardó.
+export function conLiquidoDetectado(alimento: Alimento): Alimento {
+  if (alimento.origen !== 'envasado' || alimento.liquido || !esBebidaPorNombre(alimento.nombre)) return alimento;
+  return { ...alimento, densidad: 1, liquido: true };
+}
+
 // Si el producto se toma en ml (una bebida, una leche, un aceite): por la unidad que declara Open Food
 // Facts del envase o de la porción, por el texto del contenido ("1,5 L", "200 ml"), porque sus valores son
-// cada 100 ml, o porque es de una categoría de bebidas (y no en polvo ni concentrado).
+// cada 100 ml, porque es de una categoría de bebidas (y no en polvo ni concentrado) o por el nombre.
 export function esLiquidoOff(producto: Record<string, unknown>): boolean {
+  if (esBebidaPorNombre(texto(producto.product_name_es) || texto(producto.product_name))) return true;
   if (VOLUMEN.test(texto(producto.product_quantity_unit)) || VOLUMEN.test(texto(producto.serving_quantity_unit))) {
     return true;
   }
@@ -490,7 +511,10 @@ export function textoVerMas(mas: readonly ItemResultado[]): string {
 export const MAXIMO_PRODUCTOS_GUARDADOS = 200;
 
 export function recordarProducto(guardados: readonly Alimento[], producto: Alimento): Alimento[] {
-  return [sinSinonimos(producto), ...guardados.filter((a) => a.id !== producto.id)].slice(0, MAXIMO_PRODUCTOS_GUARDADOS);
+  return [conLiquidoDetectado(sinSinonimos(producto)), ...guardados.filter((a) => a.id !== producto.id)].slice(
+    0,
+    MAXIMO_PRODUCTOS_GUARDADOS,
+  );
 }
 
 export function buscarPorCodigo(guardados: readonly Alimento[], codigo: string): Alimento | null {
@@ -508,6 +532,7 @@ export function leerProductosGuardados(datos: unknown): Alimento[] {
   return datos
     .map(leerAlimento)
     .filter((a): a is Alimento => a !== null && a.origen === 'envasado')
+    .map(conLiquidoDetectado)
     .slice(0, MAXIMO_PRODUCTOS_GUARDADOS);
 }
 
