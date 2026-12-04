@@ -108,6 +108,42 @@ test('el peso es opcional: la tendencia, el último pesaje y los cambios (que pu
   assert.strictEqual(con({ tendenciaKg: 79.4, ultimoPesaje: '2026-11-25', cambio7DiasKg: -50 }), false);
 });
 
+test('la semana y la meta adaptativa son opcionales y se validan', () => {
+  const semana = {
+    desde: '2026-11-23',
+    hasta: '2026-11-29',
+    diasConComidas: 6,
+    kcalPromedio: 2140,
+    proteinaPromedio: 128,
+    entrenos: 3,
+    pasosPromedio: 7450,
+    aguaPromedioMl: 2100,
+    cambioPesoKg: -0.3,
+  };
+  const con = (cambiar) => {
+    const pedido = pedidoValido();
+    cambiar(pedido.contexto);
+    return esquemaPedidoCoach.safeParse(pedido).success;
+  };
+  assert.strictEqual(con(() => {}), true);
+  assert.strictEqual(con((c) => (c.semana = { actual: semana, anterior: { ...semana, desde: '2026-11-16', hasta: '2026-11-22' } })), true);
+  // sin agua, sin peso ni promedios de comida (no hay): vale igual
+  assert.strictEqual(
+    con((c) => (c.semana = { actual: { desde: '2026-11-23', hasta: '2026-11-29', diasConComidas: 0, entrenos: 0, pasosPromedio: 0 } })),
+    true,
+  );
+  assert.strictEqual(con((c) => (c.semana = { actual: { ...semana, diasConComidas: 8 } })), false);
+  assert.strictEqual(con((c) => (c.semana = { actual: { ...semana, desde: 'el lunes' } })), false);
+  assert.strictEqual(con((c) => (c.semana = { actual: { ...semana, cambioPesoKg: 50 } })), false);
+  assert.strictEqual(
+    con((c) => (c.metaAdaptativa = { estado: 'propuesta', gastoEstimado: 2450, metaActual: 2000, metaPropuesta: 2100 })),
+    true,
+  );
+  assert.strictEqual(con((c) => (c.metaAdaptativa = { estado: 'faltanDatos' })), true);
+  assert.strictEqual(con((c) => (c.metaAdaptativa = { estado: 'aplicada' })), false);
+  assert.strictEqual(con((c) => (c.metaAdaptativa = { estado: 'propuesta', metaPropuesta: -5 })), false);
+});
+
 test('rechaza pedidos sin mensajes, con el último del coach o con datos inválidos (hoy, ids de rutina)', () => {
   const casos = [
     (p) => (p.mensajes = []),

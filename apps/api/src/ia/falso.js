@@ -127,6 +127,18 @@ function respuestaCoach(mensajes, contexto) {
       ],
     };
   }
+  if (/semana|progreso/.test(texto)) {
+    const semana = contexto?.semana?.actual;
+    if (!semana) return { texto: 'Todavía no tengo el resumen de tu semana.', acciones: [] };
+    const meta =
+      contexto?.metaAdaptativa?.estado === 'propuesta'
+        ? ` La app te propone ${contexto.metaAdaptativa.metaPropuesta} kcal por día.`
+        : '';
+    return {
+      texto: `La semana pasada entrenaste ${semana.entrenos} veces y caminaste ${semana.pasosPromedio} pasos por día.${meta}`,
+      acciones: [],
+    };
+  }
   if (/agua|vaso/.test(texto)) {
     if (contexto?.perfil?.objetivoAguaMl === undefined) {
       return { texto: 'Para cargar agua, activá "Registrar el agua" en Perfil.', acciones: [] };

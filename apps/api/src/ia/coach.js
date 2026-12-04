@@ -29,6 +29,20 @@ const ejercicioRutina = z.object({
   rango: z.object({ min: entero(REPS.min, REPS.max), max: entero(REPS.min, REPS.max) }),
 });
 
+// El resumen de una semana (lunes a domingo) de "Tu semana" en la app. Lo que no hay (agua sin registrar,
+// peso apagado o sin pesos) no viene.
+const resumenSemana = z.object({
+  desde: fecha,
+  hasta: fecha,
+  diasConComidas: entero(0, 7),
+  kcalPromedio: z.number().min(0).max(20000).optional(),
+  proteinaPromedio: z.number().min(0).max(2000).optional(),
+  entrenos: entero(0, 50),
+  pasosPromedio: entero(0, 200000),
+  aguaPromedioMl: entero(0, 30000).optional(),
+  cambioPesoKg: z.number().min(-30).max(30).optional(),
+});
+
 // Los datos del celu que van con cada pedido del coach (y del consejo del día).
 const esquemaContexto = z.object({
   // La fecha del celular ("AAAA-MM-DD"): así no depende de la zona horaria del servidor.
@@ -85,6 +99,17 @@ const esquemaContexto = z.object({
       ultimoPesaje: fecha,
       cambio7DiasKg: z.number().min(-30).max(30).optional(),
       cambio30DiasKg: z.number().min(-60).max(60).optional(),
+    })
+    .optional(),
+  // Opcionales, solo en el chat (no en el consejo del día): la última semana terminada y la anterior, y la meta
+  // de kcal que se ajusta sola si la activó en la app.
+  semana: z.object({ actual: resumenSemana, anterior: resumenSemana.optional() }).optional(),
+  metaAdaptativa: z
+    .object({
+      estado: z.enum(['faltanDatos', 'faltanComidas', 'propuesta']),
+      gastoEstimado: z.number().min(0).max(10000).optional(),
+      metaActual: z.number().min(0).max(10000).optional(),
+      metaPropuesta: z.number().min(0).max(10000).optional(),
     })
     .optional(),
   rutinas: z
