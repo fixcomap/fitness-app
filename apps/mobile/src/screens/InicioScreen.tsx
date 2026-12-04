@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AvisoFuenteActividad } from '../components/actividad/AvisoFuenteActividad';
 import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
 import { TarjetaCoach } from '../components/inicio/TarjetaCoach';
+import { TarjetaAguaChica } from '../components/inicio/TarjetaAguaChica';
 import { TarjetaPeso } from '../components/inicio/TarjetaPeso';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useConsejoDelDia } from '../hooks/useConsejoDelDia';
@@ -184,6 +185,9 @@ export function InicioScreen({
         {config.mostrarPesoEnInicio && (
           <TarjetaPeso tendencia={peso.tendencia} cambioSemana={peso.cambioSemana} onPress={onAbrirPeso} />
         )}
+
+        {/* Agua (se puede apagar desde Perfil) */}
+        {config.registrarAgua && <TarjetaAguaChica onAbrir={() => onIrA('comida')} />}
 
         {/* Permiso del podómetro o aviso de Android */}
         <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} onAbrirAjustes={fuente.abrirAjustes} />

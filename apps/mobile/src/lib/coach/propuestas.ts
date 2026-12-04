@@ -31,6 +31,8 @@ function lineaPropuesta({ accion, estado }: AccionGuardada, rutinas: readonly Ru
       return `registrar ${NOMBRE_COMIDA[accion.comida].toLowerCase()} del ${accion.dia} (${plural(accion.items.length, 'alimento', 'alimentos')}, ${estado})`;
     case 'cargar_pasos':
       return `cargar ${accion.valor} ${accion.unidad} del ${accion.dia} (${estado})`;
+    case 'cargar_agua':
+      return `cargar ${accion.ml} ml de agua del ${accion.dia} (${estado})`;
   }
 }
 

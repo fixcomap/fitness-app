@@ -127,6 +127,15 @@ function respuestaCoach(mensajes, contexto) {
       ],
     };
   }
+  if (/agua|vaso/.test(texto)) {
+    if (contexto?.perfil?.objetivoAguaMl === undefined) {
+      return { texto: 'Para cargar agua, activá "Registrar el agua" en Perfil.', acciones: [] };
+    }
+    return {
+      texto: 'Te dejo 2 vasos de agua (500 ml) para cargar.',
+      acciones: [{ tipo: 'cargar_agua', dia: hoy, ml: 500 }],
+    };
+  }
   if (/camin|km|pasos/.test(texto)) {
     return {
       texto: 'Te dejo 3 km de caminata para cargar.',

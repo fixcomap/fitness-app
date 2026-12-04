@@ -1,18 +1,23 @@
 // Configuración del usuario. Los valores por defecto viven acá; los que el
 // usuario cambia se guardan en el celu (ver almacenamiento).
 
+import { validarMetaAgua } from './agua';
 import { leerRecordatorioPeso, RECORDATORIO_PESO_POR_DEFECTO, type RecordatorioPeso } from './recordatorioPeso';
 
 export interface Configuracion {
   metaPasos: number;
   mostrarPesoEnInicio: boolean; // hay quien prefiere no verlo todos los días
   recordatorioPeso: RecordatorioPeso; // apagado por defecto
+  registrarAgua: boolean; // si se apaga, no se ven las tarjetas de agua (lo anotado queda guardado)
+  metaAguaMl: number | null; // null: la calcula el peso (35 ml/kg); con un número, queda fija
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   metaPasos: 10000,
   mostrarPesoEnInicio: true,
   recordatorioPeso: RECORDATORIO_PESO_POR_DEFECTO,
+  registrarAgua: true,
+  metaAguaMl: null,
 };
 
 export const META_PASOS_MINIMA = 1000;
@@ -39,6 +44,14 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
   }
   if (guardada && typeof guardada === 'object' && 'recordatorioPeso' in guardada) {
     config.recordatorioPeso = leerRecordatorioPeso((guardada as { recordatorioPeso: unknown }).recordatorioPeso);
+  }
+  if (guardada && typeof guardada === 'object' && 'registrarAgua' in guardada) {
+    const registrar = (guardada as { registrarAgua: unknown }).registrarAgua;
+    if (typeof registrar === 'boolean') config.registrarAgua = registrar;
+  }
+  if (guardada && typeof guardada === 'object' && 'metaAguaMl' in guardada) {
+    const meta = (guardada as { metaAguaMl: unknown }).metaAguaMl;
+    if (typeof meta === 'number') config.metaAguaMl = validarMetaAgua(meta);
   }
   return config;
 }

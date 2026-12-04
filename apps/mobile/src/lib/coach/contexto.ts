@@ -13,6 +13,8 @@ import { sumarDias } from '../fechas';
 import { claveDia } from '../pasosManuales';
 import { metasNutricion, type Lugar, type Nivel, type ObjetivoEntreno, type PerfilUsuario } from '../perfil';
 import type { Objetivo, Sexo } from '../calorias';
+import { totalDelDia as aguaDelDia, type TomaAgua } from '../agua';
+import { cambioTendencia, redondearKg, tendenciaPeso, type RegistroPeso } from '../peso';
 
 // El chat guarda 40 mensajes en el celular; a la API van solo los últimos 10.
 export const MAXIMO_MENSAJES_GUARDADOS = 40;
@@ -29,6 +31,7 @@ const MAXIMO_NOMBRE_RUTINA = 40;
 const MAXIMO_PASOS_DIA = 200_000;
 const MAXIMO_DURACION_MIN = 600;
 const MAXIMO_META_PASOS = 100_000;
+const MAXIMO_AGUA_DIA = 30_000;
 const DIAS_RESUMEN = 7;
 
 export interface MensajeChat {
@@ -46,6 +49,7 @@ export interface DiaResumen {
   entrenos: { nombre: string; ejercicios: number; duracionMin: number }[];
   pasos: number;
   kcalActividad: number; // caminata + entrenos, como en el resumen del día
+  aguaMl?: number; // solo si registra el agua
 }
 
 export interface ContextoCoach {
@@ -65,9 +69,20 @@ export interface ContextoCoach {
     kcalObjetivo: number;
     proteinasObjetivo: number; // g por día, el mismo objetivo que muestra la app
     metaPasos: number;
+    // Solo si registra el agua: sin esto, la API no deja que el coach la cargue (ni la menciona).
+    objetivoAguaMl?: number;
   };
   ultimos7Dias: DiaResumen[]; // hoy y los 6 días anteriores, del más viejo al más nuevo
+  // Solo si anotó algún peso. La tendencia, no el peso de un día; los cambios, si hay pesos de antes.
+  peso?: PesoCoach;
   rutinas: Rutina[];
+}
+
+export interface PesoCoach {
+  tendenciaKg: number;
+  ultimoPesaje: string; // 'AAAA-MM-DD'
+  cambio7DiasKg?: number;
+  cambio30DiasKg?: number;
 }
 
 export interface PedidoCoach {
@@ -83,6 +98,35 @@ export interface DatosCoach {
   rutinas: readonly Rutina[];
   totalDelDia: TotalDelDia; // pasos del día (historial + sensor + cargas manuales)
   metaPasos: number; // de la configuración
+  // El agua, solo si la registra ("Registrar el agua" en Perfil); si no, null o sin pasar.
+  agua?: { tomas: readonly TomaAgua[]; objetivoMl: number } | null;
+  pesos?: readonly RegistroPeso[]; // los anotados (solo el chat: el consejo del día no los usa)
+}
+
+// Lo que acepta la API (y un peso posible).
+const LIMITES_TENDENCIA = { min: 30, max: 300 } as const;
+const LIMITE_CAMBIO = { 7: 30, 30: 60 } as const;
+
+// La tendencia del peso hasta hoy y cuánto cambió en 7 y 30 días. Sin pesos (o con uno fuera de lo posible),
+// nada: el coach no lo menciona. Los pesos de días futuros no cuentan.
+export function pesoParaCoach(pesos: readonly RegistroPeso[], hoy: string): PesoCoach | undefined {
+  const puntos = tendenciaPeso(pesos.filter((p) => p.dia <= hoy));
+  const ultimo = puntos.at(-1);
+  if (!ultimo) return undefined;
+  const tendenciaKg = redondearKg(ultimo.tendencia);
+  if (tendenciaKg < LIMITES_TENDENCIA.min || tendenciaKg > LIMITES_TENDENCIA.max) return undefined;
+  const cambio = (dias: 7 | 30) => {
+    const kg = cambioTendencia(puntos, hoy, dias);
+    return kg === null || Math.abs(kg) > LIMITE_CAMBIO[dias] ? undefined : redondearKg(kg) + 0; // + 0: sin −0
+  };
+  const cambio7DiasKg = cambio(7);
+  const cambio30DiasKg = cambio(30);
+  return {
+    tendenciaKg,
+    ultimoPesaje: ultimo.dia,
+    ...(cambio7DiasKg !== undefined ? { cambio7DiasKg } : {}),
+    ...(cambio30DiasKg !== undefined ? { cambio30DiasKg } : {}),
+  };
 }
 
 const recortar = (texto: string, maximo: number) => texto.trim().slice(0, maximo);
@@ -121,6 +165,7 @@ function resumenDia(fecha: string, d: DatosCoach): DiaResumen {
     })),
     pasos,
     kcalActividad: kcalCaminata(pasos, d.perfil.alturaCm, d.perfil.pesoKg) + redondear(kcalEntrenos),
+    ...(d.agua ? { aguaMl: Math.min(redondear(aguaDelDia(d.agua.tomas, fecha)), MAXIMO_AGUA_DIA) } : {}),
   };
 }
 
@@ -128,6 +173,7 @@ export function armarContexto(d: DatosCoach): ContextoCoach {
   const { perfil } = d;
   const metas = metasNutricion(perfil);
   const dias = Array.from({ length: DIAS_RESUMEN }, (_, i) => claveDia(sumarDias(d.ahora, i - (DIAS_RESUMEN - 1))));
+  const peso = d.pesos ? pesoParaCoach(d.pesos, claveDia(d.ahora)) : undefined;
   return {
     hoy: claveDia(d.ahora),
     perfil: {
@@ -144,8 +190,10 @@ export function armarContexto(d: DatosCoach): ContextoCoach {
       kcalObjetivo: metas.kcal,
       proteinasObjetivo: metas.proteinas,
       metaPasos: Math.min(redondear(d.metaPasos), MAXIMO_META_PASOS),
+      ...(d.agua ? { objetivoAguaMl: redondear(d.agua.objetivoMl) } : {}),
     },
     ultimos7Dias: dias.map((fecha) => resumenDia(fecha, d)),
+    ...(peso ? { peso } : {}),
     rutinas: d.rutinas.slice(0, MAXIMO_RUTINAS).map((r) => ({
       id: r.id,
       nombre: recortar(r.nombre, MAXIMO_NOMBRE_RUTINA),

@@ -16,6 +16,7 @@ export const colores = {
   verde: '#5DBE7A', // meta cumplida
   verdeFondo: '#1F3326',
   verdePista: '#2C4334',
+  agua: '#5AA9E6', // el color del agua (no es bien ni mal)
 } as const;
 
 export const radios = {

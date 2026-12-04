@@ -22,6 +22,7 @@ export function editorDe(accion: AccionCoach, ahora: Date): Editor | null {
     case 'cargar_pasos':
       return accion.dia === claveDia(ahora) ? 'pasos' : null;
     case 'borrar_rutinas':
+    case 'cargar_agua': // es un número: si no es lo que quería, se cancela y se carga a mano
       return null;
   }
 }

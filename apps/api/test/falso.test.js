@@ -72,6 +72,15 @@ test('cada pedido de prueba da acciones que pasan la validación sin descartes',
     ['caminé 3 km', ['cargar_pasos']],
     ['hola', []],
   ];
+  const conAgua = { ...contexto, perfil: { ...contexto.perfil, objetivoAguaMl: 2750 } };
+  assert.deepStrictEqual(
+    leerRespuestaCoach(pedir('tomé 2 vasos de agua', conAgua), conAgua).acciones.map(({ tipo, ml }) => [tipo, ml]),
+    [['cargar_agua', 500]],
+  );
+  // si no registra el agua, no la carga y le dice dónde activarla
+  const sinAgua = pedir('tomé 2 vasos de agua');
+  assert.deepStrictEqual(sinAgua.acciones, []);
+  assert.match(sinAgua.texto, /Registrar el agua/);
   for (const [texto, tipos] of casos) {
     const r = leerRespuestaCoach(pedir(texto), contexto);
     assert.deepStrictEqual(

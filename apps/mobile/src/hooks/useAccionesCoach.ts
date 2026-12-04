@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAgua } from '../estado/Agua';
 import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
@@ -30,7 +31,7 @@ const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).s
 type ActualizarChat = (cambio: (mensajes: MensajeGuardado[]) => MensajeGuardado[]) => void;
 
 export interface AccionesCoach {
-  estado: EstadoApp; // rutinas, diario y cargas como están ahora
+  estado: EstadoApp; // rutinas, diario, cargas y agua como están ahora
   base: BaseLocal; // dónde se buscan los alimentos de registrar_comida
   perfil: EntornoAcciones['perfil'];
   // Lo último aplicado, mientras se puede deshacer (6 s): con el chat y el título de su tarjeta.
@@ -58,9 +59,13 @@ export function useAccionesCoach(actualizarChat: ActualizarChat): AccionesCoach 
   const { perfil, cargas, reemplazarCargas, fuente, estadoFuente } = useDatosDelDia();
   const { rutinas, reemplazarRutinas } = useEntreno();
   const { registros, propios, reemplazarRegistros } = useComidas();
+  const { tomas, reemplazar: reemplazarAgua } = useAgua();
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
 
-  const estado = useMemo<EstadoApp>(() => ({ rutinas, diario: registros, cargas }), [rutinas, registros, cargas]);
+  const estado = useMemo<EstadoApp>(
+    () => ({ rutinas, diario: registros, cargas, agua: tomas }),
+    [rutinas, registros, cargas, tomas],
+  );
   const base = useMemo<BaseLocal>(() => ({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
 
   // Lo último (aplicar espera a leer el podómetro) y las que se están aplicando o ya se aplicaron en esta
@@ -76,9 +81,10 @@ export function useAccionesCoach(actualizarChat: ActualizarChat): AccionesCoach 
     (clave: ClaveEstado, nuevo: EstadoApp) => {
       if (clave === 'rutinas') reemplazarRutinas(nuevo.rutinas);
       else if (clave === 'diario') reemplazarRegistros(nuevo.diario);
+      else if (clave === 'agua') reemplazarAgua(nuevo.agua);
       else reemplazarCargas(nuevo.cargas);
     },
-    [reemplazarRutinas, reemplazarRegistros, reemplazarCargas],
+    [reemplazarRutinas, reemplazarRegistros, reemplazarAgua, reemplazarCargas],
   );
 
   // A los 6 s el deshacer vence y el aviso se va.

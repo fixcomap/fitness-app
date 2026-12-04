@@ -49,6 +49,8 @@ const esquemaContexto = z.object({
     // Opcionales (las apps viejas no los mandan): para hablar de lo que le falta con números reales.
     proteinasObjetivo: z.number().min(0).max(1000).optional(),
     metaPasos: entero(0, 100000).optional(),
+    // Solo si registra el agua (en la app se puede apagar; las apps viejas no lo mandan).
+    objetivoAguaMl: entero(0, 10000).optional(),
   }),
   ultimos7Dias: z
     .array(
@@ -71,9 +73,20 @@ const esquemaContexto = z.object({
           .optional(),
         pasos: entero(0, 200000).optional(),
         kcalActividad: z.number().min(0).max(10000).optional(),
+        aguaMl: entero(0, 30000).optional(),
       }),
     )
     .max(7),
+  // Opcional: solo si anotó algún peso (las apps viejas no lo mandan). La tendencia (media móvil del peso, no
+  // el de un día) y cuánto cambió en 7 y 30 días; los cambios van solo si hay pesos de antes para comparar.
+  peso: z
+    .object({
+      tendenciaKg: z.number().min(30).max(300),
+      ultimoPesaje: fecha,
+      cambio7DiasKg: z.number().min(-30).max(30).optional(),
+      cambio30DiasKg: z.number().min(-60).max(60).optional(),
+    })
+    .optional(),
   rutinas: z
     .array(
       z.object({

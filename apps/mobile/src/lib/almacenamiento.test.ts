@@ -1,6 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { borrarTodoEnCelu, guardarMediciones, guardarPesos, leerMediciones, leerPesos } from './almacenamiento';
+import type { TomaAgua } from './agua';
+import {
+  borrarTodoEnCelu,
+  guardarAgua,
+  guardarMediciones,
+  guardarPesos,
+  leerAgua,
+  leerMediciones,
+  leerPesos,
+} from './almacenamiento';
 import type { MedicionCuerpo } from './grasaCorporal';
 import type { RegistroPeso } from './peso';
 
@@ -34,11 +43,20 @@ test('las mediciones se guardan y se leen', async () => {
   expect(await leerMediciones()).toEqual([medicion]);
 });
 
-test('"Borrar mis datos" también borra los pesos y las mediciones', async () => {
+const toma: TomaAgua = { id: 't', dia: '2026-12-04', ml: 250, creado: '2026-12-04T08:00:00.000Z', origen: 'app' };
+
+test('el agua se guarda y se lee', async () => {
+  await guardarAgua([toma]);
+  expect(await leerAgua()).toEqual([toma]);
+});
+
+test('"Borrar mis datos" también borra los pesos, las mediciones y el agua', async () => {
   await guardarPesos([peso]);
   await guardarMediciones([medicion]);
+  await guardarAgua([toma]);
   await borrarTodoEnCelu();
   expect(await leerPesos()).toEqual([]);
   expect(await leerMediciones()).toEqual([]);
+  expect(await leerAgua()).toEqual([]);
   expect(await AsyncStorage.getAllKeys()).toEqual([]);
 });

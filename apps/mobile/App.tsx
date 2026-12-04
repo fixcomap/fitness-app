@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { ProveedorAgua } from './src/estado/Agua';
 import { ProveedorComidas } from './src/estado/Comidas';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
@@ -38,9 +39,11 @@ function Puerta() {
         <ProveedorComidas>
           <ProveedorPeso>
             <ProveedorMedidas>
-              <NavigationContainer theme={tema}>
-                <Raiz />
-              </NavigationContainer>
+              <ProveedorAgua>
+                <NavigationContainer theme={tema}>
+                  <Raiz />
+                </NavigationContainer>
+              </ProveedorAgua>
             </ProveedorMedidas>
           </ProveedorPeso>
         </ProveedorComidas>

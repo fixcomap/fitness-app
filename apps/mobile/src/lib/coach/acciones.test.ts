@@ -15,6 +15,7 @@ import {
   lineaItem,
   plural,
   puedeDeshacer,
+  textoAguaAccion,
   textoCantidadAccion,
   validarContraEstado,
   type AccionCoach,
@@ -30,7 +31,7 @@ const accion = <T extends AccionCoach['tipo']>(tipo: T, n = 0) =>
 
 const empanada = ALIMENTOS_CASEROS.find((a) => a.id === 'casera:empanada-carne')!;
 const rutinas = ejemplo.contexto.rutinas as Rutina[];
-const estado: EstadoApp = { rutinas, diario: [], cargas: [] };
+const estado: EstadoApp = { rutinas, diario: [], cargas: [], agua: [] };
 // Jueves 26 de noviembre de 2026, 21:30 en hora local.
 const AHORA = new Date(2026, 10, 26, 21, 30);
 const nuevoId = () => {
@@ -369,5 +370,48 @@ describe('describir', () => {
     expect(plural('pan')).toBe('panes');
     const manzana = { ...accion('registrar_comida').items[1], busqueda: 'manzana', estado: 'no-aplica' as const };
     expect(lineaItem(manzana)).toBe('Manzana · 150 g');
+  });
+});
+
+describe('cargar agua', () => {
+  const agua = (ml: unknown, dia: unknown = '2026-11-26') => leerAccion({ id: 'a', tipo: 'cargar_agua', dia, ml });
+
+  test('se lee de 50 a 5.000 ml, redondeado; lo demás se descarta', () => {
+    expect(agua(500)).toEqual({ id: 'a', tipo: 'cargar_agua', dia: '2026-11-26', ml: 500 });
+    expect(agua(330.4)).toMatchObject({ ml: 330 });
+    expect(agua(20)).toBeNull();
+    expect(agua(6000)).toBeNull();
+    expect(agua('500')).toBeNull();
+    expect(agua(500, 'ayer')).toBeNull();
+  });
+
+  test('aplicar suma una toma del coach en ese día, y deshacer la saca', () => {
+    const a: AccionDe<'cargar_agua'> = { id: 'a', tipo: 'cargar_agua', dia: '2026-11-25', ml: 500 };
+    const previa = { id: 't0', dia: '2026-11-25', ml: 250, creado: '2026-11-25T10:00:00.000Z', origen: 'app' as const };
+    const r = aplicada(a, { ...estado, agua: [previa] });
+    expect(r.estadoNuevo.agua).toEqual([
+      previa,
+      { id: 'id-1', dia: '2026-11-25', ml: 500, creado: AHORA.toISOString(), origen: 'coach' },
+    ]);
+    // solo cambia el agua
+    expect(r.estadoNuevo.cargas).toBe(estado.cargas);
+    expect(r.deshacer).toMatchObject({ clave: 'agua', anterior: [previa] });
+    const vuelta = deshacerPendiente({ estado: r.estadoNuevo, pendiente: r.deshacer }, AHORA);
+    expect(vuelta?.estado.agua).toEqual([previa]);
+  });
+
+  test('solo hoy o los 6 días anteriores; sumar varias veces no es un conflicto', () => {
+    const a: AccionDe<'cargar_agua'> = { id: 'a', tipo: 'cargar_agua', dia: '2026-11-19', ml: 500 };
+    expect(validarContraEstado(a, estado, AHORA)?.motivo).toBe('fecha-no-permitida');
+    expect(validarContraEstado({ ...a, dia: '2026-11-20' }, estado, AHORA)).toBeNull();
+    expect(conflictos({ ...a, dia: '2026-11-26' }, estado)).toEqual([]);
+  });
+
+  test('la tarjeta: el día y los ml (en vasos si son justos)', () => {
+    const a: AccionDe<'cargar_agua'> = { id: 'a', tipo: 'cargar_agua', dia: '2026-11-26', ml: 500 };
+    expect(describir(a, estado, entorno())).toEqual({ titulo: 'Agua · Hoy, jue 26', lineas: ['500 ml · 2 vasos'] });
+    expect(textoAguaAccion(250)).toBe('250 ml · 1 vaso');
+    expect(textoAguaAccion(330)).toBe('330 ml');
+    expect(textoAguaAccion(1500)).toBe('1.500 ml · 6 vasos');
   });
 });

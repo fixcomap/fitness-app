@@ -13,6 +13,8 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TarjetaAgua } from '../components/agua/TarjetaAgua';
+import { TarjetaSugerencias } from '../components/comida/TarjetaSugerencias';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaCalendario } from '../components/comida/HojaCalendario';
@@ -39,7 +41,11 @@ import {
   type Comida,
   type RegistroComida,
   type SeccionDiario,
+  alimentosRecientes,
+  textoAgregarA,
 } from '../lib/comida/diario';
+import { KCAL_MINIMAS_PARA_SUGERIR, macroQueFalta, sugerirPara } from '../lib/comida/sugerencias';
+import { mensajeQueComer } from '../lib/coach/queComer';
 import {
   agregarIngredienteA,
   esAproximado,
@@ -52,6 +58,7 @@ import { diaAlSoltar, type PuntoToque } from '../lib/comida/gestoDia';
 import { detalleCantidad, gramosDe, nutrientesDe, type Cantidad } from '../lib/comida/porciones';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
 import { formatearNumero } from '../lib/formato';
+import { comidasQueFaltan, repartirLoQueQueda, textoDiaPasado, textoPorcion, type PorcionDelDia } from '../lib/comida/reparto';
 import { claveDia } from '../lib/pasosManuales';
 import { metasNutricion } from '../lib/perfil';
 import { armarResumenDia, kcalRestantes, porcentaje, type Meta } from '../lib/resumenDia';
@@ -64,10 +71,11 @@ interface ComidaScreenProps {
   onBuscar: (dia: string, comida: Comida) => void;
   onEscanear: (dia: string, comida: Comida) => void;
   onFoto: (dia: string, comida: Comida) => void;
+  onPreguntarCoach: (borrador: string) => void; // abre el coach con el mensaje escrito, sin enviarlo
 }
 
 // Diario del día: lo comido contra el objetivo (+ la actividad de ese día) y las 5 comidas.
-export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps) {
+export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }: ComidaScreenProps) {
   const hoy = claveDia(new Date());
   const [dia, setDia] = useState(hoy);
   const [menu, setMenu] = useState<Comida | null>(null);
@@ -114,7 +122,10 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     if (inicio) setDia(diaAlSoltar(dia, hoy, inicio, punto(e), ancho));
   };
 
-  const { registros, agregar, crearPropio, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
+  const { registros, favoritos, agregar, crearPropio, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
+  // Una sugerencia tocada: la porción, para agregarla a la próxima comida.
+  const [sugerida, setSugerida] = useState<{ comida: Comida; alimento: Alimento; cantidad: Cantidad } | null>(null);
+  const [hojaSugerida, setHojaSugerida] = useState(false); // al cerrar, sugerida queda (el botón no se vacía)
   const { perfil, config, totalDelDia } = useDatosDelDia();
   const { historial } = useEntreno();
   // La foto con IA es premium, con el mismo desbloqueo de desarrollo que el coach.
@@ -158,6 +169,21 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     });
   };
   const restantes = kcalRestantes(kcal);
+  // Hoy: lo que queda repartido entre las comidas que faltan (una guía, no una regla).
+  const faltan = dia === hoy ? comidasQueFaltan(delDia.secciones, new Date()) : [];
+  const reparto = repartirLoQueQueda(
+    { kcal: restantes, proteinas: macros.proteinas.meta - macros.proteinas.actual },
+    faltan,
+  );
+  // Hoy: ideas para el macro que más falta, que entran en lo que queda; van a la próxima comida.
+  const falta = dia === hoy ? macroQueFalta(macros, restantes) : null;
+  const macroFalta = falta?.macro;
+  const sugerencias = useMemo(
+    () =>
+      macroFalta ? sugerirPara(macroFalta, restantes, { favoritos, recientes: alimentosRecientes(registros) }) : [],
+    [macroFalta, restantes, favoritos, registros],
+  );
+  const proximaComida: Comida = faltan[0] ?? 'snacks';
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
@@ -200,11 +226,11 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
                 {formatearNumero(kcal.comidas)}
                 <Text style={styles.kcalObjetivo}> / {formatearNumero(disponible)} kcal</Text>
               </Text>
-              <Text style={[styles.quedan, restantes === 0 && styles.pasado]}>
-                {restantes > 0
-                  ? `Te quedan ${formatearNumero(restantes)}`
-                  : `Pasaste ${formatearNumero(kcal.comidas - disponible)}`}
-              </Text>
+              {restantes > 0 ? (
+                <Text style={styles.quedan}>Te quedan {formatearNumero(restantes)}</Text>
+              ) : (
+                kcal.comidas > disponible && <Text style={styles.diaPasado}>{textoDiaPasado(dia === hoy)}</Text>
+              )}
             </View>
             <BarraProgreso porcentaje={porcentaje(kcal.comidas, disponible)} />
             {kcal.actividad > 0 && (
@@ -219,6 +245,9 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
             </View>
           </View>
 
+          {/* Agua (se puede apagar desde Perfil) */}
+          {config.registrarAgua && <TarjetaAgua dia={dia} />}
+
           {delDia.secciones.map((s) => (
             <Seccion
               key={s.comida}
@@ -226,6 +255,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               desplegada={desplegadas[s.comida] ?? s.registros.length > 0}
               onAlternar={() => setDesplegadas((d) => ({ ...d, [s.comida]: !(d[s.comida] ?? s.registros.length > 0) }))}
               onAgregar={() => setMenu(s.comida)}
+              sugerencia={s.comida === 'snacks' ? undefined : reparto[s.comida]}
               // Sólo mirando un día anterior y si hay algo para copiar.
               onCopiarAHoy={dia < hoy && s.registros.length > 0 ? () => copiarAHoy(s.comida) : null}
               onTocar={(r) => {
@@ -234,6 +264,40 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               }}
             />
           ))}
+
+          {falta && sugerencias.length > 0 && (
+            <TarjetaSugerencias
+              macro={falta.macro}
+              falta={falta.falta}
+              sugerencias={sugerencias}
+              comida={proximaComida}
+              onElegir={(sug) => {
+                setHojaSugerida(true);
+                setSugerida({ comida: proximaComida, alimento: sug.alimento, cantidad: sug.cantidad });
+              }}
+            />
+          )}
+
+          {/* Hoy, si queda algo y el coach está habilitado: preguntarle qué comer (el mensaje no se envía solo). */}
+          {dia === hoy && restantes >= KCAL_MINIMAS_PARA_SUGERIR && fotoHabilitada && (
+            <Pressable
+              onPress={() =>
+                onPreguntarCoach(
+                  mensajeQueComer({
+                    kcal: restantes,
+                    proteinas: macros.proteinas.meta - macros.proteinas.actual,
+                    comida: faltan[0] ?? null,
+                  }),
+                )
+              }
+              style={({ pressed }) => [styles.preguntarCoach, pressed && styles.presionado]}
+              accessibilityRole="button"
+              accessibilityHint="Abre el coach con la pregunta escrita, para que la mandes"
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colores.texto} />
+              <Text style={styles.textoPreguntarCoach}>Preguntale al coach qué comer con lo que queda</Text>
+            </Pressable>
+          )}
         </ScrollView>
       </View>
 
@@ -287,6 +351,16 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
           setManual(null);
         }}
         onCerrar={() => setManual(null)}
+      />
+
+      <HojaPorcion
+        abierta={hojaSugerida ? sugerida : null}
+        textoBoton={textoAgregarA(sugerida?.comida ?? 'snacks')}
+        onConfirmar={(alimento, cantidad) => {
+          if (sugerida) agregar(hoy, sugerida.comida, alimento, cantidad);
+          setHojaSugerida(false);
+        }}
+        onCerrar={() => setHojaSugerida(false)}
       />
 
       <HojaPorcion
@@ -393,8 +467,10 @@ function Seccion({
   onAgregar,
   onCopiarAHoy,
   onTocar,
+  sugerencia,
 }: {
   seccion: SeccionDiario;
+  sugerencia?: PorcionDelDia; // lo que le toca de lo que queda (solo hoy y si todavía falta)
   desplegada: boolean;
   onAlternar: () => void;
   onAgregar: () => void;
@@ -418,11 +494,19 @@ function Seccion({
           style={styles.tituloSeccion}
           accessibilityRole="button"
           accessibilityState={{ expanded: desplegada }}
-          accessibilityLabel={`${nombre}, ${seccion.totales.kcal} kcal`}
+          accessibilityLabel={
+            sugerencia
+              ? `${nombre}, sugerido ${textoPorcion(sugerencia).replace('≈ ', 'unas ')}`
+              : `${nombre}, ${seccion.totales.kcal} kcal`
+          }
         >
           <Ionicons name={desplegada ? 'chevron-down' : 'chevron-forward'} size={18} color={colores.textoSecundario} />
           <Text style={styles.nombreSeccion}>{nombre}</Text>
-          <Text style={styles.kcalSeccion}>{formatearNumero(seccion.totales.kcal)} kcal</Text>
+          {sugerencia ? (
+            <Text style={styles.sugerencia}>{textoPorcion(sugerencia)}</Text>
+          ) : (
+            <Text style={styles.kcalSeccion}>{formatearNumero(seccion.totales.kcal)} kcal</Text>
+          )}
         </Pressable>
         {onCopiarAHoy && (
           <Pressable
@@ -545,7 +629,20 @@ const styles = StyleSheet.create({
   kcalComidas: { color: colores.texto, fontSize: 38, fontWeight: '800', flexShrink: 1 },
   kcalObjetivo: { color: colores.textoSecundario, fontSize: 15, fontWeight: '600' },
   quedan: { color: colores.acentoSuave, fontSize: 14, fontWeight: '800' },
-  pasado: { color: colores.acento },
+  diaPasado: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  sugerencia: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600' },
+  preguntarCoach: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: radios.pill,
+    borderWidth: 1,
+    borderColor: colores.tarjetaElevada,
+  },
+  textoPreguntarCoach: { color: colores.texto, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   nota: { color: colores.textoSecundario, fontSize: 12 },
   macros: { flexDirection: 'row', gap: 16, marginTop: 4 },
   macro: { flex: 1, gap: 4 },

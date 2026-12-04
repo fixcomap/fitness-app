@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
+import { useAgua } from '../estado/Agua';
+import { usePeso } from '../estado/Peso';
 import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { useEntreno } from '../estado/Entreno';
@@ -36,6 +38,13 @@ export function useChatCoach(): ChatCoach {
   const { metaPasos } = config;
   const { historial: sesiones, rutinas } = useEntreno();
   const { registros: diario } = useComidas();
+  const { tomas, objetivo: objetivoAgua } = useAgua();
+  const { pesos } = usePeso();
+  // El agua va al coach solo si la registra: si no, ni la carga ni la menciona.
+  const agua = useMemo(
+    () => (config.registrarAgua ? { tomas, objetivoMl: objetivoAgua } : null),
+    [config.registrarAgua, tomas, objetivoAgua],
+  );
 
   const [mensajes, setMensajes] = useState<MensajeGuardado[]>([]);
   const [listo, setListo] = useState(false);
@@ -47,13 +56,13 @@ export function useChatCoach(): ChatCoach {
   const control = useRef<AbortController | null>(null);
 
   const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
-  const datos = useRef({ perfil, totalDelDia, metaPasos, sesiones, rutinas, diario });
+  const datos = useRef({ perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos });
   useEffect(() => {
     actuales.current = mensajes;
   }, [mensajes]);
   useEffect(() => {
-    datos.current = { perfil, totalDelDia, metaPasos, sesiones, rutinas, diario };
-  }, [perfil, totalDelDia, metaPasos, sesiones, rutinas, diario]);
+    datos.current = { perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos };
+  }, [perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos]);
 
   useEffect(() => {
     let vigente = true;

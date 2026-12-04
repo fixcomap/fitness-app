@@ -89,6 +89,11 @@ const accionesCoach = [
     valor: z.number(),
     hora: z.string().nullable().describe('HH:MM en que terminó la caminata, o null si no la dijo'),
   }),
+  z.object({
+    tipo: z.literal('cargar_agua'),
+    dia: fechaDia,
+    ml: z.number().describe('Mililitros: un vaso son 250 y una botella 500'),
+  }),
 ];
 
 const esquemaSalidaCoach = z.object({

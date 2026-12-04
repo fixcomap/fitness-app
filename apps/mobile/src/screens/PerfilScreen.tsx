@@ -19,10 +19,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
 import { KcalObjetivo } from '../components/perfil/KcalObjetivo';
+import { MetaAgua } from '../components/perfil/MetaAgua';
 import { MetaPasos } from '../components/perfil/MetaPasos';
 import { RecordatorioPeso } from '../components/perfil/RecordatorioPeso';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import { buscarEjercicioPorId } from '../data/ejercicios';
+import { useAgua } from '../estado/Agua';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
 import { usePeso } from '../estado/Peso';
@@ -62,7 +64,15 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
-  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso } = useDatosDelDia();
+  const {
+    config,
+    cambiarMetaPasos,
+    cambiarMostrarPesoEnInicio,
+    cambiarRecordatorioPeso,
+    cambiarRegistrarAgua,
+    cambiarMetaAgua,
+  } = useDatosDelDia();
+  const { objetivoPorPeso } = useAgua();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
   // Solo en desarrollo: el onboarding de nuevo, encima de la app (no se desmonta nada ni se borran datos).
   const [bienvenida, setBienvenida] = useState(false);
@@ -122,6 +132,23 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
           </View>
         </Seccion>
 
+        <Seccion titulo="Agua">
+          <View style={[styles.tarjeta, styles.filaEnlace]}>
+            <View style={styles.flex}>
+              <Text style={styles.textoEnlace}>Registrar el agua</Text>
+              <Text style={styles.ayuda}>
+                Si no tenés ganas de anotarla, apagalo: se ocultan las tarjetas de agua y lo anotado queda guardado.
+              </Text>
+            </View>
+            <Switch
+              value={config.registrarAgua}
+              onValueChange={cambiarRegistrarAgua}
+              trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+              accessibilityLabel="Registrar el agua"
+            />
+          </View>
+        </Seccion>
+
         <Seccion titulo="Metas">
           <ResumenMetas metas={metas} />
           <View style={styles.tarjeta}>
@@ -135,6 +162,12 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
           <View style={styles.tarjeta}>
             <MetaPasos meta={config.metaPasos} onCambiar={cambiarMetaPasos} />
           </View>
+          {/* Con el agua apagada no hay nada que medir contra la meta: se oculta (y queda guardada). */}
+          {config.registrarAgua && (
+            <View style={styles.tarjeta}>
+              <MetaAgua porPeso={objetivoPorPeso} manual={config.metaAguaMl} onCambiar={cambiarMetaAgua} />
+            </View>
+          )}
         </Seccion>
 
         <Seccion titulo="Videos reportados">

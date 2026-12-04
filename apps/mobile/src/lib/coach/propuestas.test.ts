@@ -28,6 +28,15 @@ describe('resumen de lo que propuso el coach', () => {
   });
 });
 
+test('el agua en el resumen', () => {
+  const [agua] = mensajeCoach(
+    { texto: 'Te dejo 2 vasos.', acciones: [{ id: 'a', tipo: 'cargar_agua', dia: '2026-11-26', ml: 500 }], descartados: [] },
+    ahora,
+    'c2',
+  ).acciones;
+  expect(resumenPropuestas([agua], rutinas)).toBe('[Propuse: cargar 500 ml de agua del 2026-11-26 (pendiente)]');
+});
+
 describe('la charla que va en el pedido', () => {
   test('los mensajes del coach con acciones llevan el resumen al final; el resto, igual', () => {
     const charla: MensajeGuardado[] = [
