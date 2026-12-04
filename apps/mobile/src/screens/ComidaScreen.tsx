@@ -14,6 +14,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TarjetaAgua } from '../components/agua/TarjetaAgua';
+import { TarjetaSugerencias } from '../components/comida/TarjetaSugerencias';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaCalendario } from '../components/comida/HojaCalendario';
@@ -40,7 +41,10 @@ import {
   type Comida,
   type RegistroComida,
   type SeccionDiario,
+  alimentosRecientes,
+  textoAgregarA,
 } from '../lib/comida/diario';
+import { macroQueFalta, sugerirPara } from '../lib/comida/sugerencias';
 import {
   agregarIngredienteA,
   esAproximado,
@@ -116,7 +120,10 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
     if (inicio) setDia(diaAlSoltar(dia, hoy, inicio, punto(e), ancho));
   };
 
-  const { registros, agregar, crearPropio, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
+  const { registros, favoritos, agregar, crearPropio, editar, borrar, corregirValores, reemplazarRegistros } = useComidas();
+  // Una sugerencia tocada: la porción, para agregarla a la próxima comida.
+  const [sugerida, setSugerida] = useState<{ comida: Comida; alimento: Alimento; cantidad: Cantidad } | null>(null);
+  const [hojaSugerida, setHojaSugerida] = useState(false); // al cerrar, sugerida queda (el botón no se vacía)
   const { perfil, config, totalDelDia } = useDatosDelDia();
   const { historial } = useEntreno();
   // La foto con IA es premium, con el mismo desbloqueo de desarrollo que el coach.
@@ -161,13 +168,20 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
   };
   const restantes = kcalRestantes(kcal);
   // Hoy: lo que queda repartido entre las comidas que faltan (una guía, no una regla).
-  const reparto =
-    dia === hoy
-      ? repartirLoQueQueda(
-          { kcal: restantes, proteinas: macros.proteinas.meta - macros.proteinas.actual },
-          comidasQueFaltan(delDia.secciones, new Date()),
-        )
-      : {};
+  const faltan = dia === hoy ? comidasQueFaltan(delDia.secciones, new Date()) : [];
+  const reparto = repartirLoQueQueda(
+    { kcal: restantes, proteinas: macros.proteinas.meta - macros.proteinas.actual },
+    faltan,
+  );
+  // Hoy: ideas para el macro que más falta, que entran en lo que queda; van a la próxima comida.
+  const falta = dia === hoy ? macroQueFalta(macros, restantes) : null;
+  const macroFalta = falta?.macro;
+  const sugerencias = useMemo(
+    () =>
+      macroFalta ? sugerirPara(macroFalta, restantes, { favoritos, recientes: alimentosRecientes(registros) }) : [],
+    [macroFalta, restantes, favoritos, registros],
+  );
+  const proximaComida: Comida = faltan[0] ?? 'snacks';
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
@@ -248,6 +262,19 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               }}
             />
           ))}
+
+          {falta && sugerencias.length > 0 && (
+            <TarjetaSugerencias
+              macro={falta.macro}
+              falta={falta.falta}
+              sugerencias={sugerencias}
+              comida={proximaComida}
+              onElegir={(sug) => {
+                setHojaSugerida(true);
+                setSugerida({ comida: proximaComida, alimento: sug.alimento, cantidad: sug.cantidad });
+              }}
+            />
+          )}
         </ScrollView>
       </View>
 
@@ -301,6 +328,16 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
           setManual(null);
         }}
         onCerrar={() => setManual(null)}
+      />
+
+      <HojaPorcion
+        abierta={hojaSugerida ? sugerida : null}
+        textoBoton={textoAgregarA(sugerida?.comida ?? 'snacks')}
+        onConfirmar={(alimento, cantidad) => {
+          if (sugerida) agregar(hoy, sugerida.comida, alimento, cantidad);
+          setHojaSugerida(false);
+        }}
+        onCerrar={() => setHojaSugerida(false)}
       />
 
       <HojaPorcion
