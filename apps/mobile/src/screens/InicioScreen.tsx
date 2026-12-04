@@ -9,6 +9,9 @@ import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
 import { TarjetaCoach } from '../components/inicio/TarjetaCoach';
 import { TarjetaAguaChica } from '../components/inicio/TarjetaAguaChica';
 import { TarjetaPeso } from '../components/inicio/TarjetaPeso';
+import { TarjetaTuSemana } from '../components/inicio/TarjetaTuSemana';
+import { useResumenSemana } from '../hooks/useResumenSemana';
+import { esLunes, semanaConDatos } from '../lib/analisis/semana';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useConsejoDelDia } from '../hooks/useConsejoDelDia';
 import type { DestinoConsejo } from '../lib/coach/consejo';
@@ -49,6 +52,7 @@ interface InicioScreenProps {
   onAbrirCoach: () => void;
   onAbrirPerfil: () => void;
   onAbrirPeso: () => void;
+  onAbrirTuSemana: () => void;
   onIrA: (destino: DestinoConsejo) => void; // a donde lleva el consejo del día
 }
 
@@ -58,6 +62,7 @@ export function InicioScreen({
   onAbrirCoach,
   onAbrirPerfil,
   onAbrirPeso,
+  onAbrirTuSemana,
   onIrA,
 }: InicioScreenProps) {
   const hoy = new Date();
@@ -76,7 +81,11 @@ export function InicioScreen({
     pasosSensorHoy,
     refrescarPasos,
     minutos,
+    cambiar,
   } = useDatosDelDia();
+  // Los lunes: la semana que terminó, hasta que se cierre (vuelve el lunes siguiente).
+  const { actual: semana } = useResumenSemana(hoy);
+  const verSemana = esLunes(hoy) && config.resumenCerrado !== semana.desde && semanaConDatos(semana);
   const [hojaAbierta, setHojaAbierta] = useState(false);
 
   // Al volver a esta pestaña, pedimos los pasos actualizados.
@@ -180,6 +189,14 @@ export function InicioScreen({
             <Text style={styles.etiqueta}>hoy: {minutosActivos.hoy} min</Text>
           </View>
         </View>
+
+        {verSemana && (
+          <TarjetaTuSemana
+            resumen={semana}
+            onAbrir={onAbrirTuSemana}
+            onCerrar={() => cambiar({ resumenCerrado: semana.desde })}
+          />
+        )}
 
         {/* Peso (se puede ocultar desde Perfil) */}
         {config.mostrarPesoEnInicio && (

@@ -66,3 +66,21 @@ describe('leerConfiguracion', () => {
     expect(leerConfiguracion({ metaPasos: -3 })).toEqual(CONFIGURACION_POR_DEFECTO);
   });
 });
+
+test('Tu semana: el peso se ve por defecto, el aviso de los lunes está apagado y la tarjeta sin cerrar', () => {
+  expect(CONFIGURACION_POR_DEFECTO.pesoEnResumen).toBe(true);
+  expect(CONFIGURACION_POR_DEFECTO.recordatorioResumen.activo).toBe(false);
+  expect(CONFIGURACION_POR_DEFECTO.resumenCerrado).toBeNull();
+  const leida = leerConfiguracion({
+    pesoEnResumen: false,
+    recordatorioResumen: { activo: true, hora: 10, minuto: 15, dias: [1] },
+    resumenCerrado: '2026-11-30',
+  });
+  expect(leida.pesoEnResumen).toBe(false);
+  expect(leida.recordatorioResumen).toEqual({ activo: true, hora: 10, minuto: 15, dias: [1] });
+  expect(leida.resumenCerrado).toBe('2026-11-30');
+  expect(leerConfiguracion({ pesoEnResumen: 'no', resumenCerrado: 'ayer' })).toMatchObject({
+    pesoEnResumen: true,
+    resumenCerrado: null,
+  });
+});

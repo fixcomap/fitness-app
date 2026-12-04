@@ -2,6 +2,11 @@
 // usuario cambia se guardan en el celu (ver almacenamiento).
 
 import { validarMetaAgua } from './agua';
+import {
+  leerRecordatorioResumen,
+  RECORDATORIO_RESUMEN_POR_DEFECTO,
+  type RecordatorioResumen,
+} from './recordatorioResumen';
 import { leerRecordatorioPeso, RECORDATORIO_PESO_POR_DEFECTO, type RecordatorioPeso } from './recordatorioPeso';
 
 export interface Configuracion {
@@ -10,6 +15,9 @@ export interface Configuracion {
   recordatorioPeso: RecordatorioPeso; // apagado por defecto
   registrarAgua: boolean; // si se apaga, no se ven las tarjetas de agua (lo anotado queda guardado)
   metaAguaMl: number | null; // null: la calcula el peso (35 ml/kg); con un número, queda fija
+  pesoEnResumen: boolean; // el peso en "Tu semana" (cambio, estancamiento, recomposición); se puede apagar
+  recordatorioResumen: RecordatorioResumen; // aviso de los lunes, apagado por defecto
+  resumenCerrado: string | null; // el lunes de la última tarjeta de "Tu semana" cerrada en Inicio
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
@@ -18,7 +26,12 @@ export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   recordatorioPeso: RECORDATORIO_PESO_POR_DEFECTO,
   registrarAgua: true,
   metaAguaMl: null,
+  pesoEnResumen: true,
+  recordatorioResumen: RECORDATORIO_RESUMEN_POR_DEFECTO,
+  resumenCerrado: null,
 };
+
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
 
 export const META_PASOS_MINIMA = 1000;
 export const META_PASOS_MAXIMA = 50000;
@@ -52,6 +65,12 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
   if (guardada && typeof guardada === 'object' && 'metaAguaMl' in guardada) {
     const meta = (guardada as { metaAguaMl: unknown }).metaAguaMl;
     if (typeof meta === 'number') config.metaAguaMl = validarMetaAgua(meta);
+  }
+  if (guardada && typeof guardada === 'object') {
+    const g = guardada as Record<string, unknown>;
+    if (typeof g.pesoEnResumen === 'boolean') config.pesoEnResumen = g.pesoEnResumen;
+    if ('recordatorioResumen' in g) config.recordatorioResumen = leerRecordatorioResumen(g.recordatorioResumen);
+    if (typeof g.resumenCerrado === 'string' && DIA.test(g.resumenCerrado)) config.resumenCerrado = g.resumenCerrado;
   }
   return config;
 }

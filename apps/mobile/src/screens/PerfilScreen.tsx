@@ -24,6 +24,7 @@ import { MetaPasos } from '../components/perfil/MetaPasos';
 import { RecordatorioPeso } from '../components/perfil/RecordatorioPeso';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import { buscarEjercicioPorId } from '../data/ejercicios';
+import { programarRecordatorioResumen } from '../lib/avisoResumen';
 import { useAgua } from '../estado/Agua';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
@@ -71,6 +72,7 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
     cambiarRecordatorioPeso,
     cambiarRegistrarAgua,
     cambiarMetaAgua,
+    cambiar,
   } = useDatosDelDia();
   const { objetivoPorPeso } = useAgua();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
@@ -127,6 +129,20 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
               accessibilityLabel="Mostrar el peso en Inicio"
             />
           </View>
+          <View style={[styles.tarjeta, styles.filaEnlace]}>
+            <View style={styles.flex}>
+              <Text style={styles.textoEnlace}>Peso en Tu semana</Text>
+              <Text style={styles.ayuda}>
+                El cambio de la tendencia y lo que sale de ella en el resumen semanal. Apagado, no se muestra.
+              </Text>
+            </View>
+            <Switch
+              value={config.pesoEnResumen}
+              onValueChange={(pesoEnResumen) => cambiar({ pesoEnResumen })}
+              trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+              accessibilityLabel="Peso en Tu semana"
+            />
+          </View>
           <View style={styles.tarjeta}>
             <RecordatorioPeso recordatorio={config.recordatorioPeso} onCambiar={cambiarRecordatorioPeso} />
           </View>
@@ -168,6 +184,16 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
               <MetaAgua porPeso={objetivoPorPeso} manual={config.metaAguaMl} onCambiar={cambiarMetaAgua} />
             </View>
           )}
+          <View style={styles.tarjeta}>
+            <RecordatorioPeso
+              recordatorio={config.recordatorioResumen}
+              onCambiar={(recordatorioResumen) => cambiar({ recordatorioResumen })}
+              titulo="Aviso de Tu semana"
+              ayudaApagado="Los lunes, un aviso cuando el resumen de la semana está listo."
+              programar={programarRecordatorioResumen}
+              conDias={false}
+            />
+          </View>
         </Seccion>
 
         <Seccion titulo="Videos reportados">

@@ -19,18 +19,31 @@ const NOMBRE_DIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sába
 interface RecordatorioPesoProps {
   recordatorio: Recordatorio;
   onCambiar: (recordatorio: Recordatorio) => void; // lo guarda
+  // Para reusarlo en otro recordatorio (el de "Tu semana", los lunes): título, ayuda apagado, cómo se programa
+  // y si se eligen los días (sin días: sólo la hora).
+  titulo?: string;
+  ayudaApagado?: string;
+  programar?: (recordatorio: Recordatorio) => Promise<boolean>;
+  conDias?: boolean;
 }
 
 // "Recordarme pesarme": apagado por defecto. Prendido, se eligen los días y la hora. El permiso de
 // notificaciones se pide recién al prenderlo; si no se da, vuelve a apagado y se explica cómo darlo.
-export function RecordatorioPeso({ recordatorio, onCambiar }: RecordatorioPesoProps) {
+export function RecordatorioPeso({
+  recordatorio,
+  onCambiar,
+  titulo = 'Recordarme pesarme',
+  ayudaApagado = 'Un aviso los días que elijas, sin insistir.',
+  programar = programarRecordatorioPeso,
+  conDias = true,
+}: RecordatorioPesoProps) {
   const [aviso, setAviso] = useState<string | null>(null);
   const [eligiendoHora, setEligiendoHora] = useState<Date | null>(null); // iOS: el selector abierto
 
   const aplicar = async (nuevo: Recordatorio) => {
     onCambiar(nuevo);
     setAviso(null);
-    const programado = await programarRecordatorioPeso(nuevo);
+    const programado = await programar(nuevo);
     if (!programado && nuevo.activo) {
       onCambiar({ ...nuevo, activo: false });
       setAviso(SIN_PERMISO);
@@ -60,16 +73,14 @@ export function RecordatorioPeso({ recordatorio, onCambiar }: RecordatorioPesoPr
     <View style={styles.contenedor}>
       <View style={styles.fila}>
         <View style={styles.flex}>
-          <Text style={styles.titulo}>Recordarme pesarme</Text>
-          <Text style={styles.ayuda}>
-            {recordatorio.activo ? textoRecordatorio(recordatorio) : 'Un aviso los días que elijas, sin insistir.'}
-          </Text>
+          <Text style={styles.titulo}>{titulo}</Text>
+          <Text style={styles.ayuda}>{recordatorio.activo ? textoRecordatorio(recordatorio) : ayudaApagado}</Text>
         </View>
         <Switch
           value={recordatorio.activo}
           onValueChange={(activo) => aplicar({ ...recordatorio, activo })}
           trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
-          accessibilityLabel="Recordarme pesarme"
+          accessibilityLabel={titulo}
         />
       </View>
 
@@ -77,6 +88,7 @@ export function RecordatorioPeso({ recordatorio, onCambiar }: RecordatorioPesoPr
 
       {recordatorio.activo && (
         <>
+          {conDias && (
           <View style={styles.dias}>
             {DIAS_RECORDATORIO.map((dia) => {
               const activo = recordatorio.dias.includes(dia);
@@ -94,6 +106,7 @@ export function RecordatorioPeso({ recordatorio, onCambiar }: RecordatorioPesoPr
               );
             })}
           </View>
+          )}
           <Pressable onPress={abrirHora} style={styles.fila} accessibilityRole="button" accessibilityLabel="Cambiar la hora">
             <Text style={[styles.flex, styles.etiqueta]}>Hora</Text>
             <Text style={styles.hora}>{textoHora(recordatorio.hora, recordatorio.minuto)}</Text>
