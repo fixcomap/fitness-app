@@ -11,6 +11,7 @@ import { leerDiarioGuardado, type RegistroComida } from './comida/diario';
 import { leerFavoritosGuardados } from './comida/favoritos';
 import { leerProductosGuardados } from './comida/openFoodFacts';
 import { leerPropiosGuardados } from './comida/propios';
+import { leerAguaGuardada, type TomaAgua } from './agua';
 import { leerConfiguracion, type Configuracion } from './configuracion';
 import { leerMedicionesGuardadas, type MedicionCuerpo } from './grasaCorporal';
 import { leerPerfilGuardado, type PerfilUsuario } from './perfil';
@@ -41,6 +42,7 @@ const CLAVE_CONSEJOS_COACH = 'consejosCoach:v1';
 const CLAVE_PERMISO_SALUD_PEDIDO = 'permisoSaludPedido:v1';
 const CLAVE_PESOS = 'pesos:v1';
 const CLAVE_MEDICIONES = 'medicionesCuerpo:v1';
+const CLAVE_AGUA = 'agua:v1';
 
 async function leerJson(clave: string): Promise<unknown> {
   try {
@@ -195,6 +197,15 @@ export async function leerMediciones(): Promise<MedicionCuerpo[]> {
 
 export async function guardarMediciones(mediciones: readonly MedicionCuerpo[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_MEDICIONES, JSON.stringify(mediciones));
+}
+
+// El agua del día, toma por toma.
+export async function leerAgua(): Promise<TomaAgua[]> {
+  return leerAguaGuardada(await leerJson(CLAVE_AGUA));
+}
+
+export async function guardarAgua(tomas: readonly TomaAgua[]): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_AGUA, JSON.stringify(tomas));
 }
 
 // "Borrar mis datos": todo lo que la app guardó en el celu, incluido el ID de dispositivo
