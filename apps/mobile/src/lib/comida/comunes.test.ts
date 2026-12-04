@@ -4,9 +4,13 @@ import { ALIMENTOS_COMUNES, alimentoComun, fuenteComun } from './comunes';
 import {
   armarResultados,
   BUSQUEDA_VACIA,
+  claveFila,
   claveItem,
+  filasBuscador,
   identidadProducto,
   mismoProducto,
+  TITULO_INTERNET,
+  type FilaBuscador,
   type ItemResultado,
 } from './openFoodFacts';
 import { cantidadInicial, gramosDe } from './porciones';
@@ -91,7 +95,7 @@ describe('en el buscador, con las caseras', () => {
     const coca = comun('Coca-Cola Sabor Original');
     const enVivo = { ...coca, nombre: 'coca cola', kcal: 180, fuente: 'Open Food Facts' };
     const items = armarResultados([coca], { alimentos: [enVivo], sinDatos: [] }, BUSQUEDA_VACIA);
-    expect(items).toEqual({ principales: [{ tipo: 'alimento', alimento: coca }], mas: [] });
+    expect(items).toEqual({ principales: [{ tipo: 'alimento', alimento: coca }], mas: [], locales: 1 });
   });
 });
 
@@ -142,5 +146,38 @@ describe('los resultados de Open Food Facts que ya representa un común', () => 
     expect(mismo(['Coca-Cola Light', 'Coca-Cola'], ['Coca-Cola Zero', 'Coca-Cola'])).toBe(false);
     expect(mismo(['Quilmes', 'Quilmes'], ['Quilmes Clásica', 'Quilmes'])).toBe(true);
     expect(mismo(['Sprite', 'Coca-Cola'], ['Coca-Cola Sabor Original', 'Coca-Cola'])).toBe(false);
+  });
+});
+
+describe('"Más resultados de internet"', () => {
+  const deInternet: Alimento = {
+    ...comun('Coca-Cola Sabor Original'),
+    id: 'off:7790895000430',
+    codigo: '7790895000430',
+    nombre: 'Coca Cola Light',
+    sinonimos: undefined,
+  };
+  const sinDatos = { codigo: '7790895999999', nombre: 'Coca Cola Café', marca: 'Coca-Cola', imagen: null };
+  const textos = (filas: FilaBuscador[]) =>
+    filas.map((f) => (f.tipo === 'titulo' ? `# ${f.texto}` : f.tipo === 'alimento' ? f.alimento.nombre : f.producto.nombre));
+
+  test('con resultados locales buenos, los de internet van abajo, bajo el título (y lo de "Ver más" también)', () => {
+    const r = armarResultados(locales('coca'), { alimentos: [deInternet], sinDatos: [sinDatos] }, BUSQUEDA_VACIA);
+    const filas = textos(filasBuscador(r, 'coca', false));
+    const titulo = filas.indexOf(`# ${TITULO_INTERNET}`);
+    expect(filas.slice(0, 2)).toEqual(['Coca-Cola Sabor Original', 'Coca-Cola Zero']);
+    expect(titulo).toBe(r.locales);
+    expect(filas.slice(titulo + 1)).toEqual(['Coca Cola Light']);
+    expect(textos(filasBuscador(r, 'coca', true)).slice(titulo + 1)).toEqual(['Coca Cola Light', 'Coca Cola Café']);
+  });
+
+  test('sin locales buenos (o sin nada de internet), sin título', () => {
+    // "cola light": ningún local se llama así ni empieza con eso (sólo tienen las palabras)
+    const flojos = buscarAlimentos('cola light', [...ALIMENTOS_CASEROS, ...ALIMENTOS_COMUNES], 40);
+    const r = armarResultados(flojos, { alimentos: [deInternet], sinDatos: [] }, BUSQUEDA_VACIA);
+    expect(textos(filasBuscador(r, 'cola light', false))).not.toContain(`# ${TITULO_INTERNET}`);
+    const soloLocales = armarResultados(locales('coca'), BUSQUEDA_VACIA, BUSQUEDA_VACIA);
+    expect(textos(filasBuscador(soloLocales, 'coca', false))).not.toContain(`# ${TITULO_INTERNET}`);
+    expect(claveFila({ tipo: 'titulo', texto: TITULO_INTERNET })).toBe(`titulo:${TITULO_INTERNET}`);
   });
 });

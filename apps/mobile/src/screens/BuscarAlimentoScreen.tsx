@@ -15,10 +15,12 @@ import { alimentosRecientes, NOMBRE_COMIDA, textoAgregarA, type Comida } from '.
 import { NOMBRE_PESTANA, pestanaInicial, pestanasBuscador, type PestanaBuscador } from '../lib/comida/favoritos';
 import {
   armarResultados,
+  claveFila,
+  filasBuscador,
+  type FilaBuscador,
   BUSQUEDA_VACIA,
   buscarGuardados,
   conLiquidoDetectado,
-  claveItem,
   esErrorLimite,
   textoVerMas,
   type ItemResultado,
@@ -142,11 +144,9 @@ export function BuscarAlimentoScreen({
   const hayMas = pestana === 'resultados' && !verMas && resultados.mas.length > 0;
 
   const buscando = consulta.length >= MINIMO_LETRAS && (!actual || envasados.tipo === 'buscando');
-  const lista =
+  const lista: FilaBuscador[] =
     pestana === 'resultados'
-      ? verMas
-        ? [...resultados.principales, ...resultados.mas]
-        : resultados.principales
+      ? filasBuscador(resultados, texto, verMas)
       : pestana === 'recientes'
         ? recientes
         : listaFavoritos;
@@ -257,11 +257,13 @@ export function BuscarAlimentoScreen({
 
       <FlatList
         data={lista}
-        keyExtractor={claveItem}
+        keyExtractor={claveFila}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}
         renderItem={({ item }) =>
-          item.tipo === 'alimento' ? (
+          item.tipo === 'titulo' ? (
+            <Text style={styles.tituloSeccion}>{item.texto}</Text>
+          ) : item.tipo === 'alimento' ? (
             <Fila alimento={item.alimento} dudoso={item.dudoso === true} onPress={() => abrir(item.alimento)} />
           ) : (
             <FilaSinDatos
@@ -495,6 +497,15 @@ const styles = StyleSheet.create({
   sinDatos: { color: colores.acentoSuave },
   masSinDatos: { backgroundColor: colores.tarjeta },
   aviso: { color: colores.acentoSuave, fontSize: 13, paddingVertical: 10 },
+  tituloSeccion: {
+    color: colores.textoSecundario,
+    fontSize: 13,
+    fontWeight: '800',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+    paddingTop: 18,
+    paddingBottom: 6,
+  },
   buscando: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 16 },
   textoVacio: { color: colores.textoSecundario, fontSize: 14, textAlign: 'center', paddingVertical: 24 },
 });
