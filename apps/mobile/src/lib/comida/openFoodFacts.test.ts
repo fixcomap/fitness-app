@@ -26,6 +26,7 @@ import {
   claveProducto,
   esNombreLatino,
   kcalCorregidas,
+  limpiarNombreOff,
   textoVerMas,
   type ItemResultado,
   consultaBusqueda,
@@ -498,5 +499,35 @@ describe('filtro de Open Food Facts en vivo', () => {
   test('pide las categorías y se identifica como la app', () => {
     expect(urlBusqueda('coca', true)).toContain('categories_tags');
     expect(USER_AGENT_OFF).toBe('UnaMas/0.1 (elias@fixcomap.com)');
+  });
+});
+
+describe('nombres con partes repetidas', () => {
+  test('se saca cada parte que ya está en una anterior', () => {
+    expect(limpiarNombreOff('Coca-Cola Zero - Coca Cola - Coca Cola - Coca Cola')).toBe('Coca-Cola Zero');
+    expect(limpiarNombreOff('Alfajor Jorgito - jorgito / ALFAJOR')).toBe('Alfajor Jorgito');
+    expect(limpiarNombreOff('Galletitas - Oreo')).toBe('Galletitas - Oreo'); // partes distintas: quedan
+  });
+
+  test('sin separadores, o con guiones dentro de una palabra, no cambia', () => {
+    expect(limpiarNombreOff('Coca-Cola Zero')).toBe('Coca-Cola Zero');
+    expect(limpiarNombreOff('Leche 3% - La Serenísima')).toBe('Leche 3% - La Serenísima');
+    expect(limpiarNombreOff('')).toBe('');
+  });
+
+  test('al leer la búsqueda, con datos y sin datos', () => {
+    const r = leerRespuestaBusqueda({
+      hits: [
+        {
+          code: '7790895068096',
+          product_name: 'Coca-Cola Zero - Coca Cola - Coca Cola',
+          brands: 'Coca-Cola',
+          nutriments: { 'energy-kcal_100g': 0, proteins_100g: 0, carbohydrates_100g: 0, fat_100g: 0 },
+        },
+        { code: '7790895064210', product_name: 'Sprite Zero - Sprite' },
+      ],
+    });
+    expect(r.alimentos[0].nombre).toBe('Coca-Cola Zero');
+    expect(r.sinDatos[0].nombre).toBe('Sprite Zero');
   });
 });

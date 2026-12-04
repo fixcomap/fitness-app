@@ -110,6 +110,25 @@ export function esLiquidoOff(producto: Record<string, unknown>): boolean {
   return CANTIDAD_EN_VOLUMEN.test(texto(producto.quantity));
 }
 
+// Hay nombres cargados con partes repetidas, separadas por guiones o barras: "Coca-Cola Zero - Coca Cola -
+// Coca Cola" → "Coca-Cola Zero". Se saca cada parte cuyas palabras ya están en una anterior.
+export function limpiarNombreOff(nombre: string): string {
+  const partes = nombre
+    .split(/\s+[-–—|/]\s+/)
+    .map((parte) => parte.trim())
+    .filter(Boolean);
+  const quedan: string[] = [];
+  for (const parte of partes) {
+    const palabras = textoBusqueda(parte).split(' ');
+    const repetida = quedan.some((anterior) => {
+      const deAntes = new Set(textoBusqueda(anterior).split(' '));
+      return palabras.every((w) => deAntes.has(w));
+    });
+    if (!repetida) quedan.push(parte);
+  }
+  return quedan.join(' - ');
+}
+
 // Un producto de Open Food Facts como alimento. null si no tiene nombre o no tiene kcal. Si viene en ml,
 // es líquido con densidad 1: en las bebidas, Open Food Facts da los valores cada 100 ml, así que 100 ml
 // cuentan como esos 100 (y la porción "200 ml", como 200 g).
@@ -117,7 +136,7 @@ export function alimentoDesdeOff(producto: unknown): Alimento | null {
   if (typeof producto !== 'object' || producto === null) return null;
   const p = producto as Record<string, unknown>;
   const codigo = texto(p.code);
-  const nombre = texto(p.product_name_es) || texto(p.product_name);
+  const nombre = limpiarNombreOff(texto(p.product_name_es) || texto(p.product_name));
   const n = (typeof p.nutriments === 'object' && p.nutriments !== null ? p.nutriments : {}) as Record<string, unknown>;
   const declaradas = numero(n['energy-kcal_100g']);
   if (!codigo || !nombre || declaradas === null) return null;
@@ -222,7 +241,7 @@ export function productoSinDatosDesdeOff(producto: unknown): ProductoSinDatos | 
   if (!codigoValido(codigo)) return null;
   return {
     codigo,
-    nombre: texto(p.product_name_es) || texto(p.product_name),
+    nombre: limpiarNombreOff(texto(p.product_name_es) || texto(p.product_name)),
     marca: leerMarca(p.brands),
     imagen: texto(p.image_front_small_url) || null,
   };
