@@ -13,6 +13,7 @@ import { leerProductosGuardados } from './comida/openFoodFacts';
 import { leerPropiosGuardados } from './comida/propios';
 import { leerConfiguracion, type Configuracion } from './configuracion';
 import { leerPerfilGuardado, type PerfilUsuario } from './perfil';
+import { leerPesosGuardados, type RegistroPeso } from './peso';
 import { leerArmadaGuardada, leerEnCursoGuardada, leerSesionesGuardadas } from './entreno/historial';
 import { leerRutinasGuardadas, type Rutina } from './entreno/rutinas';
 import type { SesionArmada, SesionEnCurso, SesionGuardada } from './entreno/tipos';
@@ -37,6 +38,7 @@ const CLAVE_CHAT_COACH = 'chatCoach:v1';
 const CLAVE_DESBLOQUEO_DEV = 'coachDesbloqueoDev:v1';
 const CLAVE_CONSEJOS_COACH = 'consejosCoach:v1';
 const CLAVE_PERMISO_SALUD_PEDIDO = 'permisoSaludPedido:v1';
+const CLAVE_PESOS = 'pesos:v1';
 
 async function leerJson(clave: string): Promise<unknown> {
   try {
@@ -173,6 +175,15 @@ export function leerIdDispositivo(): Promise<string> {
     throw e;
   });
   return idDispositivo;
+}
+
+// Los pesos anotados (uno por día).
+export async function leerPesos(): Promise<RegistroPeso[]> {
+  return leerPesosGuardados(await leerJson(CLAVE_PESOS));
+}
+
+export async function guardarPesos(pesos: readonly RegistroPeso[]): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_PESOS, JSON.stringify(pesos));
 }
 
 // "Borrar mis datos": todo lo que la app guardó en el celu, incluido el ID de dispositivo
