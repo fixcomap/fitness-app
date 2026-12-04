@@ -77,6 +77,16 @@ const esquemaContexto = z.object({
       }),
     )
     .max(7),
+  // Opcional: solo si anotó algún peso (las apps viejas no lo mandan). La tendencia (media móvil del peso, no
+  // el de un día) y cuánto cambió en 7 y 30 días; los cambios van solo si hay pesos de antes para comparar.
+  peso: z
+    .object({
+      tendenciaKg: z.number().min(30).max(300),
+      ultimoPesaje: fecha,
+      cambio7DiasKg: z.number().min(-30).max(30).optional(),
+      cambio30DiasKg: z.number().min(-60).max(60).optional(),
+    })
+    .optional(),
   rutinas: z
     .array(
       z.object({

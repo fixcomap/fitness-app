@@ -94,6 +94,20 @@ test('el agua es opcional: el objetivo (si la registra) y lo de cada día, sin n
   assert.strictEqual(con((p) => (p.contexto.ultimos7Dias[0].aguaMl = 40000)), false);
 });
 
+test('el peso es opcional: la tendencia, el último pesaje y los cambios (que pueden faltar)', () => {
+  const con = (peso) => {
+    const pedido = pedidoValido();
+    pedido.contexto.peso = peso;
+    return esquemaPedidoCoach.safeParse(pedido).success;
+  };
+  assert.strictEqual(con(undefined), true);
+  assert.strictEqual(con({ tendenciaKg: 79.4, ultimoPesaje: '2026-11-25', cambio7DiasKg: -0.3, cambio30DiasKg: -1.2 }), true);
+  assert.strictEqual(con({ tendenciaKg: 79.4, ultimoPesaje: '2026-11-25' }), true);
+  assert.strictEqual(con({ tendenciaKg: 10, ultimoPesaje: '2026-11-25' }), false);
+  assert.strictEqual(con({ tendenciaKg: 79.4, ultimoPesaje: 'ayer' }), false);
+  assert.strictEqual(con({ tendenciaKg: 79.4, ultimoPesaje: '2026-11-25', cambio7DiasKg: -50 }), false);
+});
+
 test('rechaza pedidos sin mensajes, con el último del coach o con datos inválidos (hoy, ids de rutina)', () => {
   const casos = [
     (p) => (p.mensajes = []),
