@@ -1,11 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
+import { TarjetaIdea } from '../components/analisis/TarjetaIdea';
 import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
+import { usePerfilActual } from '../estado/Perfil';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { useResumenSemana } from '../hooks/useResumenSemana';
+import { detectarEstancamiento } from '../lib/analisis/estancamiento';
 import { lineasResumen, mensajeResumenCoach, semanaConDatos, textoRangoSemana } from '../lib/analisis/semana';
 import { colores, espacios, radios } from '../theme/tema';
 
@@ -20,7 +24,14 @@ export function TuSemanaScreen({
 }) {
   const insets = useSafeAreaInsets();
   const { habilitado: coachHabilitado } = useCoachHabilitado();
-  const { actual, anterior } = useResumenSemana();
+  const { actual, anterior, datos } = useResumenSemana();
+  const perfil = usePerfilActual();
+  // Con el peso apagado en Perfil ("Peso en Tu semana"), datos.pesos es null: nada que salga del peso.
+  const estancamiento = useMemo(
+    () =>
+      datos.pesos ? detectarEstancamiento(datos.pesos, actual.hasta, perfil.objetivoPeso, actual.pasosPromedio) : null,
+    [datos.pesos, actual.hasta, actual.pasosPromedio, perfil.objetivoPeso],
+  );
   const metaAdaptativa = useMetaAdaptativa();
   const conDatos = semanaConDatos(actual);
   const lineas = lineasResumen(actual, semanaConDatos(anterior) ? anterior : null);
@@ -64,6 +75,15 @@ export function TuSemanaScreen({
               </View>
             ))}
           </View>
+        )}
+
+        {estancamiento && (
+          <TarjetaIdea
+            icono="analytics-outline"
+            titulo="Tres semanas parecidas"
+            texto={estancamiento.texto}
+            opciones={estancamiento.opciones}
+          />
         )}
 
         {/* La meta que se ajusta sola, si está prendida y tiene algo para proponer esta semana */}
