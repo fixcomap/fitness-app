@@ -242,9 +242,9 @@ describe('sinónimos y orden por coincidencia', () => {
   });
 
   test('"coca" encuentra la gaseosa cola de los caseros por su sinónimo', () => {
-    expect(nombres(buscarCaseras('coca'))).toEqual(['Gaseosa cola', 'Gaseosa cola light']);
+    expect(nombres(buscarCaseras('coca'))).toEqual(['Gaseosa cola (promedio)', 'Gaseosa cola light']);
     expect(nombres(buscarCaseras('coca zero'))).toEqual(['Gaseosa cola light']);
-    expect(nombres(buscarCaseras('Coca-Cola'))[0]).toBe('Gaseosa cola');
+    expect(nombres(buscarCaseras('Coca-Cola'))[0]).toBe('Gaseosa cola (promedio)');
   });
 
   test('qué tan bien coincide: exacto (también sin espacios), empieza, todas las palabras', () => {
@@ -267,7 +267,7 @@ describe('sinónimos y orden por coincidencia', () => {
     ];
     expect(nombres(buscarAlimentos('coca', lista))).toEqual([
       'Coca', // propio, exacto
-      'Gaseosa cola', // casera, exacto por sinónimo
+      'Gaseosa cola (promedio)', // casera, exacto por sinónimo
       'Coca cola de la abuela', // empieza con "coca"
       'Gaseosa cola light', // empieza con "coca" por "coca light"
     ]);

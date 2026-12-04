@@ -44,10 +44,11 @@ describe('los comunes de Argentina como alimentos', () => {
 });
 
 describe('en el buscador, con las caseras', () => {
-  test('"coca": la Coca-Cola arriba, y la gaseosa cola de las caseras también', () => {
+  test('"coca": la Coca-Cola argentina arriba; la gaseosa cola de las caseras (promedio de EE. UU.), más abajo', () => {
     const r = nombres(locales('coca'));
     expect(r[0]).toBe('Coca-Cola Sabor Original');
-    expect(r).toContain('Gaseosa cola');
+    expect(r.indexOf('Gaseosa cola (promedio)')).toBeGreaterThan(0);
+    expect(nombres(locales('coca cola'))[0]).toBe('Coca-Cola Sabor Original');
   });
 
   test('por sinónimo: "7 up", "pepsi black", "leche serenisima"', () => {
