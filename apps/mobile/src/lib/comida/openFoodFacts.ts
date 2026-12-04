@@ -343,11 +343,43 @@ export interface ResultadosBuscador {
   mas: ItemResultado[];
 }
 
-// Para agrupar repetidos: las palabras del nombre y la marca, sin importar el orden, las mayúsculas, los
-// signos ni las repetidas ("Coca Cola" de Coca-Cola, "COCA COLA" de coca y "coca-cola" son el mismo).
-export function claveProducto(nombre: string, marca: string | null): string {
-  const palabras = textoBusqueda(`${marca ?? ''} ${nombre}`).split(' ').filter(Boolean);
-  return [...new Set(palabras)].sort().join(' ');
+// Para agrupar repetidos: las palabras del nombre y de la marca, sin importar el orden, las mayúsculas, los
+// signos ni las repetidas, y sin el tamaño del envase ni palabras de relleno ("sabor a", "de").
+const TAMANO_ENVASE = /\b\d+(?:[.,]\d+)?\s*(?:l|lt|lts|litros?|ml|cc|cl|g|gr|grs|kg)\b/gi;
+const RELLENO = new Set(['sabor', 'sabores', 'a', 'al', 'de', 'del', 'la', 'el', 'los', 'las', 'x']);
+const palabrasDe = (texto: string) =>
+  new Set(
+    textoBusqueda(texto.replace(TAMANO_ENVASE, ' '))
+      .split(' ')
+      .filter((w) => w && !RELLENO.has(w)),
+  );
+
+export interface IdentidadProducto {
+  nombre: Set<string>;
+  marca: Set<string>;
+}
+
+export const identidadProducto = (nombre: string, marca: string | null | undefined): IdentidadProducto => ({
+  nombre: palabrasDe(nombre),
+  marca: palabrasDe(marca ?? ''),
+});
+
+const contiene = (grande: Set<string>, chico: Set<string>) => [...chico].every((w) => grande.has(w));
+const iguales = (a: Set<string>, b: Set<string>) => a.size === b.size && contiene(a, b);
+
+// Si son el mismo producto: misma marca (o la marca de uno está en el nombre del otro: "Levite Pomelo" de
+// Levite y "Levite sabor a Pomelo" de Villa del Sur) y, sacando las marcas, el mismo nombre (el sabor).
+// "Coca Cola" de Coca-Cola, "COCA COLA" de coca y "Levité Manzana 1.5L" / "Levite Manzana" son el mismo.
+// Si uno no tiene marca, tienen que tener las mismas palabras ("coca-cola" sin marca y "Coca Cola" de
+// Coca-Cola, sí; "Leche entera" sin marca y la de La Serenísima, no).
+export function mismoProducto(a: IdentidadProducto, b: IdentidadProducto): boolean {
+  const todoA = new Set([...a.nombre, ...a.marca]);
+  const todoB = new Set([...b.nombre, ...b.marca]);
+  if (a.marca.size === 0 || b.marca.size === 0) return iguales(todoA, todoB);
+  const marcas = iguales(a.marca, b.marca) || contiene(todoB, a.marca) || contiene(todoA, b.marca);
+  if (!marcas) return false;
+  const sinMarcas = (x: Set<string>) => new Set([...x].filter((w) => !a.marca.has(w) && !b.marca.has(w)));
+  return iguales(sinMarcas(a.nombre), sinMarcas(b.nombre));
 }
 
 // Qué tan completa es la ficha de un envasado: con porción y con foto, mejor.
@@ -370,13 +402,14 @@ export function armarResultados(
   const ids = new Set<string>();
   const codigos = new Set<string>();
   // Para cada nombre y marca, dónde está en principales (o -1 si es local: ése no se reemplaza).
-  const porClave = new Map<string, number>();
+  const vistos: { identidad: IdentidadProducto; lugar: number }[] = [];
+  const repetido = (identidad: IdentidadProducto) => vistos.find((v) => mismoProducto(v.identidad, identidad));
   const agregarAlimento = (alimento: Alimento, local: boolean) => {
     if (ids.has(alimento.id) || (alimento.codigo && codigos.has(alimento.codigo))) return;
     ids.add(alimento.id);
     if (alimento.codigo) codigos.add(alimento.codigo);
-    const clave = claveProducto(alimento.nombre, alimento.marca);
-    const lugar = porClave.get(clave);
+    const identidad = identidadProducto(alimento.nombre, alimento.marca);
+    const lugar = repetido(identidad)?.lugar;
     if (lugar !== undefined) {
       const actual = principales[lugar];
       if (lugar >= 0 && actual.tipo === 'alimento' && completitud(alimento) > completitud(actual.alimento)) {
@@ -384,7 +417,7 @@ export function armarResultados(
       }
       return;
     }
-    porClave.set(clave, local ? -1 : principales.length);
+    vistos.push({ identidad, lugar: local ? -1 : principales.length });
     principales.push({ tipo: 'alimento', alimento });
   };
   const sinDatos: ProductoSinDatos[] = [];
@@ -423,17 +456,19 @@ export function armarResultados(
       agregarAlimento(guardado, false);
       continue;
     }
-    const clave = claveProducto(alimento.nombre, alimento.marca);
-    if (porClave.has(clave)) continue;
+    const identidad = identidadProducto(alimento.nombre, alimento.marca);
+    if (repetido(identidad)) continue;
     ids.add(alimento.id);
     if (alimento.codigo) codigos.add(alimento.codigo);
-    porClave.set(clave, -1);
+    vistos.push({ identidad, lugar: -1 });
     mas.push({ tipo: 'alimento', alimento, dudoso: true });
   }
   for (const producto of sinDatos) {
-    const clave = producto.nombre ? claveProducto(producto.nombre, producto.marca) : `codigo:${producto.codigo}`;
-    if (porClave.has(clave)) continue;
-    porClave.set(clave, -1);
+    if (producto.nombre) {
+      const identidad = identidadProducto(producto.nombre, producto.marca);
+      if (repetido(identidad)) continue;
+      vistos.push({ identidad, lugar: -1 });
+    }
     mas.push({ tipo: 'sin-datos', producto });
   }
   return { principales, mas };

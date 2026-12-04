@@ -23,7 +23,8 @@ import {
   BUSQUEDA_VACIA,
   claveItem,
   categoriaOff,
-  claveProducto,
+  identidadProducto,
+  mismoProducto,
   esCodigoArgentino,
   esNombreLatino,
   kcalCorregidas,
@@ -365,10 +366,47 @@ describe('resultados del buscador', () => {
       ...extra,
     });
 
-    test('la misma clave sin importar mayúsculas, signos, orden ni palabras repetidas', () => {
-      expect(claveProducto('Coca cola', 'Coca-Cola')).toBe('coca cola');
-      expect(claveProducto('COCA COLA', 'coca')).toBe('coca cola');
-      expect(claveProducto('Coca-Cola Zero', 'Coca-Cola')).toBe('coca cola zero');
+    const mismo = (a: [string, string | null], b: [string, string | null]) =>
+      mismoProducto(identidadProducto(...a), identidadProducto(...b));
+
+    test('el mismo sin importar mayúsculas, signos, orden ni palabras repetidas', () => {
+      expect(mismo(['Coca cola', 'Coca-Cola'], ['COCA COLA', 'coca'])).toBe(true);
+      expect(mismo(['Coca cola', 'Coca-Cola'], ['Coca-Cola Zero', 'Coca-Cola'])).toBe(false);
+    });
+
+    test('misma marca y mismo sabor aunque el nombre cambie un poco', () => {
+      expect(mismo(['Levité Pomelo', 'Villa del Sur'], ['Levite sabor a Pomelo', 'Villa del sur'])).toBe(true);
+      // la marca de uno en el nombre del otro
+      expect(mismo(['Levite Pomelo', 'Levite'], ['Levite sabor a Pomelo', 'Villa del sur'])).toBe(true);
+      // el tamaño del envase no cuenta
+      expect(mismo(['Levité Manzana 1.5L', 'Villa Del Sur'], ['Levite Manzana 2,25 lts', 'Villa del Sur'])).toBe(true);
+      expect(mismo(['Leche 3% 1 l', 'La Serenísima'], ['Leche 1%', 'La Serenísima'])).toBe(false);
+    });
+
+    test('otro sabor u otra marca: distintos; sin marca, sólo si tiene las mismas palabras', () => {
+      expect(mismo(['Levite Pomelo', 'Villa del Sur'], ['Levite cero Pomelo', 'Villa del Sur'])).toBe(false);
+      expect(mismo(['Levite Pomelo', 'Villa del Sur'], ['Levite Naranja', 'Villa del Sur'])).toBe(false);
+      expect(mismo(['Levité Fresa', 'Bonafont'], ['Levite Fresa', 'Villa del Sur'])).toBe(false);
+      expect(mismo(['Levite', 'Benecol'], ['Chavre Levite', 'Mo'])).toBe(false);
+      expect(mismo(['Leche entera', null], ['Leche entera', 'La Serenísima'])).toBe(false);
+      expect(mismo(['Leche entera', null], ['Leche Entera', null])).toBe(true);
+      expect(mismo(['coca-cola', null], ['Coca Cola', 'Coca-Cola'])).toBe(true);
+    });
+
+    test('"Levité Pomelo" y "Levite sabor a Pomelo": uno solo en los resultados', () => {
+      const pomelo = coca;
+      const comun = pomelo('7798062548679', 'Levité Pomelo', 'Villa del Sur');
+      const r = armarResultados(
+        [comun],
+        {
+          alimentos: [pomelo('7799155000982', 'Levite sabor a Pomelo', 'Villa del sur')],
+          sinDatos: [{ codigo: '2722062548679', nombre: 'Levite pomelo 1.5L', marca: null, imagen: null }],
+        },
+        BUSQUEDA_VACIA,
+      );
+      expect(claves(r.principales)).toEqual([comun.id]);
+      // el sin datos no tiene marca: queda en "Ver más"
+      expect(r.mas).toHaveLength(1);
     });
 
     test('Coca Cola / Coca cola / COCA COLA: uno solo, en el lugar del primero y con la ficha más completa', () => {
