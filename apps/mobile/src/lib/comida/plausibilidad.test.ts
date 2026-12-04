@@ -42,6 +42,17 @@ describe('revisar valores', () => {
     expect(revisarValores({ kcal: 30, proteinas: 0, carbos: 7.5, grasas: 0 }, 'gaseosa')).toEqual({ ok: true });
   });
 
+  test('agua saborizada hasta 40 (Levité Pomelo, 36); alfajor desde 350; budín y tostadas, aparte del pan', () => {
+    expect(revisarValores({ kcal: 36, proteinas: 0, carbos: 8.5, grasas: 0 }, 'agua-saborizada')).toEqual({ ok: true });
+    expect(revisarValores({ kcal: 365, proteinas: 6.5, carbos: 67.5, grasas: 7.8 }, 'alfajor')).toEqual({ ok: true });
+    const budin = { kcal: 397, proteinas: 6.3, carbos: 51.7, grasas: 18.3 };
+    expect(revisarValores(budin, 'budin-pasteleria')).toEqual({ ok: true });
+    expect(revisarValores(budin, 'panificado')).toMatchObject({ ok: false, tipo: 'rango' });
+    expect(revisarValores({ kcal: 468, proteinas: 9.6, carbos: 72, grasas: 15.6 }, 'tostadas-crackers')).toEqual({
+      ok: true,
+    });
+  });
+
   test('cierran pero fuera del rango de su categoría: tipo rango', () => {
     expect(revisarValores({ kcal: 139, proteinas: 0, carbos: 34.8, grasas: 0 }, 'gaseosa')).toEqual({
       ok: false,

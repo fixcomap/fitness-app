@@ -1939,14 +1939,16 @@
   },
   {
     "categoria": "alfajor",
-    "nombre": "Capitán del Espacio",
+    "nombre": "Capitán del Espacio Blanco",
     "marca": "Capitán del Espacio",
     "buscar": "capitan del espacio",
     "debe": [
-      "capitan"
+      "capitan",
+      "blanco"
     ],
     "sinonimos": [
-      "capitan del espacio"
+      "capitan del espacio",
+      "capitan del espacio blanco"
     ]
   },
   {
@@ -2160,7 +2162,7 @@
     ]
   },
   {
-    "categoria": "panificado",
+    "categoria": "tostadas-crackers",
     "nombre": "Tostadas de Arroz Gallo",
     "marca": "Gallo",
     "buscar": "tostadas de arroz gallo",
@@ -2174,7 +2176,7 @@
     ]
   },
   {
-    "categoria": "panificado",
+    "categoria": "budin-pasteleria",
     "nombre": "Budín Marmolado Bimbo",
     "marca": "Bimbo",
     "buscar": "budin bimbo",
@@ -2187,15 +2189,17 @@
     ]
   },
   {
-    "categoria": "panificado",
-    "nombre": "Twistos Clásicas",
+    "categoria": "tostadas-crackers",
+    "nombre": "Twistos Queso",
     "marca": "Twistos",
-    "buscar": "twistos",
+    "buscar": "twistos queso",
     "debe": [
-      "twistos"
+      "twistos",
+      "queso"
     ],
     "sinonimos": [
-      "twistos"
+      "twistos",
+      "twistos queso"
     ]
   },
   {

@@ -6,7 +6,8 @@ export const RANGOS_KCAL = {
   // Varias gaseosas de Argentina se reformularon con menos azúcar: la Coca-Cola Original tiene 30 kcal/100 ml.
   gaseosa: { min: 20, max: 55 },
   'gaseosa-zero': { min: 0, max: 5 },
-  'agua-saborizada': { min: 0, max: 30 },
+  // Levité y otras con azúcar llegan a 35–36.
+  'agua-saborizada': { min: 0, max: 40 },
   jugo: { min: 30, max: 60 },
   cerveza: { min: 30, max: 60 },
   leche: { min: 30, max: 70 },
@@ -17,8 +18,11 @@ export const RANGOS_KCAL = {
   manteca: { min: 650, max: 760 },
   'dulce-leche': { min: 280, max: 340 },
   galletitas: { min: 350, max: 520 },
-  alfajor: { min: 380, max: 500 },
-  panificado: { min: 230, max: 320 },
+  // Los de merengue o blancos (Capitán del Espacio blanco) andan por 360.
+  alfajor: { min: 350, max: 500 },
+  panificado: { min: 230, max: 320 }, // pan: lactal, de hamburguesa, de pancho
+  'budin-pasteleria': { min: 330, max: 450 },
+  'tostadas-crackers': { min: 380, max: 480 },
   snack: { min: 450, max: 600 },
   golosina: { min: 380, max: 600 },
   cereal: { min: 330, max: 420 },

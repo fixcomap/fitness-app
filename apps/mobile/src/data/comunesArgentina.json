@@ -156,6 +156,28 @@
     "completitud": 0.9
   },
   {
+    "codigo": "7798062548679",
+    "nombre": "Levité Pomelo",
+    "marca": "Villa del Sur",
+    "categoria": "agua-saborizada",
+    "sinonimos": [
+      "levite pomelo",
+      "levite"
+    ],
+    "kcal": 36,
+    "proteinas": 0,
+    "carbos": 8.5,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "200ml",
+      "cantidad": 200
+    },
+    "nombreOff": "Levite Pomelo",
+    "completitud": 0.8
+  },
+  {
     "codigo": "7798062548709",
     "nombre": "Levité Manzana",
     "marca": "Villa del Sur",
@@ -740,6 +762,45 @@
     },
     "nombreOff": "Pan para Hamburguesas",
     "completitud": 0.475
+  },
+  {
+    "codigo": "7793890259155",
+    "nombre": "Budín Marmolado Bimbo",
+    "marca": "Bimbo",
+    "categoria": "budin-pasteleria",
+    "sinonimos": [
+      "budin bimbo"
+    ],
+    "kcal": 397,
+    "proteinas": 6.3,
+    "carbos": 51.7,
+    "grasas": 18.3,
+    "porcion": {
+      "texto": "60gr",
+      "cantidad": 60
+    },
+    "nombreOff": "Budín Marmolado",
+    "completitud": 0.7
+  },
+  {
+    "codigo": "7790310983270",
+    "nombre": "Twistos Queso",
+    "marca": "Twistos",
+    "categoria": "tostadas-crackers",
+    "sinonimos": [
+      "twistos",
+      "twistos queso"
+    ],
+    "kcal": 468,
+    "proteinas": 9.6,
+    "carbos": 72,
+    "grasas": 15.6,
+    "porcion": {
+      "texto": "25 g",
+      "cantidad": 25
+    },
+    "nombreOff": "twistos  queso",
+    "completitud": 0.675
   },
   {
     "codigo": "7790310985465",
