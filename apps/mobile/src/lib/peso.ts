@@ -5,7 +5,8 @@
 // El formato sirve para sincronizar más adelante con Apple Health (BodyMass: kg con fecha y hora) y Health
 // Connect (WeightRecord: time y mass): cada registro tiene cuándo se midió, de dónde viene y, si vino de
 // afuera, su id allá (para no duplicarlo).
-import { LIMITES } from './perfil';
+import { formatearNumero } from './formato';
+import { LIMITES, metasNutricion, type PerfilUsuario } from './perfil';
 
 export const ORIGENES_PESO = ['app', 'apple-health', 'health-connect'] as const;
 export type OrigenPeso = (typeof ORIGENES_PESO)[number];
@@ -145,6 +146,22 @@ export function textoCambio(kg: number): string {
 export function ofrecerActualizarPerfil(registros: readonly RegistroPeso[], dia: string, pesoPerfil: number): boolean {
   const ultimo = registros.reduce<RegistroPeso | null>((u, r) => (!u || r.dia > u.dia ? r : u), null);
   return !!ultimo && ultimo.dia === dia && redondearKg(ultimo.kg) !== redondearKg(pesoPerfil);
+}
+
+// Lo que se pregunta antes de actualizar el peso del perfil: qué cambia en el objetivo. Si las kcal las eligió
+// el usuario, no cambian (sólo la meta de proteína, que va por kg).
+export function mensajeActualizarPerfil(perfil: PerfilUsuario, kg: number): string {
+  const antes = metasNutricion(perfil);
+  const despues = metasNutricion({ ...perfil, pesoKg: redondearKg(kg) });
+  const desde = `Tu perfil dice ${textoKg(perfil.pesoKg)} kg.`;
+  if (perfil.kcalPersonalizadas !== null) {
+    return antes.proteinas === despues.proteinas
+      ? `${desde} Tu objetivo de kcal no cambia: lo elegiste vos.`
+      : `${desde} Tu objetivo de kcal no cambia (lo elegiste vos); la proteína pasa de ${antes.proteinas} a ${despues.proteinas} g.`;
+  }
+  return antes.kcal === despues.kcal
+    ? `${desde} Tu objetivo sigue en ${formatearNumero(antes.kcal)} kcal.`
+    : `${desde} Tu objetivo pasa de ${formatearNumero(antes.kcal)} a ${formatearNumero(despues.kcal)} kcal.`;
 }
 
 export function leerPesosGuardados(datos: unknown): RegistroPeso[] {

@@ -7,6 +7,7 @@ import {
   editarPeso,
   leerKg,
   leerPesosGuardados,
+  mensajeActualizarPerfil,
   ofrecerActualizarPerfil,
   tendenciaEn,
   tendenciaPeso,
@@ -14,6 +15,8 @@ import {
   textoKg,
   type RegistroPeso,
 } from './peso';
+import { metasNutricion, type PerfilUsuario } from './perfil';
+import { formatearNumero } from './formato';
 
 const registro = (dia: string, kg: number, extra: Partial<RegistroPeso> = {}): RegistroPeso => ({
   id: `p-${dia}`,
@@ -138,6 +141,42 @@ describe('actualizar el peso del perfil', () => {
     // un peso de un día anterior no cambia el perfil
     expect(ofrecerActualizarPerfil(registros, '2026-12-01', 75)).toBe(false);
     expect(ofrecerActualizarPerfil([], '2026-12-03', 80)).toBe(false);
+  });
+});
+
+describe('qué cambia al actualizar el peso del perfil', () => {
+  const perfil: PerfilUsuario = {
+    nombre: 'Ana',
+    sexo: 'mujer',
+    edad: 30,
+    alturaCm: 165,
+    pesoKg: 70,
+    objetivoPeso: 'bajar',
+    objetivo: 'hipertrofia',
+    diasEntrenoPorSemana: 3,
+    nivel: null,
+    lugar: null,
+    kcalPersonalizadas: null,
+    esPremium: false,
+  };
+
+  test('con las kcal recomendadas: de cuánto a cuánto pasa el objetivo', () => {
+    const antes = formatearNumero(metasNutricion(perfil).kcal);
+    const despues = formatearNumero(metasNutricion({ ...perfil, pesoKg: 68 }).kcal);
+    expect(antes).not.toBe(despues);
+    expect(mensajeActualizarPerfil(perfil, 68)).toBe(
+      `Tu perfil dice 70,0 kg. Tu objetivo pasa de ${antes} a ${despues} kcal.`,
+    );
+  });
+
+  test('con kcal elegidas por el usuario: no cambian, sólo la proteína', () => {
+    const elegidas = { ...perfil, kcalPersonalizadas: 1800 };
+    expect(mensajeActualizarPerfil(elegidas, 68)).toBe(
+      'Tu perfil dice 70,0 kg. Tu objetivo de kcal no cambia (lo elegiste vos); la proteína pasa de 126 a 122 g.',
+    );
+    expect(mensajeActualizarPerfil(elegidas, 70.1)).toBe(
+      'Tu perfil dice 70,0 kg. Tu objetivo de kcal no cambia: lo elegiste vos.',
+    );
   });
 });
 
