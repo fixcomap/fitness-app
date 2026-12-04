@@ -62,6 +62,12 @@ describe('qué se puede elegir', () => {
     expect(puedeIrAMes('2026-12', hoy)).toBe(false);
     expect(puedeIrAMes('2026-08', hoy)).toBe(true);
     expect(puedeIrAMes('2026-07', hoy)).toBe(false);
+    // con otro primer día (el peso deja ir más atrás)
+    expect(diaElegible('2025-01-10', hoy, '2025-01-01')).toBe(true);
+    expect(diaElegible('2024-12-31', hoy, '2025-01-01')).toBe(false);
+    expect(diaElegible('2026-12-31', hoy, '2025-01-01')).toBe(false);
+    expect(puedeIrAMes('2025-01', hoy, '2025-01-01')).toBe(true);
+    expect(puedeIrAMes('2024-12', hoy, '2025-01-01')).toBe(false);
   });
 });
 

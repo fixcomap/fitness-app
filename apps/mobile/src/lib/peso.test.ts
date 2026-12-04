@@ -15,6 +15,8 @@ import {
   textoCambio,
   textoKg,
   type RegistroPeso,
+  momentoParaAnotar,
+  primerDiaParaAnotar,
 } from './peso';
 import { metasNutricion, type PerfilUsuario } from './perfil';
 import { formatearNumero } from './formato';
@@ -63,6 +65,30 @@ describe('anotar, editar y borrar', () => {
       'a',
     );
     expect(r).toMatchObject({ origen: 'health-connect', idExterno: 'hc-1' });
+  });
+
+  test('para un día elegido en el calendario: ese día a la hora de ahora', () => {
+    const ahora = new Date(2026, 11, 4, 8, 30);
+    expect(momentoParaAnotar(ahora, '2026-12-04')).toEqual(ahora);
+    expect(momentoParaAnotar(ahora, '2026-11-30')).toEqual(new Date(2026, 10, 30, 8, 30));
+    expect(momentoParaAnotar(ahora, '2025-02-28')).toEqual(new Date(2025, 1, 28, 8, 30));
+    expect(ahora).toEqual(new Date(2026, 11, 4, 8, 30)); // no lo cambia
+    // desde un 31 a un mes de 30 días no se corre al mes siguiente
+    expect(momentoParaAnotar(new Date(2026, 11, 31, 9, 0), '2026-11-30')).toEqual(new Date(2026, 10, 30, 9, 0));
+  });
+
+  test('se puede ir hasta 2 años atrás', () => {
+    expect(primerDiaParaAnotar('2026-12-04')).toBe('2024-12-04');
+  });
+
+  test('anotar uno de un día anterior lo deja en su lugar y la tendencia lo cuenta', () => {
+    let r = anotarPeso([], { kg: 80, dia: '2026-12-01', medido: '2026-12-01T08:00:00.000Z' }, 'a');
+    r = anotarPeso(r, { kg: 79, dia: '2026-12-03', medido: '2026-12-03T08:00:00.000Z' }, 'b');
+    const sinAyer = tendenciaPeso(r);
+    r = anotarPeso(r, { kg: 79.2, dia: '2026-12-02', medido: '2026-12-03T08:05:00.000Z' }, 'c');
+    expect(r.map((x) => x.dia)).toEqual(['2026-12-01', '2026-12-02', '2026-12-03']);
+    expect(tendenciaPeso(r)).toHaveLength(3);
+    expect(tendenciaPeso(r)[2].tendencia).not.toBe(sinAyer[1].tendencia);
   });
 
   test('editar el kg y borrar por id', () => {

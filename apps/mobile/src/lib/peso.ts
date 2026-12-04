@@ -77,6 +77,23 @@ export function anotarPeso(registros: readonly RegistroPeso[], nuevo: NuevoPeso,
   return ordenar([...registros.filter((r) => r.dia !== nuevo.dia), registro]);
 }
 
+// Para qué día se anota: hoy por defecto, o uno anterior elegido en el calendario (nunca uno futuro). Hasta 2
+// años atrás, para no cargar por error una fecha de hace décadas.
+export const DIAS_ATRAS_PARA_ANOTAR = 730;
+
+export function primerDiaParaAnotar(hoy: string): string {
+  const [a, m, d] = hoy.split('-').map(Number);
+  return new Date(Date.UTC(a, m - 1, d - DIAS_ATRAS_PARA_ANOTAR)).toISOString().slice(0, 10);
+}
+
+// El momento de una pesada de ese día ('AAAA-MM-DD'): el día elegido, a la hora de ahora (en hora local).
+export function momentoParaAnotar(ahora: Date, dia: string): Date {
+  const [a, m, d] = dia.split('-').map(Number);
+  const momento = new Date(ahora);
+  momento.setFullYear(a, m - 1, d);
+  return momento;
+}
+
 export function editarPeso(registros: readonly RegistroPeso[], id: string, kg: number): RegistroPeso[] {
   return registros.map((r) => (r.id === id ? { ...r, kg: redondearKg(kg) } : r));
 }

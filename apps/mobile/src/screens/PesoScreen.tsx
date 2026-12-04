@@ -16,6 +16,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../components/Chip';
+import { HojaCalendario } from '../components/comida/HojaCalendario';
 import { GraficoMedida } from '../components/peso/GraficoMedida';
 import { GraficoPeso } from '../components/peso/GraficoPeso';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
@@ -31,6 +32,8 @@ import {
   cambioTendencia,
   leerKg,
   mensajeActualizarPerfil,
+  momentoParaAnotar,
+  primerDiaParaAnotar,
   ofrecerActualizarPerfil,
   tendenciaPeso,
   textoCambio,
@@ -51,13 +54,18 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
   const { mediciones } = useMedidas();
   const hoy = claveDia(new Date());
   const [texto, setTexto] = useState('');
+  // Para qué día se anota: hoy, salvo que se elija otro (anterior) en el calendario.
+  const [diaElegido, setDiaElegido] = useState(hoy);
+  const [calendario, setCalendario] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [rango, setRango] = useState<RangoGrafico>('1m');
   const [editando, setEditando] = useState<RegistroPeso | null>(null);
 
   const puntos = useMemo(() => tendenciaPeso(pesos), [pesos]);
   const ultimo = puntos[puntos.length - 1];
-  const deHoy = pesos.find((p) => p.dia === hoy);
+  const yaAnotado = pesos.find((p) => p.dia === diaElegido);
+  const etiquetaElegido = etiquetaDia(diaElegido, hoy);
+  const diasConPeso = useMemo(() => new Set(pesos.map((p) => p.dia)), [pesos]);
   const semana = cambioTendencia(puntos, hoy, 7);
   const mes = cambioTendencia(puntos, hoy, 30);
   // Los gráficos de cintura y grasa van debajo del del peso, con el mismo rango y desde el mismo día.
@@ -86,9 +94,10 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
     Keyboard.dismiss();
     setError(null);
     setTexto('');
-    const ahora = new Date();
-    const dia = anotar(kg, ahora);
-    ofrecerPerfil(anotarPeso(pesos, { kg, dia, medido: ahora.toISOString() }, 'nuevo'), dia, kg);
+    const momento = momentoParaAnotar(new Date(), diaElegido);
+    setDiaElegido(hoy);
+    const dia = anotar(kg, momento);
+    ofrecerPerfil(anotarPeso(pesos, { kg, dia, medido: momento.toISOString() }, 'nuevo'), dia, kg);
   };
 
   return (
@@ -116,7 +125,19 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.tarjeta}>
-          <Text style={styles.etiqueta}>Peso de hoy</Text>
+          <View style={styles.filaTitulo}>
+            <Text style={styles.etiqueta}>Anotar peso</Text>
+            <Pressable
+              onPress={() => setCalendario(true)}
+              hitSlop={6}
+              style={({ pressed }) => [styles.botonFecha, pressed && styles.presionado]}
+              accessibilityRole="button"
+              accessibilityLabel={`Para ${etiquetaElegido}. Elegir otro día`}
+            >
+              <Ionicons name="calendar-outline" size={16} color={colores.texto} />
+              <Text style={styles.textoFecha}>{etiquetaElegido}</Text>
+            </Pressable>
+          </View>
           <View style={styles.filaAnotar}>
             <View style={styles.campo}>
               <TextInput
@@ -148,7 +169,14 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
           {error ? (
             <Text style={styles.error}>{error}</Text>
           ) : (
-            deHoy && <Text style={styles.ayuda}>Hoy anotaste {textoKg(deHoy.kg)} kg. Si anotás otro, lo reemplaza.</Text>
+            yaAnotado && (
+              <Text style={styles.ayuda}>
+                {diaElegido === hoy
+                  ? `Hoy anotaste ${textoKg(yaAnotado.kg)} kg.`
+                  : `Para ${etiquetaElegido.charAt(0).toLowerCase()}${etiquetaElegido.slice(1)} ya anotaste ${textoKg(yaAnotado.kg)} kg.`}{' '}
+                Si anotás otro, lo reemplaza.
+              </Text>
+            )
           )}
         </View>
 
@@ -253,6 +281,21 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
           </Text>
         )}
       </ScrollView>
+
+      <HojaCalendario
+        abierta={calendario}
+        dia={diaElegido}
+        hoy={hoy}
+        marcados={diasConPeso}
+        textoMarcado="con peso"
+        primerDia={primerDiaParaAnotar(hoy)}
+        onElegir={(d) => {
+          setDiaElegido(d);
+          setError(null);
+          setCalendario(false);
+        }}
+        onCerrar={() => setCalendario(false)}
+      />
 
       <HojaEditarPeso
         registro={editando}
@@ -394,6 +437,17 @@ const styles = StyleSheet.create({
   contenido: { padding: espacios.m, gap: espacios.m },
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: radios.grande, padding: espacios.m + 4, gap: espacios.s + 4 },
   etiqueta: { color: colores.textoSecundario, fontSize: 13, fontWeight: '700' },
+  filaTitulo: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacios.s },
+  botonFecha: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+    borderRadius: radios.pill,
+    backgroundColor: colores.tarjetaElevada,
+  },
+  textoFecha: { color: colores.texto, fontSize: 14, fontWeight: '700' },
   filaAnotar: { flexDirection: 'row', alignItems: 'center', gap: espacios.s + 4 },
   campo: {
     flex: 1,
