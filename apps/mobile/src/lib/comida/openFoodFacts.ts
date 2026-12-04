@@ -364,20 +364,22 @@ export interface ResultadosBuscador {
   mas: ItemResultado[];
 }
 
-// Para agrupar repetidos: las palabras del nombre y de la marca, sin importar el orden, las mayúsculas, los
-// signos ni las repetidas, y sin el tamaño del envase ni palabras de relleno ("sabor a", "de").
+// Para agrupar repetidos: las palabras del nombre y de la marca, sin importar el orden, las mayúsculas ni los
+// signos, y sin el tamaño del envase, palabras de relleno ("sabor a", "de") ni las que dicen que es la versión
+// común ("original", "clásica"). "Sin azúcar" y "cero" son "zero".
 const TAMANO_ENVASE = /\b\d+(?:[.,]\d+)?\s*(?:l|lt|lts|litros?|ml|cc|cl|g|gr|grs|kg)\b/gi;
 const RELLENO = new Set(['sabor', 'sabores', 'a', 'al', 'de', 'del', 'la', 'el', 'los', 'las', 'x']);
-const palabrasDe = (texto: string) =>
-  new Set(
-    textoBusqueda(texto.replace(TAMANO_ENVASE, ' '))
-      .split(' ')
-      .filter((w) => w && !RELLENO.has(w)),
-  );
+const VERSION_COMUN = new Set(['original', 'originales', 'clasica', 'clasico', 'clasicas', 'clasicos', 'regular', 'tradicional']);
+const palabrasDe = (texto: string): string[] =>
+  textoBusqueda(texto.replace(TAMANO_ENVASE, ' '))
+    .replace(/\bsin azucar(es)?\b/g, 'zero')
+    .replace(/\bcero\b/g, 'zero')
+    .split(' ')
+    .filter((w) => w && !RELLENO.has(w) && !VERSION_COMUN.has(w));
 
 export interface IdentidadProducto {
-  nombre: Set<string>;
-  marca: Set<string>;
+  nombre: string[];
+  marca: string[];
 }
 
 export const identidadProducto = (nombre: string, marca: string | null | undefined): IdentidadProducto => ({
@@ -385,22 +387,56 @@ export const identidadProducto = (nombre: string, marca: string | null | undefin
   marca: palabrasDe(marca ?? ''),
 });
 
-const contiene = (grande: Set<string>, chico: Set<string>) => [...chico].every((w) => grande.has(w));
-const iguales = (a: Set<string>, b: Set<string>) => a.size === b.size && contiene(a, b);
+const iguales = (a: readonly string[], b: readonly string[]) => {
+  const x = new Set(a);
+  const y = new Set(b);
+  return x.size === y.size && [...x].every((w) => y.has(w));
+};
 
-// Si son el mismo producto: misma marca (o la marca de uno está en el nombre del otro: "Levite Pomelo" de
-// Levite y "Levite sabor a Pomelo" de Villa del Sur) y, sacando las marcas, el mismo nombre (el sabor).
-// "Coca Cola" de Coca-Cola, "COCA COLA" de coca y "Levité Manzana 1.5L" / "Levite Manzana" son el mismo.
-// Si uno no tiene marca, tienen que tener las mismas palabras ("coca-cola" sin marca y "Coca Cola" de
-// Coca-Cola, sí; "Leche entera" sin marca y la de La Serenísima, no).
+// Cuántas palabras seguidas desde i forman la marca escrita junta ("coca cola" = "cocacola"); 0 si no.
+const largoMarca = (palabras: readonly string[], i: number, marca: string): number => {
+  let junto = '';
+  for (let j = i; j < palabras.length && junto.length < marca.length; j++) {
+    junto += palabras[j];
+    if (junto === marca) return j - i + 1;
+  }
+  return 0;
+};
+const tieneMarca = (palabras: readonly string[], marca: string) =>
+  palabras.some((_, i) => largoMarca(palabras, i, marca) > 0);
+
+// El nombre sin la marca: ni escrita junta o separada ("Coca Cola", "Cocacola"), ni sus palabras sueltas, ni
+// abreviada ("Coca" por Cocacola).
+const sinMarcas = (nombre: readonly string[], marcas: readonly string[], palabrasMarca: ReadonlySet<string>) => {
+  const quedan: string[] = [];
+  for (let i = 0; i < nombre.length; i++) {
+    const largo = Math.max(...marcas.map((m) => largoMarca(nombre, i, m)));
+    if (largo > 0) {
+      i += largo - 1;
+      continue;
+    }
+    const w = nombre[i];
+    if (palabrasMarca.has(w) || marcas.some((m) => w.length >= 4 && m.length > w.length && m.startsWith(w))) continue;
+    quedan.push(w);
+  }
+  return quedan;
+};
+
+// Si son el mismo producto: misma marca, aunque esté escrita distinto ("Cocacola", "Coca Cola", "Coca-Cola"), o
+// la marca de uno en el nombre del otro ("Levite Pomelo" de Levite y "Levite sabor a Pomelo" de Villa del
+// Sur); y, sacando las marcas, el mismo nombre (el sabor o la variante: "Coca" de Cocacola es la Coca-Cola
+// Sabor Original, pero no la Zero). Si uno no tiene marca, tienen que tener las mismas palabras ("coca-cola"
+// sin marca y "Coca Cola" de Coca-Cola, sí; "Leche entera" sin marca y la de La Serenísima, no).
 export function mismoProducto(a: IdentidadProducto, b: IdentidadProducto): boolean {
-  const todoA = new Set([...a.nombre, ...a.marca]);
-  const todoB = new Set([...b.nombre, ...b.marca]);
-  if (a.marca.size === 0 || b.marca.size === 0) return iguales(todoA, todoB);
-  const marcas = iguales(a.marca, b.marca) || contiene(todoB, a.marca) || contiene(todoA, b.marca);
-  if (!marcas) return false;
-  const sinMarcas = (x: Set<string>) => new Set([...x].filter((w) => !a.marca.has(w) && !b.marca.has(w)));
-  return iguales(sinMarcas(a.nombre), sinMarcas(b.nombre));
+  const todoA = [...a.nombre, ...a.marca];
+  const todoB = [...b.nombre, ...b.marca];
+  if (a.marca.length === 0 || b.marca.length === 0) return iguales(todoA, todoB);
+  const marcaA = a.marca.join('');
+  const marcaB = b.marca.join('');
+  if (marcaA !== marcaB && !tieneMarca(todoB, marcaA) && !tieneMarca(todoA, marcaB)) return false;
+  const palabrasMarca = new Set([...a.marca, ...b.marca]);
+  const marcas = [marcaA, marcaB];
+  return iguales(sinMarcas(a.nombre, marcas, palabrasMarca), sinMarcas(b.nombre, marcas, palabrasMarca));
 }
 
 // Qué tan completa es la ficha de un envasado: con porción y con foto, mejor.

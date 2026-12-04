@@ -1,7 +1,14 @@
 import comunesJson from '../../data/comunesArgentina.json';
-import { buscarAlimentos, ALIMENTOS_CASEROS, leerAlimento } from './alimentos';
+import { buscarAlimentos, ALIMENTOS_CASEROS, leerAlimento, type Alimento } from './alimentos';
 import { ALIMENTOS_COMUNES, alimentoComun, fuenteComun } from './comunes';
-import { armarResultados, BUSQUEDA_VACIA } from './openFoodFacts';
+import {
+  armarResultados,
+  BUSQUEDA_VACIA,
+  claveItem,
+  identidadProducto,
+  mismoProducto,
+  type ItemResultado,
+} from './openFoodFacts';
 import { cantidadInicial, gramosDe } from './porciones';
 
 const comun = (nombre: string) => ALIMENTOS_COMUNES.find((a) => a.nombre === nombre)!;
@@ -85,5 +92,55 @@ describe('en el buscador, con las caseras', () => {
     const enVivo = { ...coca, nombre: 'coca cola', kcal: 180, fuente: 'Open Food Facts' };
     const items = armarResultados([coca], { alimentos: [enVivo], sinDatos: [] }, BUSQUEDA_VACIA);
     expect(items).toEqual({ principales: [{ tipo: 'alimento', alimento: coca }], mas: [] });
+  });
+});
+
+describe('los resultados de Open Food Facts que ya representa un común', () => {
+  const off = (codigo: string, nombre: string, marca: string | null, kcal: number): Alimento => ({
+    id: `off:${codigo}`,
+    nombre,
+    origen: 'envasado',
+    marca,
+    codigo,
+    imagen: null,
+    kcal,
+    proteinas: 0,
+    carbos: kcal / 4,
+    grasas: 0,
+    porciones: [],
+    fuente: 'Open Food Facts',
+    densidad: 1,
+    liquido: true,
+  });
+  const ids = (items: readonly ItemResultado[]) => items.map(claveItem);
+
+  test('"coca": la Coca de "Cocacola" y las Coca-Cola Zero de Open Food Facts no se muestran; la light, sí', () => {
+    const argentina = {
+      alimentos: [
+        off('7790895000782', 'Coca', 'Cocacola', 42),
+        off('7790895001001', 'Coca Cola Zero', 'Coca Cola', 0),
+        off('7790895001002', 'Coca-Cola Sin Azúcar 1.5 L', 'Coca-Cola', 0.2),
+        off('7790895000430', 'Coca Cola Light', 'Coca-Cola', 0.4),
+        off('7790895001003', 'Coca-Cola Sabor Original 2,25 l', 'coca-cola', 42),
+      ],
+      sinDatos: [{ codigo: '7790895640841', nombre: 'Coca zero', marca: 'Coca-Cola', imagen: null }],
+    };
+    const r = armarResultados(locales('coca'), argentina, BUSQUEDA_VACIA);
+    const deLaBusqueda = new Set([...argentina.alimentos.map((a) => a.id), 'sin-datos:7790895640841']);
+    expect(ids(r.principales).slice(0, 2)).toEqual(['off:7790895000997', 'off:7790895067570']);
+    expect(ids([...r.principales, ...r.mas]).filter((id) => deLaBusqueda.has(id))).toEqual(['off:7790895000430']);
+  });
+
+  test('la misma marca escrita distinto', () => {
+    const mismo = (a: [string, string], b: [string, string]) =>
+      mismoProducto(identidadProducto(...a), identidadProducto(...b));
+    for (const marca of ['Cocacola', 'Coca Cola', 'Coca-Cola', 'COCA-COLA']) {
+      expect([marca, mismo(['Coca', marca], ['Coca-Cola Sabor Original', 'Coca-Cola'])]).toEqual([marca, true]);
+      expect([marca, mismo(['Coca Zero', marca], ['Coca-Cola Zero', 'Coca-Cola'])]).toEqual([marca, true]);
+      expect([marca, mismo(['Coca', marca], ['Coca-Cola Zero', 'Coca-Cola'])]).toEqual([marca, false]);
+    }
+    expect(mismo(['Coca-Cola Light', 'Coca-Cola'], ['Coca-Cola Zero', 'Coca-Cola'])).toBe(false);
+    expect(mismo(['Quilmes', 'Quilmes'], ['Quilmes Clásica', 'Quilmes'])).toBe(true);
+    expect(mismo(['Sprite', 'Coca-Cola'], ['Coca-Cola Sabor Original', 'Coca-Cola'])).toBe(false);
   });
 });
