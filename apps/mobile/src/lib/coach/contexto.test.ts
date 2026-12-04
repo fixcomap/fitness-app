@@ -4,7 +4,7 @@ import type { Rutina } from '../entreno/rutinas';
 import type { SesionGuardada } from '../entreno/tipos';
 import type { PerfilUsuario } from '../perfil';
 import pedidoEsperado from './__fixtures__/pedido-coach.json';
-import { armarContexto, armarPedido, mensajesParaApi, type DatosCoach, type MensajeChat } from './contexto';
+import { armarContexto, armarPedido, mensajesParaApi, pesoParaCoach, type DatosCoach, type MensajeChat } from './contexto';
 
 const empanada = ALIMENTOS_CASEROS.find((a) => a.id === 'casera:empanada-carne')!;
 const perfil: PerfilUsuario = {
@@ -64,6 +64,11 @@ const datos: DatosCoach = {
     ],
     objetivoMl: 2750,
   },
+  pesos: [
+    { id: 'p1', dia: '2026-10-20', medido: '2026-10-20T08:00:00.000Z', kg: 81, origen: 'app' },
+    { id: 'p2', dia: '2026-11-15', medido: '2026-11-15T08:00:00.000Z', kg: 80, origen: 'app' },
+    { id: 'p3', dia: '2026-11-25', medido: '2026-11-25T08:00:00.000Z', kg: 79.6, origen: 'app' },
+  ],
 };
 const usuario = (texto: string): MensajeChat => ({ rol: 'usuario', texto });
 const coach = (texto: string): MensajeChat => ({ rol: 'coach', texto });
@@ -176,5 +181,44 @@ describe('agua', () => {
       expect(c.perfil).not.toHaveProperty('objetivoAguaMl');
       expect(c.ultimos7Dias.every((d) => !('aguaMl' in d))).toBe(true);
     }
+  });
+});
+
+describe('peso', () => {
+  const peso = (id: string, dia: string, kg: number) => ({
+    id,
+    dia,
+    medido: `${dia}T08:00:00.000Z`,
+    kg,
+    origen: 'app' as const,
+  });
+
+  test('la tendencia, el último pesaje y el cambio en 7 y 30 días', () => {
+    const p = pesoParaCoach([peso('a', '2026-10-01', 82), peso('b', '2026-11-20', 80), peso('c', '2026-11-25', 79.5)], '2026-11-26');
+    expect(p?.ultimoPesaje).toBe('2026-11-25');
+    expect(p?.tendenciaKg).toBeGreaterThan(79.5); // la tendencia va detrás del peso de un día
+    expect(p?.tendenciaKg).toBeLessThan(82);
+    expect(p?.cambio7DiasKg).toBeLessThan(0);
+    expect(p?.cambio30DiasKg).toBeLessThanOrEqual(p!.cambio7DiasKg!);
+    // con un decimal
+    expect(Math.round(p!.tendenciaKg * 10)).toBeCloseTo(p!.tendenciaKg * 10, 6);
+  });
+
+  test('sin pesos de antes para comparar, no van los cambios', () => {
+    expect(pesoParaCoach([peso('a', '2026-11-25', 79.5)], '2026-11-26')).toEqual({
+      tendenciaKg: 79.5,
+      ultimoPesaje: '2026-11-25',
+    });
+  });
+
+  test('sin pesos, o solo de días futuros, no va nada', () => {
+    expect(pesoParaCoach([], '2026-11-26')).toBeUndefined();
+    expect(pesoParaCoach([peso('a', '2026-11-27', 79)], '2026-11-26')).toBeUndefined();
+  });
+
+  test('en el contexto solo si hay pesos (y el consejo del día no los pasa)', () => {
+    expect(armarContexto(datos).peso).toBeDefined();
+    expect(armarContexto({ ...datos, pesos: undefined })).not.toHaveProperty('peso');
+    expect(armarContexto({ ...datos, pesos: [] })).not.toHaveProperty('peso');
   });
 });

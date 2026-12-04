@@ -119,6 +119,12 @@
         "aguaMl": 500
       }
     ],
+    "peso": {
+      "tendenciaKg": 79.8,
+      "ultimoPesaje": "2026-11-25",
+      "cambio7DiasKg": -0.2,
+      "cambio30DiasKg": -1
+    },
     "rutinas": [
       {
         "id": "rutina-1",
