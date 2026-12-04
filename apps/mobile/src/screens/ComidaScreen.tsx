@@ -44,7 +44,8 @@ import {
   alimentosRecientes,
   textoAgregarA,
 } from '../lib/comida/diario';
-import { macroQueFalta, sugerirPara } from '../lib/comida/sugerencias';
+import { KCAL_MINIMAS_PARA_SUGERIR, macroQueFalta, sugerirPara } from '../lib/comida/sugerencias';
+import { mensajeQueComer } from '../lib/coach/queComer';
 import {
   agregarIngredienteA,
   esAproximado,
@@ -70,10 +71,11 @@ interface ComidaScreenProps {
   onBuscar: (dia: string, comida: Comida) => void;
   onEscanear: (dia: string, comida: Comida) => void;
   onFoto: (dia: string, comida: Comida) => void;
+  onPreguntarCoach: (borrador: string) => void; // abre el coach con el mensaje escrito, sin enviarlo
 }
 
 // Diario del día: lo comido contra el objetivo (+ la actividad de ese día) y las 5 comidas.
-export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps) {
+export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }: ComidaScreenProps) {
   const hoy = claveDia(new Date());
   const [dia, setDia] = useState(hoy);
   const [menu, setMenu] = useState<Comida | null>(null);
@@ -274,6 +276,27 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
                 setSugerida({ comida: proximaComida, alimento: sug.alimento, cantidad: sug.cantidad });
               }}
             />
+          )}
+
+          {/* Hoy, si queda algo y el coach está habilitado: preguntarle qué comer (el mensaje no se envía solo). */}
+          {dia === hoy && restantes >= KCAL_MINIMAS_PARA_SUGERIR && fotoHabilitada && (
+            <Pressable
+              onPress={() =>
+                onPreguntarCoach(
+                  mensajeQueComer({
+                    kcal: restantes,
+                    proteinas: macros.proteinas.meta - macros.proteinas.actual,
+                    comida: faltan[0] ?? null,
+                  }),
+                )
+              }
+              style={({ pressed }) => [styles.preguntarCoach, pressed && styles.presionado]}
+              accessibilityRole="button"
+              accessibilityHint="Abre el coach con la pregunta escrita, para que la mandes"
+            >
+              <Ionicons name="chatbubble-ellipses-outline" size={18} color={colores.texto} />
+              <Text style={styles.textoPreguntarCoach}>Preguntale al coach qué comer con lo que queda</Text>
+            </Pressable>
           )}
         </ScrollView>
       </View>
@@ -608,6 +631,18 @@ const styles = StyleSheet.create({
   quedan: { color: colores.acentoSuave, fontSize: 14, fontWeight: '800' },
   diaPasado: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
   sugerencia: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600' },
+  preguntarCoach: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: radios.pill,
+    borderWidth: 1,
+    borderColor: colores.tarjetaElevada,
+  },
+  textoPreguntarCoach: { color: colores.texto, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   nota: { color: colores.textoSecundario, fontSize: 12 },
   macros: { flexDirection: 'row', gap: 16, marginTop: 4 },
   macro: { flex: 1, gap: 4 },

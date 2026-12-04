@@ -28,7 +28,9 @@ import { colores, radios } from '../theme/tema';
 // Lo mismo que acepta la API por mensaje.
 const MAXIMO_TEXTO = 2000;
 
-export function CoachScreen() {
+// borrador: un mensaje que otra pantalla deja escrito (Comida: "¿qué como con lo que queda?"). No se envía:
+// queda en el campo para cambiarlo o mandarlo. Se pone de nuevo cada vez que cambia `pedido`.
+export function CoachScreen({ borrador, pedido }: { borrador?: string; pedido?: number }) {
   const { habilitado, desbloquearDev } = useCoachHabilitado();
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
@@ -37,16 +39,22 @@ export function CoachScreen() {
           Coach
         </Text>
       </View>
-      {habilitado ? <Chat /> : <Bloqueado onDesbloquearDev={desbloquearDev} />}
+      {habilitado ? <Chat borrador={borrador} pedido={pedido} /> : <Bloqueado onDesbloquearDev={desbloquearDev} />}
     </SafeAreaView>
   );
 }
 
-function Chat() {
+function Chat({ borrador, pedido }: { borrador?: string; pedido?: number }) {
   const { listo, mensajes, enviando, error, enviar, reintentar, actualizar } = useChatCoach();
   const acciones = useAccionesCoach(actualizar);
   const [edicion, setEdicion] = useState<Edicion | null>(null);
-  const [texto, setTexto] = useState('');
+  const [texto, setTexto] = useState(borrador ?? '');
+  // Un pedido nuevo con la pantalla ya abierta: se escribe el borrador (sin pisar si no hay).
+  const [pedidoVisto, setPedidoVisto] = useState(pedido);
+  if (pedido !== pedidoVisto) {
+    setPedidoVisto(pedido);
+    if (borrador) setTexto(borrador.slice(0, MAXIMO_TEXTO));
+  }
   // La lista va dada vuelta: el más nuevo abajo, pegado al campo de texto.
   const alReves = useMemo(() => [...mensajes].reverse(), [mensajes]);
   const puedeEnviar = listo && !enviando && texto.trim().length > 0;

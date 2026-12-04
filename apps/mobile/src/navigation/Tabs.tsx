@@ -22,7 +22,8 @@ export type TabsParamList = {
   Entreno: undefined;
   Comida: undefined;
   Actividad: undefined;
-  Coach: undefined;
+  // borrador: un mensaje para dejar escrito (no se envía solo); pedido: distinto cada vez, para volver a ponerlo.
+  Coach: { borrador?: string; pedido?: number } | undefined;
 };
 
 type NombreIcono = ComponentProps<typeof Ionicons>['name'];
@@ -62,15 +63,20 @@ function ActividadRuta() {
   return <ActividadScreen onAbrirPerfil={() => raiz.navigate('Perfil')} />;
 }
 
-function ComidaRuta() {
+function ComidaRuta({ navigation }: BottomTabScreenProps<TabsParamList, 'Comida'>) {
   const raiz = useNavegacionRaiz();
   return (
     <ComidaScreen
+      onPreguntarCoach={(borrador) => navigation.navigate('Coach', { borrador, pedido: Date.now() })}
       onBuscar={(dia, comida) => raiz.navigate('BuscarAlimento', { dia, comida })}
       onEscanear={(dia, comida) => raiz.navigate('EscanearCodigo', { dia, comida })}
       onFoto={(dia, comida) => raiz.navigate('FotoComida', { dia, comida })}
     />
   );
+}
+
+function CoachRuta({ route }: BottomTabScreenProps<TabsParamList, 'Coach'>) {
+  return <CoachScreen borrador={route.params?.borrador} pedido={route.params?.pedido} />;
 }
 
 function IconoTab({ nombre, color, bloqueado }: { nombre: NombreIcono; color: string; bloqueado: boolean }) {
@@ -110,7 +116,7 @@ export function Tabs() {
       <Tab.Screen name="Entreno" component={EntrenoStack} />
       <Tab.Screen name="Comida" component={ComidaRuta} />
       <Tab.Screen name="Actividad" component={ActividadRuta} />
-      <Tab.Screen name="Coach" component={CoachScreen} />
+      <Tab.Screen name="Coach" component={CoachRuta} />
     </Tab.Navigator>
   );
 }
