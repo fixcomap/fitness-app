@@ -62,7 +62,8 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
-  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso } = useDatosDelDia();
+  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso, cambiarRegistrarAgua } =
+    useDatosDelDia();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
   // Solo en desarrollo: el onboarding de nuevo, encima de la app (no se desmonta nada ni se borran datos).
   const [bienvenida, setBienvenida] = useState(false);
@@ -119,6 +120,23 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
           </View>
           <View style={styles.tarjeta}>
             <RecordatorioPeso recordatorio={config.recordatorioPeso} onCambiar={cambiarRecordatorioPeso} />
+          </View>
+        </Seccion>
+
+        <Seccion titulo="Agua">
+          <View style={[styles.tarjeta, styles.filaEnlace]}>
+            <View style={styles.flex}>
+              <Text style={styles.textoEnlace}>Registrar el agua</Text>
+              <Text style={styles.ayuda}>
+                Si no tenés ganas de anotarla, apagalo: se ocultan las tarjetas de agua y lo anotado queda guardado.
+              </Text>
+            </View>
+            <Switch
+              value={config.registrarAgua}
+              onValueChange={cambiarRegistrarAgua}
+              trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+              accessibilityLabel="Registrar el agua"
+            />
           </View>
         </Seccion>
 

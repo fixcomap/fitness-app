@@ -44,6 +44,14 @@ describe('leerConfiguracion', () => {
     expect(leerConfiguracion({ mostrarPesoEnInicio: 'no' }).mostrarPesoEnInicio).toBe(true);
   });
 
+  test('el agua se registra por defecto; se puede apagar', () => {
+    expect(CONFIGURACION_POR_DEFECTO.registrarAgua).toBe(true);
+    expect(leerConfiguracion({ registrarAgua: false }).registrarAgua).toBe(false);
+    expect(leerConfiguracion({ registrarAgua: 'no' }).registrarAgua).toBe(true);
+    // la configuración de antes (sin el campo) lo deja prendido
+    expect(leerConfiguracion({ metaPasos: 8000 }).registrarAgua).toBe(true);
+  });
+
   test('descarta una meta guardada inválida', () => {
     expect(leerConfiguracion({ metaPasos: -3 })).toEqual(CONFIGURACION_POR_DEFECTO);
   });

@@ -46,9 +46,10 @@ describe('tomas', () => {
     expect(totalDelDia(t, '2026-12-02')).toBe(0);
   });
 
-  test('en orden de carga; borrar saca sólo esa', () => {
+  test('en orden de carga (la última es la que se deshace); borrar saca sólo esa', () => {
     const t = [toma('b', hoy, 500, '12:00'), toma('a', hoy, 250, '08:00')];
     expect(tomasDelDia(t, hoy).map((x) => x.id)).toEqual(['a', 'b']);
+    expect(tomasDelDia(t, hoy).at(-1)?.ml).toBe(500);
     expect(totalDelDia(borrarToma(t, 'b'), hoy)).toBe(250);
   });
 

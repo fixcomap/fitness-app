@@ -7,12 +7,14 @@ export interface Configuracion {
   metaPasos: number;
   mostrarPesoEnInicio: boolean; // hay quien prefiere no verlo todos los días
   recordatorioPeso: RecordatorioPeso; // apagado por defecto
+  registrarAgua: boolean; // si se apaga, no se ven las tarjetas de agua (lo anotado queda guardado)
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   metaPasos: 10000,
   mostrarPesoEnInicio: true,
   recordatorioPeso: RECORDATORIO_PESO_POR_DEFECTO,
+  registrarAgua: true,
 };
 
 export const META_PASOS_MINIMA = 1000;
@@ -39,6 +41,10 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
   }
   if (guardada && typeof guardada === 'object' && 'recordatorioPeso' in guardada) {
     config.recordatorioPeso = leerRecordatorioPeso((guardada as { recordatorioPeso: unknown }).recordatorioPeso);
+  }
+  if (guardada && typeof guardada === 'object' && 'registrarAgua' in guardada) {
+    const registrar = (guardada as { registrarAgua: unknown }).registrarAgua;
+    if (typeof registrar === 'boolean') config.registrarAgua = registrar;
   }
   return config;
 }

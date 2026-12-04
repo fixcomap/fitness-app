@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { TarjetaAgua } from '../components/agua/TarjetaAgua';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaCalendario } from '../components/comida/HojaCalendario';
@@ -218,6 +219,9 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
               <Macro nombre="Grasas" meta={macros.grasas} color={COLOR_MACRO.grasas} />
             </View>
           </View>
+
+          {/* Agua (se puede apagar desde Perfil) */}
+          {config.registrarAgua && <TarjetaAgua dia={dia} />}
 
           {delDia.secciones.map((s) => (
             <Seccion
