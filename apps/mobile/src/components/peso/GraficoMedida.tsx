@@ -9,6 +9,13 @@ import { ALTO_FECHAS, MARGEN_DERECHO, MARGEN_IZQUIERDO, MARGEN_VERTICAL } from '
 
 const ALTO = 110;
 
+const UNIDAD: Record<SerieMedida, string> = { cintura: 'cm', grasa: '%', fuerza: 'kg' };
+const NOMBRE: Record<SerieMedida, string> = {
+  cintura: 'Cintura',
+  grasa: 'Grasa corporal estimada',
+  fuerza: 'Fuerza estimada (una repetición máxima)',
+};
+
 const numero = (v: number) => (Number.isInteger(v) ? String(v) : v.toFixed(1).replace('.', ','));
 
 // Cintura o grasa corporal estimada, entre los mismos días que el gráfico del peso. Las mediciones son pocas y
@@ -27,12 +34,14 @@ export function GraficoMedida({
   const [ancho, setAncho] = useState(0);
   const escala = escalaMedida(puntos, serie, desde, hoy);
   const dentro = puntosEntre(puntos, desde, hoy);
-  const unidad = serie === 'cintura' ? 'cm' : '%';
+  const unidad = UNIDAD[serie];
 
   if (!escala) {
     return (
       <View style={styles.vacio}>
-        <Text style={styles.textoVacio}>No hay mediciones en este período.</Text>
+        <Text style={styles.textoVacio}>
+          {serie === 'fuerza' ? 'Todavía no hay series con peso.' : 'No hay mediciones en este período.'}
+        </Text>
       </View>
     );
   }
@@ -49,7 +58,7 @@ export function GraficoMedida({
     <View
       onLayout={(e) => setAncho(e.nativeEvent.layout.width)}
       accessible
-      accessibilityLabel={`${serie === 'cintura' ? 'Cintura' : 'Grasa corporal estimada'} del ${fechaCorta(escala.desde)} al ${fechaCorta(escala.hasta)}: ${dentro.length} ${dentro.length === 1 ? 'medición' : 'mediciones'}, la última ${numero(Math.round(ultimo.valor * 10) / 10)} ${unidad}.`}
+      accessibilityLabel={`${NOMBRE[serie]} del ${fechaCorta(escala.desde)} al ${fechaCorta(escala.hasta)}: ${dentro.length} ${dentro.length === 1 ? 'medición' : 'mediciones'}, la última ${numero(Math.round(ultimo.valor * 10) / 10)} ${unidad}.`}
     >
       {ancho > 0 && (
         <Svg width={ancho} height={ALTO + ALTO_FECHAS}>

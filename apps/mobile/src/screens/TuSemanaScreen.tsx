@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { TarjetaIdea } from '../components/analisis/TarjetaIdea';
 import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
+import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useComidas } from '../estado/Comidas';
 import { usePerfilActual } from '../estado/Perfil';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
@@ -13,7 +14,9 @@ import { useResumenSemana } from '../hooks/useResumenSemana';
 import { cruzarEntrenoYProteina } from '../lib/analisis/entrenoComida';
 import { detectarEstancamiento } from '../lib/analisis/estancamiento';
 import { lineasResumen, mensajeResumenCoach, semanaConDatos, textoRangoSemana } from '../lib/analisis/semana';
-import { alimentosRecientes } from '../lib/comida/diario';
+import { alimentosRecientes, restarDias } from '../lib/comida/diario';
+import { fuerzaConPesoEstable, mejorasDeLaSemana } from '../lib/entreno/fuerza';
+import { formatearKg } from '../lib/entreno/progresion';
 import { colores, espacios, radios } from '../theme/tema';
 
 // "Tu semana": la última semana terminada (lunes a domingo) comparada con la anterior. Son datos, sin notas
@@ -30,6 +33,11 @@ export function TuSemanaScreen({
   const { actual, anterior, datos } = useResumenSemana();
   const perfil = usePerfilActual();
   const { favoritos } = useComidas();
+  const mejoras = useMemo(
+    () => mejorasDeLaSemana(datos.sesiones, actual.desde, actual.hasta, restarDias),
+    [datos.sesiones, actual.desde, actual.hasta],
+  );
+  const destacado = fuerzaConPesoEstable(mejoras, actual.cambioPesoKg);
   const cruce = useMemo(
     () =>
       cruzarEntrenoYProteina(actual.hasta, datos.diario, datos.sesiones, {
@@ -98,8 +106,20 @@ export function TuSemanaScreen({
           />
         )}
 
+        {mejoras.length > 0 && (
+          <TarjetaIdea
+            icono="barbell-outline"
+            titulo="Tu fuerza"
+            texto={`${destacado ? `${destacado} ` : ''}Los que más subieron (1RM estimado, contra las 4 semanas anteriores):`}
+            opciones={mejoras.map(
+              (m) =>
+                `${buscarEjercicioPorId(m.ejercicioId)?.nombre ?? m.ejercicioId}: +${m.porcentaje} % (${formatearKg(m.antes)} → ${formatearKg(m.ahora)} kg)`,
+            )}
+          />
+        )}
+
         {cruce && (
-          <TarjetaIdea icono="barbell-outline" titulo="Proteína y entreno" texto={cruce.texto} opciones={cruce.ideas} />
+          <TarjetaIdea icono="nutrition-outline" titulo="Proteína y entreno" texto={cruce.texto} opciones={cruce.ideas} />
         )}
 
         {/* La meta que se ajusta sola, si está prendida y tiene algo para proponer esta semana */}
