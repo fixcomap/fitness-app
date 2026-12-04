@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { guardarConfiguracion, leerConfiguracionGuardada } from '../lib/almacenamiento';
+import { programarRecordatorioPeso } from '../lib/avisoPeso';
 import { CONFIGURACION_POR_DEFECTO, validarMetaPasos, type Configuracion } from '../lib/configuracion';
+import type { RecordatorioPeso } from '../lib/recordatorioPeso';
 
-// Configuración del usuario guardada en el celu (por ahora, la meta de pasos).
+// Configuración del usuario guardada en el celu: la meta de pasos, si el peso se ve en Inicio y el
+// recordatorio de pesarse.
 export function useConfiguracion() {
   const [config, setConfig] = useState<Configuracion>(CONFIGURACION_POR_DEFECTO);
 
   useEffect(() => {
     let vigente = true;
     leerConfiguracionGuardada().then((leida) => {
-      if (vigente) setConfig(leida);
+      if (!vigente) return;
+      setConfig(leida);
+      // Los avisos del recordatorio se programan de a tandas: al abrir la app se programan los que siguen.
+      if (leida.recordatorioPeso.activo) programarRecordatorioPeso(leida.recordatorioPeso, { pedirPermiso: false });
     });
     return () => {
       vigente = false;
@@ -29,5 +35,25 @@ export function useConfiguracion() {
     return meta;
   }, []);
 
-  return useMemo(() => ({ config, cambiarMetaPasos }), [config, cambiarMetaPasos]);
+  const cambiarMostrarPesoEnInicio = useCallback((mostrarPesoEnInicio: boolean) => {
+    setConfig((actual) => {
+      const nueva = { ...actual, mostrarPesoEnInicio };
+      guardarConfiguracion(nueva).catch(() => {});
+      return nueva;
+    });
+  }, []);
+
+  // Sólo lo guarda: programar los avisos lo hace quien lo cambia (avisoPeso.ts), que pide el permiso.
+  const cambiarRecordatorioPeso = useCallback((recordatorioPeso: RecordatorioPeso) => {
+    setConfig((actual) => {
+      const nueva = { ...actual, recordatorioPeso };
+      guardarConfiguracion(nueva).catch(() => {});
+      return nueva;
+    });
+  }, []);
+
+  return useMemo(
+    () => ({ config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso }),
+    [config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso],
+  );
 }

@@ -56,14 +56,14 @@ export function primerDiaElegible(hoy: string): string {
   return restarDias(hoy, DIAS_GUARDADOS - 1);
 }
 
-// Ni días futuros ni más viejos que lo que se guarda.
-export function diaElegible(dia: string, hoy: string): boolean {
-  return dia <= hoy && dia >= primerDiaElegible(hoy);
+// Ni días futuros ni más viejos que `primerDia` (por defecto, lo que se guarda de comida).
+export function diaElegible(dia: string, hoy: string, primerDia = primerDiaElegible(hoy)): boolean {
+  return dia <= hoy && dia >= primerDia;
 }
 
 // Hasta qué meses se puede navegar con ‹ ›.
-export function puedeIrAMes(mes: string, hoy: string): boolean {
-  return mes <= mesDe(hoy) && mes >= mesDe(primerDiaElegible(hoy));
+export function puedeIrAMes(mes: string, hoy: string, primerDia = primerDiaElegible(hoy)): boolean {
+  return mes <= mesDe(hoy) && mes >= mesDe(primerDia);
 }
 
 // Los días que tienen algo cargado, para marcarlos con un punto.

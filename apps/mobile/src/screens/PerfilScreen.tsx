@@ -11,6 +11,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   View,
 } from 'react-native';
@@ -19,10 +20,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
 import { KcalObjetivo } from '../components/perfil/KcalObjetivo';
 import { MetaPasos } from '../components/perfil/MetaPasos';
+import { RecordatorioPeso } from '../components/perfil/RecordatorioPeso';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
+import { usePeso } from '../estado/Peso';
 import { useReiniciarApp } from '../estado/Reinicio';
 import { CREDITOS, FUENTES_DATOS } from '../lib/acercaDe';
 import { crearClienteApi } from '../lib/api';
@@ -33,6 +36,7 @@ import {
   leerVideosReportados,
 } from '../lib/almacenamiento';
 import { cancelarAvisoDescanso } from '../lib/avisoDescanso';
+import { cancelarRecordatorioPeso } from '../lib/avisoPeso';
 import { borrarMisDatos, mensajeErrorBorrado } from '../lib/borrarDatos';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
 import {
@@ -45,6 +49,7 @@ import {
   type BorradorPerfil,
   type PerfilUsuario,
 } from '../lib/perfil';
+import { tendenciaPeso, textoKg } from '../lib/peso';
 import { quitarReporte, reportesRecientes, type VideoReportado } from '../lib/videosReportados';
 import { OnboardingScreen } from './OnboardingScreen';
 import { colores, espacios, radios } from '../theme/tema';
@@ -53,11 +58,11 @@ const URL_FIXCOMAP = 'https://fixcomap.com';
 const VERSION = Constants.expoConfig?.version ?? '';
 
 // Perfil: datos personales, metas, videos reportados, suscripción y pie.
-export function PerfilScreen({ onVolver }: { onVolver: () => void }) {
+export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; onAbrirPeso: () => void }) {
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
-  const { config, cambiarMetaPasos } = useDatosDelDia();
+  const { config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso } = useDatosDelDia();
   const metas = useMemo(() => metasNutricion(perfil), [perfil]);
   // Solo en desarrollo: el onboarding de nuevo, encima de la app (no se desmonta nada ni se borran datos).
   const [bienvenida, setBienvenida] = useState(false);
@@ -96,6 +101,25 @@ export function PerfilScreen({ onVolver }: { onVolver: () => void }) {
         <Seccion titulo="Datos personales">
           {/* key: si se guarda, el formulario arranca de nuevo con lo guardado */}
           <FormularioPerfil key={JSON.stringify(borradorDe(perfil))} perfil={perfil} onGuardar={guardar} />
+        </Seccion>
+
+        <Seccion titulo="Peso">
+          <FilaPeso onPress={onAbrirPeso} />
+          <View style={[styles.tarjeta, styles.filaEnlace]}>
+            <View style={styles.flex}>
+              <Text style={styles.textoEnlace}>Mostrar el peso en Inicio</Text>
+              <Text style={styles.ayuda}>Si preferís no verlo todos los días, apagalo: lo seguís teniendo acá.</Text>
+            </View>
+            <Switch
+              value={config.mostrarPesoEnInicio}
+              onValueChange={cambiarMostrarPesoEnInicio}
+              trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+              accessibilityLabel="Mostrar el peso en Inicio"
+            />
+          </View>
+          <View style={styles.tarjeta}>
+            <RecordatorioPeso recordatorio={config.recordatorioPeso} onCambiar={cambiarRecordatorioPeso} />
+          </View>
         </Seccion>
 
         <Seccion titulo="Metas">
@@ -238,6 +262,7 @@ function BorrarMisDatos() {
         borrarEnCelu: () =>
           reiniciar(async () => {
             await cancelarAvisoDescanso();
+            await cancelarRecordatorioPeso();
             await borrarTodoEnCelu();
           }),
       });
@@ -380,6 +405,27 @@ function VideosReportados() {
   );
 }
 
+// El registro de peso: la tendencia, si hay pesos anotados.
+function FilaPeso({ onPress }: { onPress: () => void }) {
+  const { pesos } = usePeso();
+  const ultimo = useMemo(() => tendenciaPeso(pesos).at(-1), [pesos]);
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [styles.tarjeta, styles.filaEnlace, pressed && styles.presionado]}
+      accessibilityRole="button"
+    >
+      <View style={styles.flex}>
+        <Text style={styles.textoEnlace}>Registro de peso</Text>
+        <Text style={styles.ayuda}>
+          {ultimo ? `Tendencia: ${textoKg(ultimo.tendencia)} kg` : 'Anotá tu peso cuando quieras y mirá la tendencia.'}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   flex: { flex: 1 },
@@ -417,6 +463,8 @@ const styles = StyleSheet.create({
   seccion: { gap: espacios.s + 4 },
   tituloSeccion: { color: colores.texto, fontSize: 20, fontWeight: '800' },
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: radios.grande, padding: espacios.m + 4 },
+  filaEnlace: { flexDirection: 'row', alignItems: 'center', gap: espacios.s },
+  textoEnlace: { color: colores.texto, fontSize: 16, fontWeight: '700', marginBottom: 2 },
   formulario: { gap: espacios.l - 4 },
   ayuda: { color: colores.textoSecundario, fontSize: 13, lineHeight: 19 },
   botonGuardar: {

@@ -5,7 +5,9 @@ import { useEffect, useRef } from 'react';
 
 import { useEntreno } from '../estado/Entreno';
 import { EditarRutinaScreen } from '../screens/EditarRutinaScreen';
+import { MedidasScreen } from '../screens/MedidasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
+import { PesoScreen } from '../screens/PesoScreen';
 import { BuscarAlimentoScreen } from '../screens/BuscarAlimentoScreen';
 import { CrearAlimentoScreen } from '../screens/CrearAlimentoScreen';
 import { EscanearCodigoScreen } from '../screens/EscanearCodigoScreen';
@@ -70,7 +72,15 @@ function EditarRutinaRuta({ navigation, route }: NativeStackScreenProps<RaizPara
 }
 
 function PerfilRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Perfil'>) {
-  return <PerfilScreen onVolver={() => navigation.goBack()} />;
+  return <PerfilScreen onVolver={() => navigation.goBack()} onAbrirPeso={() => navigation.navigate('Peso')} />;
+}
+
+function PesoRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Peso'>) {
+  return <PesoScreen onVolver={() => navigation.goBack()} onAbrirMedidas={() => navigation.navigate('Medidas')} />;
+}
+
+function MedidasRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Medidas'>) {
+  return <MedidasScreen onVolver={() => navigation.goBack()} />;
 }
 
 function BuscarAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizParamList, 'BuscarAlimento'>) {
@@ -162,6 +172,8 @@ export function Raiz() {
         options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
       />
       <Stack.Screen name="Perfil" component={PerfilRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="Peso" component={PesoRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="Medidas" component={MedidasRuta} options={{ headerShown: false }} />
       <Stack.Screen name="BuscarAlimento" component={BuscarAlimentoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="FotoComida" component={FotoComidaRuta} options={{ headerShown: false }} />
       <Stack.Screen

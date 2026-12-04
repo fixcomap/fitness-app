@@ -256,7 +256,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto }: ComidaScreenProps
         abierta={calendario}
         dia={dia}
         hoy={hoy}
-        conComidas={conComidas}
+        marcados={conComidas}
         onElegir={(d) => {
           setDia(d);
           setCalendario(false);

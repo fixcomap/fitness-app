@@ -7,7 +7,9 @@ import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ProveedorComidas } from './src/estado/Comidas';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
+import { ProveedorMedidas } from './src/estado/Medidas';
 import { ProveedorPerfil, usePerfil } from './src/estado/Perfil';
+import { ProveedorPeso } from './src/estado/Peso';
 import { ProveedorReinicio } from './src/estado/Reinicio';
 import { Raiz } from './src/navigation/Raiz';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -34,9 +36,13 @@ function Puerta() {
     <ProveedorDatosDelDia>
       <ProveedorEntreno>
         <ProveedorComidas>
-          <NavigationContainer theme={tema}>
-            <Raiz />
-          </NavigationContainer>
+          <ProveedorPeso>
+            <ProveedorMedidas>
+              <NavigationContainer theme={tema}>
+                <Raiz />
+              </NavigationContainer>
+            </ProveedorMedidas>
+          </ProveedorPeso>
         </ProveedorComidas>
       </ProveedorEntreno>
     </ProveedorDatosDelDia>

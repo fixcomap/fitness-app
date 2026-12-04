@@ -17,6 +17,8 @@ export type RaizParamList = {
   // Sin id: rutina nueva (con `dia` ya marcado, si viene).
   EditarRutina: { id?: string; dia?: DiaSemana } | undefined;
   Perfil: undefined;
+  Peso: undefined;
+  Medidas: undefined;
   BuscarAlimento: { dia: string; comida: Comida };
   EscanearCodigo: { dia: string; comida: Comida };
   FotoComida: { dia: string; comida: Comida };

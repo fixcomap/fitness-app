@@ -18,14 +18,25 @@ interface HojaCalendarioProps {
   abierta: boolean;
   dia: string; // el que se está mirando
   hoy: string;
-  conComidas: ReadonlySet<string>; // días con algo cargado: llevan un punto
+  marcados: ReadonlySet<string>; // días con algo cargado: llevan un punto
+  textoMarcado?: string; // para lectores de pantalla: ", con comidas"
+  primerDia?: string; // el más viejo que se puede elegir (por defecto, lo que se guarda de comida)
   onElegir: (dia: string) => void;
   onCerrar: () => void;
 }
 
-// Elegir el día de Comida en un calendario de mes: hoy en rojo, un punto en los días con comidas, y sin
-// días futuros ni más viejos que lo que se guarda.
-export function HojaCalendario({ abierta, dia, hoy, conComidas, onElegir, onCerrar }: HojaCalendarioProps) {
+// Elegir un día en un calendario de mes: hoy en rojo, un punto en los días con algo cargado, y sin días
+// futuros ni más viejos que `primerDia`. Lo usan Comida y Peso.
+export function HojaCalendario({
+  abierta,
+  dia,
+  hoy,
+  marcados,
+  textoMarcado = 'con comidas',
+  primerDia,
+  onElegir,
+  onCerrar,
+}: HojaCalendarioProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={abierta} transparent animationType="slide" onRequestClose={onCerrar}>
@@ -33,7 +44,17 @@ export function HojaCalendario({ abierta, dia, hoy, conComidas, onElegir, onCerr
       <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
         <View style={styles.manija} />
         {/* key: al abrir, arranca en el mes del día que se está mirando. */}
-        {abierta && <Mes key={dia} dia={dia} hoy={hoy} conComidas={conComidas} onElegir={onElegir} />}
+        {abierta && (
+          <Mes
+            key={dia}
+            dia={dia}
+            hoy={hoy}
+            marcados={marcados}
+            textoMarcado={textoMarcado}
+            primerDia={primerDia}
+            onElegir={onElegir}
+          />
+        )}
       </View>
     </Modal>
   );
@@ -42,12 +63,16 @@ export function HojaCalendario({ abierta, dia, hoy, conComidas, onElegir, onCerr
 function Mes({
   dia,
   hoy,
-  conComidas,
+  marcados,
+  textoMarcado,
+  primerDia,
   onElegir,
 }: {
   dia: string;
   hoy: string;
-  conComidas: ReadonlySet<string>;
+  marcados: ReadonlySet<string>;
+  textoMarcado: string;
+  primerDia?: string;
   onElegir: (dia: string) => void;
 }) {
   const [mes, setMes] = useState(mesDe(dia));
@@ -57,11 +82,25 @@ function Mes({
   return (
     <View style={styles.contenido}>
       <View style={styles.encabezado}>
-        <BotonMes icono="chevron-back" etiqueta="Mes anterior" mes={anterior} hoy={hoy} onIr={setMes} />
+        <BotonMes
+          icono="chevron-back"
+          etiqueta="Mes anterior"
+          mes={anterior}
+          hoy={hoy}
+          primerDia={primerDia}
+          onIr={setMes}
+        />
         <Text style={styles.titulo} accessibilityRole="header">
           {nombreMes(mes)}
         </Text>
-        <BotonMes icono="chevron-forward" etiqueta="Mes siguiente" mes={siguiente} hoy={hoy} onIr={setMes} />
+        <BotonMes
+          icono="chevron-forward"
+          etiqueta="Mes siguiente"
+          mes={siguiente}
+          hoy={hoy}
+          primerDia={primerDia}
+          onIr={setMes}
+        />
       </View>
 
       <View style={styles.semana}>
@@ -83,8 +122,9 @@ function Mes({
                 dia={d}
                 esHoy={d === hoy}
                 elegido={d === dia}
-                conComidas={conComidas.has(d)}
-                habilitado={diaElegible(d, hoy)}
+                marcado={marcados.has(d)}
+                textoMarcado={textoMarcado}
+                habilitado={diaElegible(d, hoy, primerDia)}
                 onPress={() => onElegir(d)}
               />
             ),
@@ -100,15 +140,17 @@ function BotonMes({
   etiqueta,
   mes,
   hoy,
+  primerDia,
   onIr,
 }: {
   icono: 'chevron-back' | 'chevron-forward';
   etiqueta: string;
   mes: string;
   hoy: string;
+  primerDia?: string;
   onIr: (mes: string) => void;
 }) {
-  const habilitado = puedeIrAMes(mes, hoy);
+  const habilitado = puedeIrAMes(mes, hoy, primerDia);
   return (
     <Pressable
       onPress={() => onIr(mes)}
@@ -128,14 +170,16 @@ function Celda({
   dia,
   esHoy,
   elegido,
-  conComidas,
+  marcado,
+  textoMarcado,
   habilitado,
   onPress,
 }: {
   dia: string;
   esHoy: boolean;
   elegido: boolean;
-  conComidas: boolean;
+  marcado: boolean;
+  textoMarcado: string;
   habilitado: boolean;
   onPress: () => void;
 }) {
@@ -146,7 +190,7 @@ function Celda({
       disabled={!habilitado}
       style={styles.celda}
       accessibilityRole="button"
-      accessibilityLabel={`${numero}${esHoy ? ', hoy' : ''}${conComidas ? ', con comidas' : ''}`}
+      accessibilityLabel={`${numero}${esHoy ? ', hoy' : ''}${marcado ? `, ${textoMarcado}` : ''}`}
       accessibilityState={{ disabled: !habilitado, selected: elegido }}
     >
       <View style={[styles.circulo, elegido && (esHoy ? styles.circuloHoy : styles.circuloElegido)]}>
@@ -161,7 +205,7 @@ function Celda({
           {numero}
         </Text>
       </View>
-      <View style={[styles.punto, conComidas && habilitado && styles.puntoVisible]} />
+      <View style={[styles.punto, marcado && habilitado && styles.puntoVisible]} />
     </Pressable>
   );
 }

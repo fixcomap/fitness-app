@@ -52,6 +52,7 @@ function InicioRuta({ navigation }: BottomTabScreenProps<TabsParamList, 'Inicio'
       onAbrirCoach={() => navigation.navigate('Coach')}
       onIrA={(destino) => navigation.navigate(TAB_DE_DESTINO[destino])}
       onAbrirPerfil={() => raiz.navigate('Perfil')}
+      onAbrirPeso={() => raiz.navigate('Peso')}
     />
   );
 }
