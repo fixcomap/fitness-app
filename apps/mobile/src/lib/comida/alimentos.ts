@@ -289,7 +289,8 @@ export function esManual(a: Alimento): boolean {
 }
 
 // "Casera · 245 kcal / 100 g", "Arcor · 443 kcal / 100 g", "Aproximado · 300 kcal / 100 g",
-// "Cargado a mano · 380 kcal / 100 g" o "Plato con 5 ingredientes · 247 kcal / 100 g".
+// "Cargado a mano · 380 kcal / 100 g" o "Plato con 5 ingredientes · 247 kcal / 100 g". Los líquidos, cada
+// 100 ml (con su densidad: la leche entera, 61 kcal / 100 g, son 63 kcal / 100 ml).
 export function subtituloAlimento(a: Alimento): string {
   const origen =
     a.origen === 'casera'
@@ -305,6 +306,7 @@ export function subtituloAlimento(a: Alimento): string {
           ? `${a.marca} · creado por vos`
           : 'Creado por vos'
         : (a.marca ?? 'Envasado');
+  if (a.liquido) return `${origen} · ${Math.round(a.kcal * (a.densidad ?? 1))} kcal / 100 ml`;
   return `${origen} · ${Math.round(a.kcal)} kcal / 100 g`;
 }
 

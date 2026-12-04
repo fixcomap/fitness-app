@@ -298,6 +298,16 @@ test('subtítulo: origen y kcal cada 100 g', () => {
   );
 });
 
+test('subtítulo de los líquidos: kcal cada 100 ml, con su densidad', () => {
+  const leche = ALIMENTOS_CASEROS.find((c) => c.id === 'casera:leche-entera')!;
+  expect(subtituloAlimento(leche)).toBe(`Casera · ${Math.round(leche.kcal * 1.03)} kcal / 100 ml`);
+  const coca: Alimento = { ...leche, origen: 'envasado', marca: 'Coca-Cola', kcal: 30, densidad: 1 };
+  expect(subtituloAlimento(coca)).toBe('Coca-Cola · 30 kcal / 100 ml');
+  // con densidad pero sin ser líquido (la miel): cada 100 g
+  const miel = ALIMENTOS_CASEROS.find((c) => c.id === 'casera:miel')!;
+  expect(subtituloAlimento(miel)).toMatch(/kcal \/ 100 g$/);
+});
+
 test('solo los estimados son aproximados', () => {
   const [base] = ALIMENTOS_CASEROS;
   expect(esAproximado({ ...base, origen: 'estimado' })).toBe(true);
