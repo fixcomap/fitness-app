@@ -19,6 +19,8 @@ const CAMPOS = [
   'product_quantity_unit',
   'image_front_small_url',
   'categories_tags',
+  'nutrition_data_per',
+  'nutrition_data_prepared_per',
 ].join(',');
 
 // Código de barras: de 8 a 14 dígitos (EAN-8, UPC, EAN-13, GTIN-14).
@@ -101,13 +103,39 @@ export function leerPorcionOff(servingSize: unknown, servingQuantity: unknown): 
 const VOLUMEN = /^(ml|cl|dl|l|lt|lts|litros?)$/i;
 const CANTIDAD_EN_VOLUMEN = /\d+(?:[.,]\d+)?\s*(ml|cl|dl|l|lt|lts|litros?)\b/i;
 
-// Si el envase viene en ml o L (una bebida, una leche, un aceite): por la unidad que declara Open Food
-// Facts del envase o de la porción, o por el texto del contenido ("1,5 L", "200 ml").
+// Categorías de Open Food Facts que son bebidas (y sus padres y variantes: en:colas está dentro de en:sodas).
+const CATEGORIAS_BEBIDAS = [
+  'en:beverages',
+  'en:sodas',
+  'en:waters',
+  'en:flavored-waters',
+  'en:juices',
+  'en:fruit-juices',
+  'en:nectars',
+  'en:beers',
+  'en:milks',
+  'en:plant-based-milks',
+  'en:drinkable-yogurts',
+  'en:energy-drinks',
+  'en:iced-teas',
+];
+// Lo que está en esas categorías pero no se toma así: leche en polvo, jugos en polvo, concentrados.
+const NO_ES_LIQUIDO = /powder|dried|dehydrated|instant|concentrate/;
+
+// Si el producto se toma en ml (una bebida, una leche, un aceite): por la unidad que declara Open Food
+// Facts del envase o de la porción, por el texto del contenido ("1,5 L", "200 ml"), porque sus valores son
+// cada 100 ml, o porque es de una categoría de bebidas (y no en polvo ni concentrado).
 export function esLiquidoOff(producto: Record<string, unknown>): boolean {
   if (VOLUMEN.test(texto(producto.product_quantity_unit)) || VOLUMEN.test(texto(producto.serving_quantity_unit))) {
     return true;
   }
-  return CANTIDAD_EN_VOLUMEN.test(texto(producto.quantity));
+  if (CANTIDAD_EN_VOLUMEN.test(texto(producto.quantity))) return true;
+  const por100ml = (x: unknown) => texto(x).toLowerCase().replace(/\s/g, '') === '100ml';
+  if (por100ml(producto.nutrition_data_per) || por100ml(producto.nutrition_data_prepared_per)) return true;
+  const tags = Array.isArray(producto.categories_tags)
+    ? producto.categories_tags.filter((t): t is string => typeof t === 'string')
+    : [];
+  return tags.some((t) => CATEGORIAS_BEBIDAS.includes(t)) && !tags.some((t) => NO_ES_LIQUIDO.test(t));
 }
 
 // Hay nombres cargados con partes repetidas, separadas por guiones o barras: "Coca-Cola Zero - Coca Cola -

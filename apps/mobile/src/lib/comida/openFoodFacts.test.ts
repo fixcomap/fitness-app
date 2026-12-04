@@ -3,7 +3,7 @@ import busquedaAlfajor from './__fixtures__/off-busqueda-alfajor.json';
 import productoBonobon from './__fixtures__/off-producto-bonobon.json';
 import productoNoExiste from './__fixtures__/off-producto-no-existe.json';
 import productoOk from './__fixtures__/off-producto-ok.json';
-import { ALIMENTOS_CASEROS, type Alimento } from './alimentos';
+import { ALIMENTOS_CASEROS, subtituloAlimento, type Alimento } from './alimentos';
 import { cantidadInicial, textoCantidad } from './porciones';
 import {
   alimentoDesdeOff,
@@ -192,7 +192,16 @@ describe('envasados en ml (bebidas)', () => {
 
   test('se piden los campos de la unidad del envase', () => {
     const campos = new URL(urlProducto('7790895000997')).searchParams.get('fields')!.split(',');
-    expect(campos).toEqual(expect.arrayContaining(['quantity', 'product_quantity_unit', 'serving_quantity_unit']));
+    expect(campos).toEqual(
+      expect.arrayContaining([
+        'quantity',
+        'product_quantity_unit',
+        'serving_quantity_unit',
+        'nutrition_data_per',
+        'nutrition_data_prepared_per',
+        'categories_tags',
+      ]),
+    );
   });
 
   test('líquido si la unidad del envase o de la porción es de volumen, o si el contenido dice ml o L', () => {
@@ -211,6 +220,50 @@ describe('envasados en ml (bebidas)', () => {
     for (const p of [{}, { quantity: '500 g' }, { quantity: '1 kg' }, { product_quantity_unit: 'g' }, { quantity: '1 lb' }, { quantity: 'leche' }]) {
       expect(esLiquidoOff(p)).toBe(false);
     }
+  });
+
+  test('líquido también si los valores son cada 100 ml, aunque no diga la unidad del envase', () => {
+    expect(esLiquidoOff({ nutrition_data_per: '100ml' })).toBe(true);
+    expect(esLiquidoOff({ nutrition_data_per: '100g', nutrition_data_prepared_per: '100ml' })).toBe(true);
+    expect(esLiquidoOff({ nutrition_data_per: '100g', nutrition_data_prepared_per: '100g' })).toBe(false);
+    expect(esLiquidoOff({ nutrition_data_per: 'serving' })).toBe(false);
+  });
+
+  test('líquido también por categoría de bebidas, salvo en polvo o concentrado', () => {
+    for (const tags of [
+      ['en:beverages-and-beverages-preparations', 'en:beverages', 'en:sodas', 'en:colas'],
+      ['en:waters', 'en:flavored-waters'],
+      ['en:juices'],
+      ['en:beers'],
+      ['en:dairies', 'en:milks'],
+      ['en:plant-based-milks'],
+    ]) {
+      expect([tags, esLiquidoOff({ categories_tags: tags })]).toEqual([tags, true]);
+    }
+    for (const tags of [
+      ['en:dairies', 'en:milks', 'en:milk-powders'],
+      ['en:beverages', 'en:instant-beverages'],
+      ['en:beverages', 'en:fruit-juice-concentrates'],
+      ['en:snacks', 'en:biscuits'],
+      ['en:beverages-and-beverages-preparations'], // sólo el padre: puede ser un polvo
+    ]) {
+      expect([tags, esLiquidoOff({ categories_tags: tags })]).toEqual([tags, false]);
+    }
+  });
+
+  test('una Levité sin unidad de volumen pero con valores cada 100 ml: líquida, en ml y "kcal / 100 ml"', () => {
+    const levite = {
+      code: '7798062548679',
+      product_name: 'Levite Pomelo',
+      brands: 'Levité',
+      nutrition_data_per: '100ml',
+      categories_tags: ['en:beverages', 'en:waters', 'en:flavored-waters'],
+      nutriments: { 'energy-kcal_100g': 35.5, proteins_100g: 0, carbohydrates_100g: 8.5, fat_100g: 0 },
+    };
+    const a = alimentoDesdeOff(levite)!;
+    expect(a).toMatchObject({ densidad: 1, liquido: true });
+    expect(cantidadInicial(a)).toEqual({ modo: 'ml', ml: 200, litros: false });
+    expect(subtituloAlimento(a)).toBe('Levité · 36 kcal / 100 ml');
   });
 
   test('una bebida queda líquida, con densidad 1, y se propone en ml (el vaso de su porción)', () => {
