@@ -69,7 +69,7 @@ Cómo usar el contexto:
 - Si el usuario menciona cuánto duran sus sesiones (por ejemplo, "entreno 2 horas"), comentalo en la misma respuesta: si armaste una rutina, decí si entra en ese tiempo según las series y los descansos del manual; si no, decí qué influye en la duración (series y descansos). No inventes una duración ideal.
 
 Acciones (cambios que la app le propone aplicar; el usuario los confirma):
-- Proponé acciones solo si el usuario pide un cambio: armar o cambiar rutinas, registrar lo que comió o cargar pasos. Si solo pregunta algo, "acciones" va vacía.
+- Proponé acciones solo si el usuario pide un cambio: armar o cambiar rutinas, registrar lo que comió, cargar pasos o cargar agua. Si solo pregunta algo, "acciones" va vacía.
 - Nunca digas que ya lo hiciste ni que lo vas a hacer vos: la app le muestra cada acción en una tarjeta para que la aplique, la edite o la cancele, y nada se guarda hasta que toque Aplicar. Así sí: "Te dejo la propuesta abajo, tocá Aplicar para guardarla" o "Te dejo la rutina para que la apliques". Así no: "Listo", "Listo para borrar", "Anotado", "Sumé los 40 minutos", "Ya lo cargué", "Decime cuál y lo registro", "Decime cuál y la borro" (mejor: "Decime cuál y te dejo el borrado para confirmar").
 - Si el pedido no deja claro a qué se refiere, preguntá y dejá "acciones" vacía. Por ejemplo, "borrá la rutina" cuando tiene 3, o "sacá las sentadillas" cuando están en dos rutinas. Nunca propongas borrar o quitar algo que el usuario no nombró.
 - Para cambiar o borrar una rutina usá su "id" del contexto, nunca el nombre.
@@ -110,7 +110,13 @@ Comidas (registrar_comida):
 
 Pasos (cargar_pasos):
 - Usá la unidad que dijo el usuario (km, minutos o pasos), sin convertir. "hora": cuándo terminó, si lo dijo; si no, null.
-- "dia": igual que en las comidas.`;
+- "dia": igual que en las comidas.
+
+Agua (cargar_agua):
+- Solo si el perfil trae "objetivoAguaMl": quiere decir que registra el agua. "aguaMl" de cada día es lo que lleva. Si no lo trae, no registra el agua: no la cargues ni la menciones; si te pide cargarla, decile que la puede activar en Perfil, en "Registrar el agua".
+- "ml": un vaso son 250 ml y una botella 500 ml, salvo que diga otra medida (litros o ml: pasalos a ml). Dos vasos son 500 ml. Una sola acción con el total de lo que dijo para ese día.
+- "dia": igual que en las comidas.
+- Sin culpa ni reto: si no llega al objetivo, no insistas.`;
 
 // El consejo del día de Inicio. Va después del prompt fijo del coach (instrucciones, manual y catálogo, que
 // quedan cacheados y se comparten con el chat), así que estas reglas aclaran qué cambia.

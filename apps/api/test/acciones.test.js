@@ -4,6 +4,7 @@ const assert = require('node:assert');
 const {
   MAXIMO_ACCIONES,
   MAXIMO_PASOS,
+  LIMITES_AGUA_ML,
   restarDias,
   diaPermitido,
   pideTodo,
@@ -355,6 +356,28 @@ test('cargar_pasos: km, minutos o pasos dentro de los límites de la app; la hor
     r.descartados.map((d) => d.motivo),
     ['fuera-de-rango', 'fuera-de-rango', 'invalida', 'invalida'],
   );
+});
+
+test('cargar_agua: solo si registra el agua, hoy o los 6 días anteriores, de 50 a 5.000 ml', () => {
+  assert.deepStrictEqual(LIMITES_AGUA_ML, { min: 50, max: 5000 });
+  const agua = (ml, dia = '2026-11-26') => ({ tipo: 'cargar_agua', dia, ml });
+  const conAgua = { ...contexto, perfil: { ...contexto.perfil, objetivoAguaMl: 2750 } };
+  const r = limpiar([agua(500), agua(330.4, '2026-11-20'), agua(20), agua(6000), agua(250, '2026-11-27'), agua(-250)], conAgua);
+  assert.deepStrictEqual(
+    r.acciones.map(({ tipo, dia, ml }) => [tipo, dia, ml]),
+    [
+      ['cargar_agua', '2026-11-26', 500],
+      ['cargar_agua', '2026-11-20', 330],
+    ],
+  );
+  assert.deepStrictEqual(
+    r.descartados.map((d) => d.motivo),
+    ['fuera-de-rango', 'fuera-de-rango', 'fecha-no-permitida', 'invalida'],
+  );
+  // sin objetivo de agua en el perfil (la apagó, o una app vieja que no sabe cargarla): se descarta
+  const sin = limpiar([agua(500)]);
+  assert.deepStrictEqual(sin.acciones, []);
+  assert.deepStrictEqual(sin.descartados, [{ accion: 'cargar_agua', dia: '2026-11-26', motivo: 'agua-desactivada' }]);
 });
 
 test('acciones de distinto tipo en la misma respuesta, hasta 7; lo que no se entiende se descarta', () => {

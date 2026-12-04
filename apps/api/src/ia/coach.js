@@ -49,6 +49,8 @@ const esquemaContexto = z.object({
     // Opcionales (las apps viejas no los mandan): para hablar de lo que le falta con números reales.
     proteinasObjetivo: z.number().min(0).max(1000).optional(),
     metaPasos: entero(0, 100000).optional(),
+    // Solo si registra el agua (en la app se puede apagar; las apps viejas no lo mandan).
+    objetivoAguaMl: entero(0, 10000).optional(),
   }),
   ultimos7Dias: z
     .array(
@@ -71,6 +73,7 @@ const esquemaContexto = z.object({
           .optional(),
         pasos: entero(0, 200000).optional(),
         kcalActividad: z.number().min(0).max(10000).optional(),
+        aguaMl: entero(0, 30000).optional(),
       }),
     )
     .max(7),

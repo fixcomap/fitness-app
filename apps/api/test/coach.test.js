@@ -76,6 +76,24 @@ test('la edad mínima es 16', () => {
   assert.strictEqual(conEdad(14), false);
 });
 
+test('el agua es opcional: el objetivo (si la registra) y lo de cada día, sin negativos', () => {
+  const con = (cambiar) => {
+    const pedido = pedidoValido();
+    cambiar(pedido);
+    return esquemaPedidoCoach.safeParse(pedido).success;
+  };
+  assert.strictEqual(
+    con((p) => {
+      p.contexto.perfil.objetivoAguaMl = 2750;
+      p.contexto.ultimos7Dias[0].aguaMl = 1250;
+    }),
+    true,
+  );
+  assert.strictEqual(con((p) => (p.contexto.perfil.objetivoAguaMl = -1)), false);
+  assert.strictEqual(con((p) => (p.contexto.ultimos7Dias[0].aguaMl = 1250.5)), false);
+  assert.strictEqual(con((p) => (p.contexto.ultimos7Dias[0].aguaMl = 40000)), false);
+});
+
 test('rechaza pedidos sin mensajes, con el último del coach o con datos inválidos (hoy, ids de rutina)', () => {
   const casos = [
     (p) => (p.mensajes = []),

@@ -17,11 +17,12 @@ const TIPOS_ACCION = [
   'borrar_rutinas',
   'registrar_comida',
   'cargar_pasos',
+  'cargar_agua',
 ];
 const MAXIMO_ACCIONES = 7;
 // Un día de entreno del coach tiene al menos 4 ejercicios: con menos queda flojo (y el prompt pide de 4 a 7).
 const MINIMO_EJERCICIOS_DIA = 4;
-// Comidas y pasos: hoy y los 6 días anteriores, nunca días futuros.
+// Comidas, pasos y agua: hoy y los 6 días anteriores, nunca días futuros.
 const DIAS_ATRAS = 6;
 // Mismos límites que la app.
 const CANTIDAD = { unidades: { min: 0.5, max: 20 }, gramos: { min: 5, max: 2000 } }; // lib/comida/porciones.ts
@@ -29,6 +30,8 @@ const GRAMOS_POR_UNIDAD = { min: 1, max: 1000 };
 const MAXIMO_POR_100G = { kcal: 1000, macros: 100 }; // leerAlimento en lib/comida/alimentos.ts
 // lib/pasosManuales.ts: MAXIMO = { km: 50, minutos: 600 }; en pasos, 600 minutos × PASOS_POR_MINUTO (100).
 const MAXIMO_PASOS = { km: 50, minutos: 600, pasos: 60000 };
+// lib/agua.ts: LIMITES_TOMA (lo que se puede anotar de una vez).
+const LIMITES_AGUA_ML = { min: 50, max: 5000 };
 const ESTADOS = ['crudo', 'cocido', 'no-aplica'];
 
 const texto = (max) => z.string().trim().max(max);
@@ -94,6 +97,7 @@ const accionIa = z.discriminatedUnion('tipo', [
     valor: z.number().positive(),
     hora: hora.nullish(),
   }),
+  z.object({ tipo: z.literal('cargar_agua'), dia: fecha, ml: z.number().positive() }),
 ]);
 
 // "2026-11-26" menos 6 días → "2026-11-20".
@@ -215,6 +219,17 @@ function cargarPasos(a, { hoy }) {
   return { accion, descartados: [] };
 }
 
+// Agua: solo si el usuario la registra (la app manda perfil.objetivoAguaMl solo con "Registrar el agua"
+// prendido; las apps viejas no lo mandan porque no saben cargarla).
+function cargarAgua(a, { hoy, registraAgua }) {
+  const descartar = (motivo) => ({ descartados: [{ accion: a.tipo, dia: a.dia, motivo }] });
+  if (!registraAgua) return descartar('agua-desactivada');
+  if (!diaPermitido(a.dia, hoy)) return descartar('fecha-no-permitida');
+  const ml = Math.round(a.ml);
+  if (ml < LIMITES_AGUA_ML.min || ml > LIMITES_AGUA_ML.max) return descartar('fuera-de-rango');
+  return { accion: { tipo: a.tipo, dia: a.dia, ml }, descartados: [] };
+}
+
 const LIMPIAR = {
   crear_rutina: crearRutina,
   agregar_ejercicios: agregarEjercicios,
@@ -222,6 +237,7 @@ const LIMPIAR = {
   borrar_rutinas: borrarRutinas,
   registrar_comida: registrarComida,
   cargar_pasos: cargarPasos,
+  cargar_agua: cargarAgua,
 };
 
 // "todas", "todo", "todos" o "toda" en lo que escribió el usuario (sin importar tildes ni mayúsculas).
@@ -241,6 +257,7 @@ function limpiarAcciones(lista, contexto, { catalogo = CATALOGO, crearId = rando
   const porId = new Map(catalogo.map((e) => [e.id, e]));
   const entorno = {
     hoy: contexto.hoy,
+    registraAgua: contexto.perfil?.objetivoAguaMl !== undefined,
     rutinas: new Map((contexto.rutinas ?? []).map((r) => [r.id, r])),
     idsCatalogo: new Set(porId.keys()),
     rangoPara: (id) => rangoDeLaApp(porId.get(id), contexto.perfil?.objetivo),
@@ -286,6 +303,7 @@ module.exports = {
   MAXIMO_ACCIONES,
   MINIMO_EJERCICIOS_DIA,
   MAXIMO_PASOS,
+  LIMITES_AGUA_ML,
   restarDias,
   diaPermitido,
   pideTodo,
