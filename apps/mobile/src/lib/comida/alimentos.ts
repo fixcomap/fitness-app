@@ -120,9 +120,10 @@ export function coincidencia(alimento: Alimento, consulta: string): 0 | 1 | 2 | 
   return buscado.split(' ').every((p) => todo.includes(p)) ? 2 : null;
 }
 
-// Los alimentos que coinciden con lo buscado, lo más parecido arriba (ver coincidencia). Si empatan, primero
-// los creados por el usuario (si lo creó, es lo que busca), después por dónde aparece la primera palabra en
-// el nombre y por nombre.
+// Los alimentos que coinciden con lo buscado, lo más parecido arriba (ver coincidencia). Entre los que
+// coinciden bien (exacto o empieza con eso), primero los creados por el usuario (si lo creó, es lo que busca)
+// y los de marca antes que las caseras ("coca": la Coca-Cola y la Coca-Cola Zero antes que la gaseosa cola
+// promedio). Si empatan, por dónde aparece la primera palabra en el nombre y por nombre.
 export function buscarAlimentos(texto: string, alimentos: readonly Alimento[], limite = Infinity): Alimento[] {
   const consulta = textoBusqueda(texto);
   if (!consulta) return [];
@@ -131,13 +132,15 @@ export function buscarAlimentos(texto: string, alimentos: readonly Alimento[], l
     const i = nombre.indexOf(primera);
     return i < 0 ? Infinity : i;
   };
+  const grupo = (a: Alimento) => (a.origen === 'propio' ? 0 : a.origen === 'casera' ? 2 : 1);
   return alimentos
     .map((a) => ({ a, nombre: textoBusqueda(a.nombre), rango: coincidencia(a, consulta) }))
     .filter((x): x is { a: Alimento; nombre: string; rango: 0 | 1 | 2 } => x.rango !== null)
     .sort(
       (x, y) =>
+        Number(x.rango === 2) - Number(y.rango === 2) ||
+        grupo(x.a) - grupo(y.a) ||
         x.rango - y.rango ||
-        Number(x.a.origen !== 'propio') - Number(y.a.origen !== 'propio') ||
         posicion(x.nombre) - posicion(y.nombre) ||
         x.nombre.localeCompare(y.nombre),
     )

@@ -51,6 +51,21 @@ describe('en el buscador, con las caseras', () => {
     expect(nombres(locales('coca cola'))[0]).toBe('Coca-Cola Sabor Original');
   });
 
+  test('"coca": la Coca-Cola Zero, segunda; y por sus sinónimos, primera', () => {
+    expect(nombres(locales('coca')).slice(0, 2)).toEqual(['Coca-Cola Sabor Original', 'Coca-Cola Zero']);
+    for (const q of ['coca zero', 'coca cero', 'coca sin azúcar', 'Coca-Cola Zero']) {
+      expect([q, nombres(locales(q))[0]]).toEqual([q, 'Coca-Cola Zero']);
+    }
+  });
+
+  test('la Coca-Cola Zero, verificada: 0 kcal, líquida, vaso de 200 ml', () => {
+    const zero = ALIMENTOS_COMUNES.find((a) => a.codigo === '7790895067570')!;
+    expect(zero).toMatchObject({ nombre: 'Coca-Cola Zero', marca: 'Coca-Cola', kcal: 0, proteinas: 0, carbos: 0, grasas: 0 });
+    expect(zero).toMatchObject({ liquido: true, densidad: 1 });
+    expect(zero.porciones[0]).toMatchObject({ gramos: 200 });
+    expect(zero.fuente).toMatch(/Open Food Facts/);
+  });
+
   test('por sinónimo: "7 up", "pepsi black", "leche serenisima"', () => {
     expect(nombres(locales('7 up'))[0]).toBe('7Up');
     expect(nombres(locales('pepsi black'))[0]).toBe('Pepsi Black');

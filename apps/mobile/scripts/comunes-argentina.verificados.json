@@ -10,5 +10,17 @@
     "porcion": { "texto": "1 vaso (200 ml)", "cantidad": 200 },
     "etiqueta": "60 kcal, 15 g de carbohidratos, 0 g de proteínas y 0 g de grasas por porción de 200 ml",
     "verificado": "2026-12-03"
+  },
+  {
+    "producto": "Coca-Cola Zero",
+    "nombre": "Coca-Cola Zero",
+    "codigo": "7790895067570",
+    "kcal": 0,
+    "proteinas": 0,
+    "carbos": 0,
+    "grasas": 0,
+    "porcion": { "texto": "1 vaso (200 ml)", "cantidad": 200 },
+    "etiqueta": "ficha argentina de Open Food Facts (7790895067570, 2,25 l): 0 kcal, 0 g de proteínas, carbohidratos y grasas cada 100 ml",
+    "verificado": "2026-12-03"
   }
 ]

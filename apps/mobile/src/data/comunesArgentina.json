@@ -28,6 +28,35 @@
     "completitud": 0.875
   },
   {
+    "codigo": "7790895067570",
+    "nombre": "Coca-Cola Zero",
+    "marca": "Coca-Cola",
+    "categoria": "gaseosa-zero",
+    "sinonimos": [
+      "coca zero",
+      "coca cero",
+      "coca sin azucar",
+      "coca cola zero",
+      "coke zero"
+    ],
+    "kcal": 0,
+    "proteinas": 0,
+    "carbos": 0,
+    "grasas": 0,
+    "liquido": true,
+    "densidad": 1,
+    "porcion": {
+      "texto": "1 vaso (200 ml)",
+      "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-03",
+      "etiqueta": "ficha argentina de Open Food Facts (7790895067570, 2,25 l): 0 kcal, 0 g de proteínas, carbohidratos y grasas cada 100 ml"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
     "codigo": "7790895064210",
     "nombre": "Sprite Zero",
     "marca": "Sprite",

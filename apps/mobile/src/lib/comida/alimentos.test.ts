@@ -258,18 +258,22 @@ describe('sinónimos y orden por coincidencia', () => {
     expect(coincidencia(sevenUp, '  ')).toBeNull();
   });
 
-  test('lo más parecido arriba; si empatan, primero lo creado por el usuario', () => {
+  test('entre los que coinciden bien, primero lo creado por el usuario, después lo de marca y al final las caseras', () => {
     const lista = [
       casera('gaseosa-cola-light'),
       propio('Coca cola de la abuela'),
       casera('gaseosa-cola'),
+      { ...propio('Coca-Cola Zero'), origen: 'envasado' as const, marca: 'Coca-Cola' },
       propio('Coca'),
+      propio('Alfajor de coca'),
     ];
     expect(nombres(buscarAlimentos('coca', lista))).toEqual([
       'Coca', // propio, exacto
+      'Coca cola de la abuela', // propio, empieza con "coca"
+      'Coca-Cola Zero', // de marca, empieza con "coca"
       'Gaseosa cola (promedio)', // casera, exacto por sinónimo
-      'Coca cola de la abuela', // empieza con "coca"
-      'Gaseosa cola light', // empieza con "coca" por "coca light"
+      'Gaseosa cola light', // casera, empieza con "coca" por "coca light"
+      'Alfajor de coca', // sólo tiene la palabra: al final, aunque sea propio
     ]);
   });
 
