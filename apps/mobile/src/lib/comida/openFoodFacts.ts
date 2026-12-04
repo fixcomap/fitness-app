@@ -19,6 +19,7 @@ const CAMPOS = [
   'product_quantity_unit',
   'image_front_small_url',
   'categories_tags',
+  'countries_tags',
   'nutrition_data_per',
   'nutrition_data_prepared_per',
 ].join(',');
@@ -296,7 +297,11 @@ export interface ResultadoBusquedaOff {
   alimentos: Alimento[]; // con kcal
   sinDatos: ProductoSinDatos[]; // con nombre pero sin kcal
   dudosos?: Alimento[]; // con kcal, pero que no cierran con los macros o son absurdas (ver dudaOff)
+  deArgentina?: string[]; // códigos de los que se venden en Argentina (por sus países en Open Food Facts)
 }
+
+// Los códigos de barras que empiezan con 779 son de Argentina (prefijo GS1).
+export const esCodigoArgentino = (codigo: string | null | undefined): boolean => /^779\d{10}$/.test(codigo ?? '');
 
 export const BUSQUEDA_VACIA: ResultadoBusquedaOff = { alimentos: [], sinDatos: [], dudosos: [] };
 
@@ -308,7 +313,11 @@ export function leerRespuestaBusqueda(json: unknown): ResultadoBusquedaOff {
   const alimentos: Alimento[] = [];
   const sinDatos: ProductoSinDatos[] = [];
   const dudosos: Alimento[] = [];
+  const deArgentina: string[] = [];
   for (const hit of hits) {
+    const paises = (hit as Record<string, unknown>).countries_tags;
+    const codigo = texto((hit as Record<string, unknown>).code);
+    if (codigo && Array.isArray(paises) && paises.includes('en:argentina')) deArgentina.push(codigo);
     const alimento = alimentoDesdeOff(hit);
     const producto = alimento ? null : productoSinDatosDesdeOff(hit);
     // Los de otro alfabeto, afuera: no los va a buscar nadie que escriba en castellano.
@@ -316,7 +325,7 @@ export function leerRespuestaBusqueda(json: unknown): ResultadoBusquedaOff {
     if (alimento) (dudaOff(hit as Record<string, unknown>, alimento) ? dudosos : alimentos).push(alimento);
     else if (producto?.nombre) sinDatos.push(producto);
   }
-  return { alimentos, sinDatos, dudosos };
+  return { alimentos, sinDatos, dudosos, deArgentina };
 }
 
 // dudoso: sus valores no cierran o son absurdos (se muestra detrás de "Ver más", marcado "datos dudosos").
@@ -345,7 +354,8 @@ export function claveProducto(nombre: string, marca: string | null): string {
 const completitud = (a: Alimento) => (a.porciones.length > 0 ? 2 : 0) + (a.imagen ? 1 : 0);
 
 // Resultados del buscador: primero los locales (propios, caseras y comunes), después Argentina y después el
-// resto del mundo. Sin repetir productos: por id, por código, ni por nombre y marca (de los repetidos queda
+// resto del mundo. De Argentina es todo lo de su búsqueda y, de la del mundo, lo que se vende acá o tiene
+// código argentino (si la búsqueda de Argentina falla o trae poco, igual quedan arriba). Sin repetir productos: por id, por código, ni por nombre y marca (de los repetidos queda
 // el primero, con la ficha más completa). Los productos con datos dudosos y los sin datos van detrás de
 // "Ver más", salvo que ya estén guardados (creados por el usuario o pedidos por código): entonces aparecen
 // con sus datos.
@@ -386,12 +396,27 @@ export function armarResultados(
     sinDatos.push(producto);
   };
   locales.forEach((a) => agregarAlimento(a, true));
-  for (const grupo of [argentina, mundo]) {
+  const deArgentina = new Set(mundo.deArgentina ?? []);
+  const esDeAca = (codigo: string | null | undefined) =>
+    esCodigoArgentino(codigo) || (codigo ? deArgentina.has(codigo) : false);
+  const separar = <T extends { codigo?: string | null }>(lista: readonly T[] | undefined, aca: boolean) =>
+    (lista ?? []).filter((x) => esDeAca(x.codigo) === aca);
+  const local: ResultadoBusquedaOff = {
+    alimentos: [...argentina.alimentos, ...separar(mundo.alimentos, true)],
+    sinDatos: [...argentina.sinDatos, ...separar(mundo.sinDatos, true)],
+    dudosos: [...(argentina.dudosos ?? []), ...separar(mundo.dudosos, true)],
+  };
+  const resto: ResultadoBusquedaOff = {
+    alimentos: separar(mundo.alimentos, false),
+    sinDatos: separar(mundo.sinDatos, false),
+    dudosos: separar(mundo.dudosos, false),
+  };
+  for (const grupo of [local, resto]) {
     grupo.alimentos.forEach((a) => agregarAlimento(a, false));
     grupo.sinDatos.forEach(agregarSinDatos);
   }
   // Los dudosos y los sin datos, también sin repetir por nombre y marca (ni con lo que ya está arriba).
-  for (const alimento of [...(argentina.dudosos ?? []), ...(mundo.dudosos ?? [])]) {
+  for (const alimento of [...(local.dudosos ?? []), ...(resto.dudosos ?? [])]) {
     if (ids.has(alimento.id) || (alimento.codigo && codigos.has(alimento.codigo))) continue;
     const guardado = alimento.codigo ? buscarPorCodigo(guardados, alimento.codigo) : null;
     if (guardado) {

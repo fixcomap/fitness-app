@@ -24,6 +24,7 @@ import {
   claveItem,
   categoriaOff,
   claveProducto,
+  esCodigoArgentino,
   esNombreLatino,
   kcalCorregidas,
   limpiarNombreOff,
@@ -200,6 +201,7 @@ describe('envasados en ml (bebidas)', () => {
         'nutrition_data_per',
         'nutrition_data_prepared_per',
         'categories_tags',
+        'countries_tags',
       ]),
     );
   });
@@ -531,7 +533,7 @@ describe('filtro de Open Food Facts en vivo', () => {
     expect(esNombreLatino('Кока-Кола')).toBe(false);
     expect(esNombreLatino('Coca Cola 🥤')).toBe(true);
     const r = leer(producto('โค้ก ออริจินัล', coca), { code: '7790895000001', product_name: 'Кока-Кола' });
-    expect(r).toEqual({ alimentos: [], sinDatos: [], dudosos: [] });
+    expect(r).toEqual({ alimentos: [], sinDatos: [], dudosos: [], deArgentina: [] });
   });
 
   test('los dudosos van detrás de "Ver más", marcados, antes de los sin datos y sin repetir lo de arriba', () => {
@@ -582,5 +584,56 @@ describe('nombres con partes repetidas', () => {
     });
     expect(r.alimentos[0].nombre).toBe('Coca-Cola Zero');
     expect(r.sinDatos[0].nombre).toBe('Sprite Zero');
+  });
+});
+
+describe('Argentina antes que otros países', () => {
+  const nutr = { 'energy-kcal_100g': 35, proteins_100g: 0, carbohydrates_100g: 8.5, fat_100g: 0 };
+  const hit = (code: string, product_name: string, brands: string, extra: Record<string, unknown> = {}) => ({
+    code,
+    product_name,
+    brands,
+    nutriments: nutr,
+    ...extra,
+  });
+  // Lo que trae la búsqueda del mundo con "levite": margarinas de Finlandia, una Levité de México y Levités
+  // de acá (una con Argentina en sus países y otra sólo con código argentino).
+  const mundo = leerRespuestaBusqueda({
+    hits: [
+      hit('6410405337832', 'Chavre Levite', 'Mo', { countries_tags: ['en:finland'] }),
+      hit('0758104007882', 'Levité Fresa', 'Bonafont', { countries_tags: ['en:mexico'] }),
+      hit('7798062548709', 'Levité Manzana', 'Villa del Sur', { countries_tags: ['en:argentina'] }),
+      hit('7799155000449', 'Levite Naranja', 'Villa del Sur'),
+      { code: '6731804006656', product_name: 'Levite' },
+      { code: '7790315000910', product_name: 'Levite cero' },
+    ],
+  });
+  const codigos = (items: ItemResultado[]) =>
+    items.map((i) => (i.tipo === 'alimento' ? i.alimento.codigo : i.producto.codigo));
+
+  test('código argentino: 779 y 13 dígitos', () => {
+    expect(esCodigoArgentino('7790895000997')).toBe(true);
+    expect(esCodigoArgentino('0758104007882')).toBe(false);
+    expect(esCodigoArgentino('77957023')).toBe(false);
+    expect(esCodigoArgentino(null)).toBe(false);
+    expect(mundo.deArgentina).toEqual(['7798062548709']);
+  });
+
+  test('aunque falle la búsqueda de Argentina, los de acá que trae la del mundo van primero', () => {
+    const r = armarResultados([], BUSQUEDA_VACIA, mundo);
+    expect(codigos(r.principales)).toEqual(['7798062548709', '7799155000449', '6410405337832', '0758104007882']);
+    expect(codigos(r.mas)).toEqual(['7790315000910', '6731804006656']);
+  });
+
+  test('con las dos búsquedas: primero la de Argentina, después los de acá del mundo, después el resto', () => {
+    const argentina = leerRespuestaBusqueda({ hits: [hit('7798062548679', 'Levite Pomelo', 'Levite')] });
+    const r = armarResultados([], argentina, mundo);
+    expect(codigos(r.principales)).toEqual([
+      '7798062548679',
+      '7798062548709',
+      '7799155000449',
+      '6410405337832',
+      '0758104007882',
+    ]);
   });
 });
