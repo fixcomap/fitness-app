@@ -2,6 +2,7 @@
 // apps. Solo lee pasos (HKQuantityTypeIdentifierStepCount). Si Salud no está disponible (Expo Go, el
 // simulador, un iPad sin Salud o falla el módulo nativo), usa el podómetro de siempre, sin romper.
 // Recibe la API de HealthKit desde afuera (ver fuente.ts), así se puede probar sin el módulo nativo.
+import { NOMBRE_APPLE_SALUD } from './avisos';
 import type { EstadoPermiso, FuenteActividad } from './FuenteActividad';
 
 export const PASOS_SALUD = 'HKQuantityTypeIdentifierStepCount';
@@ -73,7 +74,7 @@ export function crearFuenteAppleSalud(
 
   return {
     get nombre() {
-      return usaSalud ? 'Apple Salud' : podometro.nombre;
+      return usaSalud ? NOMBRE_APPLE_SALUD : podometro.nombre;
     },
 
     async disponible() {
