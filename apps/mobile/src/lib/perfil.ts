@@ -44,7 +44,8 @@ export interface PerfilUsuario {
 export const EDAD_MINIMA = 16;
 
 export const LIMITES = {
-  nombre: { min: 1, max: 30 }, // caracteres
+  // Caracteres: alcanza para los nombres compuestos más largos que se usan ("María de los Ángeles").
+  nombre: { min: 1, max: 20 },
   edad: { min: EDAD_MINIMA, max: 100 },
   alturaCm: { min: 120, max: 230 },
   pesoKg: { min: 30, max: 300 },
@@ -218,6 +219,20 @@ export function metasNutricion(perfil: PerfilUsuario): MetasNutricion {
 
 // ── Lo guardado ──
 
+// El tope de antes era 30: un perfil guardado con un nombre más largo que el de ahora sigue
+// valiendo (si no, al abrir la app se perdería y volvería el onboarding).
+const NOMBRE_MAXIMO_GUARDADO = 30;
+
+// El nombre del saludo de Inicio: si es largo, solo el primero ("María de los Ángeles" → "María"),
+// así "HOLA, …" entra grande en el título.
+export const NOMBRE_SALUDO_MAXIMO = 12;
+export function nombreSaludo(nombre: string): string {
+  const limpio = nombre.trim();
+  if (limpio.length <= NOMBRE_SALUDO_MAXIMO) return limpio;
+  const primero = limpio.split(/\s+/)[0];
+  return primero.length <= NOMBRE_SALUDO_MAXIMO ? primero : primero.slice(0, NOMBRE_SALUDO_MAXIMO);
+}
+
 const enRango = (x: unknown, { min, max }: { min: number; max: number }, entero: boolean) =>
   typeof x === 'number' && Number.isFinite(x) && x >= min && x <= max && (!entero || Number.isInteger(x));
 
@@ -228,7 +243,7 @@ export function leerPerfilGuardado(datos: unknown): PerfilUsuario | null {
   const nombre = typeof d.nombre === 'string' ? d.nombre.trim() : '';
   if (
     nombre.length < LIMITES.nombre.min ||
-    nombre.length > LIMITES.nombre.max ||
+    nombre.length > NOMBRE_MAXIMO_GUARDADO ||
     !SEXOS.includes(d.sexo as Sexo) ||
     !enRango(d.edad, LIMITES.edad, true) ||
     !enRango(d.alturaCm, LIMITES.alturaCm, true) ||
