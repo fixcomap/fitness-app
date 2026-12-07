@@ -2,7 +2,7 @@
 
 Última actualización: 7 de diciembre de 2026
 
-UnaMás es una app para entrenar, registrar lo que comés y tu actividad diaria, con un coach que funciona con inteligencia artificial. Esta política explica qué datos usa la app, para qué y con quién se comparten.
+UnaMás es una app para entrenar, registrar lo que comés y tu actividad diaria, con un coach que funciona con inteligencia artificial. Podés usarla sin cuenta o crear una, que es opcional. Esta política explica qué datos usa la app, para qué y con quién se comparten.
 
 ## 1. Quién es responsable
 
@@ -11,7 +11,7 @@ Contacto: **elias@fixcomap.com**
 
 ## 2. La idea general: casi todo queda en tu celular
 
-UnaMás no tiene cuentas de usuario: no te pedimos email, teléfono ni contraseña. Casi todo lo que cargás se guarda **solo en tu celular**:
+La cuenta es opcional: sin cuenta no te pedimos email, teléfono ni contraseña, y la app funciona igual. Tengas cuenta o no, casi todo lo que cargás se guarda **solo en tu celular**:
 
 - tu perfil: nombre o apodo, sexo, edad, altura, peso, objetivos, nivel, dónde entrenás y tus metas de calorías, proteínas y pasos;
 - tus rutinas, tus sesiones de entrenamiento y su historial;
@@ -25,7 +25,7 @@ UnaMás no tiene cuentas de usuario: no te pedimos email, teléfono ni contrase�
 - el resumen semanal ("Tu semana") y la meta de calorías que se ajusta sola: la app los calcula en el celular con lo que ya cargaste. Solo se guarda qué semana cerraste o respondiste y, si aceptás la meta propuesta, la nueva meta de calorías en tu perfil;
 - los videos que marcaste como rotos.
 
-Nosotros no tenemos copia de estos datos.
+Nosotros no tenemos copia de estos datos, tampoco si creaste una cuenta: la cuenta sirve para entrar con tu email (ver las secciones 3 y 4) y no guarda nada de esta lista.
 
 ## 3. Qué datos salen de tu celular y para qué
 
@@ -36,10 +36,11 @@ Solo cuando usás alguna de estas funciones:
 | **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
 | **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos o los trajiste de Apple Salud); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
 | **Consejo del día** | El resumen de los últimos 7 días y del perfil, sin el peso, el agua, el resumen semanal ni la meta que se ajusta sola; la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
+| **Crear cuenta o iniciar sesión** | Tu email, el código que te mandamos por mail y el tipo de celu (iPhone o Android) | Mandarte el código para entrar, crear la cuenta si no existe y abrir la sesión en ese celu |
 | **Escanear o buscar un producto** | El código de barras o el texto que buscaste | Traer los valores nutricionales de Open Food Facts |
 | **Ver el video de un ejercicio** | Lo que YouTube recibe de cualquier reproductor (tu IP y datos técnicos del dispositivo) | Mostrar el video |
 
-Cada pedido al coach y a la foto lleva un **identificador aleatorio del dispositivo**: un código que genera la app la primera vez que la usás. No está ligado a tu nombre, a tu cuenta de Google o Apple ni a tu número de teléfono. Lo usamos solo para contar cuántos usos diarios del coach y de la foto llevás.
+Cada pedido al coach y a la foto lleva un **identificador aleatorio del dispositivo**: un código que genera la app la primera vez que la usás. No está ligado a tu nombre, a tu cuenta de UnaMás, a tu cuenta de Google o Apple ni a tu número de teléfono. Lo usamos solo para contar cuántos usos diarios del coach y de la foto llevás.
 
 Nunca se envían tus pesos uno por uno, tus medidas ni tu grasa corporal estimada.
 
@@ -50,17 +51,24 @@ Algunos de estos datos (peso, comidas, agua, actividad física) son **datos de s
 En nuestra base de datos guardamos solamente:
 
 - el identificador aleatorio del dispositivo y la fecha en que se usó por primera vez;
-- cuántas fotos, mensajes y consejos usaste cada día (solo los números).
+- cuántas fotos, mensajes y consejos usaste cada día (solo los números);
+- si creaste una cuenta: tu email, cómo entrás (con código por mail), cuándo se creó la cuenta y cuándo entraste por última vez;
+- las sesiones abiertas de tu cuenta: en qué tipo de celu (iPhone o Android), cuándo se abrió y cuándo se usó por última vez. Del código de la sesión guardamos solo una huella (un hash), que no sirve para entrar;
+- mientras dura un código para entrar: el código y tu email, guardados como una huella con clave (HMAC), no en claro, y cuántas veces se probó;
+- cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir.
 
 **No guardamos** tus fotos, tus mensajes, las respuestas del coach ni tus datos de perfil. Las fotos y los mensajes se procesan en el momento y se descartan.
 
-Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes ni tus fotos.
+Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes, tus fotos, tu email ni los códigos para entrar.
 
 ## 5. Con quién compartimos datos
 
 - **Google Cloud** (Google): aloja nuestro servidor (Cloud Run, en la región europe-west1, Bélgica) y sus registros.
-- **Claude, de Anthropic, a través de Vertex AI de Google**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Lo usamos por medio de Vertex AI, con el endpoint global. Google no usa estos datos para entrenar modelos.
-- **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo y los contadores de uso.
+- **Claude, de Anthropic**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Según la configuración de nuestro servidor, lo usamos de una de estas dos formas:
+  - **A través de la API de Anthropic** (Anthropic, PBC, Estados Unidos): Anthropic procesa los pedidos en cualquiera de sus regiones disponibles, también fuera de la Unión Europea y de Argentina, y guarda los datos en Estados Unidos. Según sus términos actuales, borra los pedidos y las respuestas dentro de los 30 días, salvo que necesite guardarlos más para hacer cumplir su política de uso (hasta 2 años, si un pedido se marca por un posible abuso) o que la ley lo exija. No los usa para entrenar sus modelos.
+  - **A través de Vertex AI de Google Cloud**: Google procesa los pedidos con el endpoint global, en cualquier región donde tenga capacidad, también fuera de la Unión Europea y de Argentina. Según sus términos actuales, Google no usa estos datos para entrenar modelos, y con el modelo que usamos (Claude Haiku) no guarda los pedidos ni las respuestas para su control de abusos.
+- **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo, los contadores de uso y, si tenés cuenta, lo de la cuenta que se lista en la sección 4.
+- **Resend** (Resend, Inc., Estados Unidos): manda el mail con el código para entrar. Recibe tu email y el código. Es una empresa de Estados Unidos, pero los mails salen de su región de Irlanda (eu-west-1).
 - **Open Food Facts** (asociación sin fines de lucro, Francia): recibe el código de barras o el texto que buscás. No le mandamos tu identificador.
 - **YouTube** (Google): los videos de los ejercicios se muestran con el reproductor de YouTube en su modo de privacidad mejorada (youtube-nocookie.com), que solo se carga cuando tocás el video. Igual, YouTube puede guardar datos en el dispositivo al reproducirlo, según su propia [política de privacidad](https://policies.google.com/privacy). Las miniaturas de los videos se cargan desde los servidores de YouTube (i.ytimg.com), que reciben tu IP.
 
@@ -68,16 +76,20 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
 
 ## 6. Transferencias fuera de tu país o de la UE
 
-Nuestro servidor y nuestra base de datos están en la Unión Europea (Bélgica y Alemania). Pero el servicio de IA usa el endpoint global de Vertex AI: tus fotos y mensajes pueden procesarse en cualquier región donde Google tenga capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos). Open Food Facts y YouTube también pueden procesar datos fuera de tu país.
+Nuestro servidor y nuestra base de datos están en la Unión Europea (Bélgica y Alemania). Pero la IA no: tus fotos y mensajes pueden procesarse en cualquier región donde Anthropic o Google tengan capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos), y con la API de Anthropic se guardan en Estados Unidos mientras duran (ver la sección 5). Open Food Facts y YouTube también pueden procesar datos fuera de tu país. Resend es una empresa de Estados Unidos, aunque los mails con el código salen de su región de Irlanda (eu-west-1).
 
 Para esas transferencias nos apoyamos en las garantías de esos proveedores: las cláusulas contractuales tipo de la Comisión Europea y, cuando corresponde, el Marco de Privacidad de Datos UE-EE. UU.
 
 ## 7. Cuánto tiempo guardamos los datos
 
 - **En tu celular:** hasta que los borres desde la app o la desinstales.
-- **Fotos y mensajes enviados al coach:** no los guardamos. Se procesan y se descartan.
+- **Fotos y mensajes enviados al coach:** nosotros no los guardamos: se procesan y se descartan. El proveedor de IA los conserva según sus términos (ver la sección 5): con la API de Anthropic, hasta 30 días.
 - **Contadores de uso:** 90 días. Después se borran solos, y también el identificador si no usaste el coach ni la foto en ese tiempo.
 - **Logs del servidor:** 30 días. No incluyen tu peso, tu resumen semanal ni ningún otro dato del contexto que se manda al coach.
+- **Cuenta:** hasta que la borres desde la app.
+- **Sesiones:** hasta que cierres la sesión; si no la usás, vence a los 90 días, y como mucho dura un año. Después se borran solas.
+- **Códigos para entrar:** vencen a los 10 minutos y se borran una vez usados o vencidos. El registro de cada mail mandado se borra pasado un día.
+- **Copias de seguridad de la base de datos:** 30 días. Lo que borrás (por ejemplo, tu cuenta) puede seguir hasta 30 días en esas copias, que no usamos salvo para recuperar el servicio después de una falla, y después se borra solo.
 
 ## 8. Permisos que pide la app
 
@@ -95,10 +107,12 @@ Todos son opcionales: si decís que no, la app funciona igual, salvo esa funció
 Podés acceder a tus datos, corregirlos o borrarlos, oponerte a su uso, limitarlo o llevártelos (portabilidad).
 
 - **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular (también los pesos, las medidas y la grasa estimada, el agua, los recordatorios y la configuración del resumen semanal, de la meta y del peso con Apple Salud) y lo que guardamos en el servidor sobre tu uso del coach. No se borra nada de lo que está en Apple Salud ni en Health Connect: eso lo manejás desde esas apps.
+- **Borrar tu cuenta:** con la sesión iniciada, el mismo botón es **Borrar cuenta** (también en Perfil › Tu cuenta). Además de todo lo anterior, se borran tu cuenta, tu email y todas tus sesiones en el servidor, y se cierra la sesión en todos tus celus. Queda solo en las copias de seguridad, hasta 30 días (ver la sección 7).
+- **Cerrar sesión:** en Perfil › Tu cuenta. Tus datos quedan en el celu y la cuenta sigue existiendo. También podés cerrar la sesión en todos tus celus.
 - **Ver o corregir:** tus datos están en la app y los podés editar ahí.
 - Para cualquier otro pedido, escribinos a **elias@fixcomap.com**.
 
-El tratamiento se basa en tu consentimiento y en la necesidad de darte el servicio que pedís. Podés retirar el consentimiento cuando quieras: alcanza con dejar de usar el coach y la foto, o con borrar tus datos.
+El tratamiento se basa en tu consentimiento y en la necesidad de darte el servicio que pedís. Podés retirar el consentimiento cuando quieras: alcanza con dejar de usar el coach y la foto, o con borrar tus datos o tu cuenta.
 
 Si estás en la UE, podés reclamar ante la autoridad de protección de datos de tu país. En Argentina, ante la Agencia de Acceso a la Información Pública (AAIP).
 

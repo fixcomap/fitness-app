@@ -59,7 +59,7 @@ test('la API no arranca con IA_PROVEEDOR=falso y NODE_ENV=production', () => {
   assert.notStrictEqual(falso.status, 0);
   assert.match(falso.stderr, /IA_PROVEEDOR=falso es solo para desarrollo/);
   // Con un proveedor de producción la misma configuración carga bien.
-  assert.strictEqual(arrancar({ IA_PROVEEDOR: 'vertex-gemini', IA_VERTEX_PROYECTO: 'p' }).status, 0);
+  assert.strictEqual(arrancar({ IA_PROVEEDOR: 'vertex-claude', IA_VERTEX_PROYECTO: 'p' }).status, 0);
 });
 
 test('cada pedido de prueba da acciones que pasan la validación sin descartes', () => {

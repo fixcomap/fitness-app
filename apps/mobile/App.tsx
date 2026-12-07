@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ProveedorAgua } from './src/estado/Agua';
 import { ProveedorComidas } from './src/estado/Comidas';
+import { ProveedorCuenta } from './src/estado/Cuenta';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
 import { ProveedorMedidas } from './src/estado/Medidas';
@@ -62,9 +63,11 @@ export default function App() {
       {/* Si algo falla: "Algo salió mal" y volver al inicio, en vez de la pantalla en negro. */}
       <ErrorBoundary>
         <ProveedorReinicio>
-          <ProveedorPerfil>
-            <Puerta />
-          </ProveedorPerfil>
+          <ProveedorCuenta>
+            <ProveedorPerfil>
+              <Puerta />
+            </ProveedorPerfil>
+          </ProveedorCuenta>
         </ProveedorReinicio>
       </ErrorBoundary>
       <StatusBar style="light" />

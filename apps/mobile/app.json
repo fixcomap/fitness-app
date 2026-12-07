@@ -76,6 +76,12 @@
           "NSHealthUpdateUsageDescription": "Si activás la sincronización del peso en Perfil, guardamos en Salud el peso que anotás en la app.",
           "background": false
         }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
       ]
     ],
     "extra": {

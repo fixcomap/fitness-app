@@ -5,6 +5,8 @@ import { useEffect, useRef } from 'react';
 
 import { useEntreno } from '../estado/Entreno';
 import { EditarRutinaScreen } from '../screens/EditarRutinaScreen';
+import { CuentaScreen } from '../screens/CuentaScreen';
+import { EntrarScreen } from '../screens/EntrarScreen';
 import { MedidasScreen } from '../screens/MedidasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
 import { PesoScreen } from '../screens/PesoScreen';
@@ -73,7 +75,22 @@ function EditarRutinaRuta({ navigation, route }: NativeStackScreenProps<RaizPara
 }
 
 function PerfilRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Perfil'>) {
-  return <PerfilScreen onVolver={() => navigation.goBack()} onAbrirPeso={() => navigation.navigate('Peso')} />;
+  return (
+    <PerfilScreen
+      onVolver={() => navigation.goBack()}
+      onAbrirPeso={() => navigation.navigate('Peso')}
+      onAbrirEntrar={() => navigation.navigate('Entrar')}
+      onAbrirCuenta={() => navigation.navigate('Cuenta')}
+    />
+  );
+}
+
+function CuentaRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Cuenta'>) {
+  return <CuentaScreen onVolver={() => navigation.goBack()} />;
+}
+
+function EntrarRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Entrar'>) {
+  return <EntrarScreen onVolver={() => navigation.goBack()} onListo={() => navigation.goBack()} />;
 }
 
 function PesoRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Peso'>) {
@@ -184,6 +201,8 @@ export function Raiz() {
         options={{ headerShown: false, presentation: 'fullScreenModal', gestureEnabled: false }}
       />
       <Stack.Screen name="Perfil" component={PerfilRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="Entrar" component={EntrarRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="Cuenta" component={CuentaRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Peso" component={PesoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Medidas" component={MedidasRuta} options={{ headerShown: false }} />
       <Stack.Screen name="TuSemana" component={TuSemanaRuta} options={{ headerShown: false }} />
