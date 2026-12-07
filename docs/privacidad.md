@@ -1,6 +1,6 @@
 # Política de privacidad de UnaMás
 
-Última actualización: [REVISAR: fecha de publicación]
+Última actualización: 7 de diciembre de 2026
 
 UnaMás es una app para entrenar, registrar lo que comés y tu actividad diaria, con un coach que funciona con inteligencia artificial. Esta política explica qué datos usa la app, para qué y con quién se comparten.
 
@@ -17,8 +17,13 @@ UnaMás no tiene cuentas de usuario: no te pedimos email, teléfono ni contrase�
 - tus rutinas, tus sesiones de entrenamiento y su historial;
 - tu diario de comidas, los alimentos que creaste y los productos que escaneaste;
 - tus pasos y minutos activos, los que lee el sensor (o Health Connect, en Android) y los que cargás a mano;
+- los pesos que anotás, con la fecha y hora de cada uno. La tendencia del peso la calcula la app a partir de ellos;
+- tus medidas con cinta métrica (cuello, cintura y, si sos mujer, cadera) y la grasa corporal que la app estima con ellas, junto con la altura, la edad y el peso que se usaron para calcularla;
+- el agua que registrás y tu meta de agua;
 - la charla con el coach y los consejos del día;
-- tu configuración y los videos que marcaste como rotos.
+- tu configuración: la meta de pasos, los recordatorios (de pesarte y el de los lunes, con sus días y horarios), si querés ver el peso en Inicio y en el resumen semanal, si registrás el agua y si usás la meta que se ajusta sola;
+- el resumen semanal ("Tu semana") y la meta de calorías que se ajusta sola: la app los calcula en el celular con lo que ya cargaste. Solo se guarda qué semana cerraste o respondiste y, si aceptás la meta propuesta, la nueva meta de calorías en tu perfil;
+- los videos que marcaste como rotos.
 
 Nosotros no tenemos copia de estos datos.
 
@@ -29,14 +34,16 @@ Solo cuando usás alguna de estas funciones:
 | Función | Qué se envía | Para qué |
 |---|---|---|
 | **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
-| **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas | Que el coach te responda con tus datos reales |
-| **Consejo del día** | El mismo resumen, la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
+| **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
+| **Consejo del día** | El resumen de los últimos 7 días y del perfil, sin el peso, el agua, el resumen semanal ni la meta que se ajusta sola; la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
 | **Escanear o buscar un producto** | El código de barras o el texto que buscaste | Traer los valores nutricionales de Open Food Facts |
 | **Ver el video de un ejercicio** | Lo que YouTube recibe de cualquier reproductor (tu IP y datos técnicos del dispositivo) | Mostrar el video |
 
 Cada pedido al coach y a la foto lleva un **identificador aleatorio del dispositivo**: un código que genera la app la primera vez que la usás. No está ligado a tu nombre, a tu cuenta de Google o Apple ni a tu número de teléfono. Lo usamos solo para contar cuántos usos diarios del coach y de la foto llevás.
 
-Algunos de estos datos (peso, comidas, actividad física) son **datos de salud**. Los enviamos solo cuando vos usás el coach o la foto, y solo para darte la respuesta.
+Nunca se envían tus pesos uno por uno, tus medidas ni tu grasa corporal estimada.
+
+Algunos de estos datos (peso, comidas, agua, actividad física) son **datos de salud**. Los enviamos solo cuando vos usás el coach o la foto, y solo para darte la respuesta.
 
 ## 4. Qué guardamos en nuestro servidor
 
@@ -70,7 +77,7 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 - **En tu celular:** hasta que los borres desde la app o la desinstales.
 - **Fotos y mensajes enviados al coach:** no los guardamos. Se procesan y se descartan.
 - **Contadores de uso:** 90 días. Después se borran solos, y también el identificador si no usaste el coach ni la foto en ese tiempo.
-- **Logs del servidor:** 30 días.
+- **Logs del servidor:** 30 días. No incluyen tu peso, tu resumen semanal ni ningún otro dato del contexto que se manda al coach.
 
 ## 8. Permisos que pide la app
 
@@ -80,13 +87,13 @@ Todos son opcionales: si decís que no, la app funciona igual, salvo esa funció
 - **Fotos:** para elegir la foto de un plato de tu galería. Solo se usa la que elegís.
 - **Movimiento / actividad física (iPhone):** para contar tus pasos y tus minutos activos en la app. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
 - **Health Connect: pasos (Android):** para contar tus pasos y tus minutos activos, leemos de Health Connect los pasos que guardan tu celular, tu reloj u otras apps. Solo pedimos permiso para **leer pasos**: no leemos ningún otro dato de salud y no escribimos nada en Health Connect. Los pasos se usan dentro de la app y quedan en tu celular. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas. No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Podés quitar el permiso cuando quieras desde Health Connect; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Health Connect.
-- **Notificaciones:** para avisarte cuando termina el descanso entre series. Son avisos que programa el propio celular: no te mandamos notificaciones desde un servidor.
+- **Notificaciones:** para avisarte cuando termina el descanso entre series y, si los activás, para el recordatorio de pesarte y el aviso de los lunes de "Tu semana". Son notificaciones locales: las programa el propio celular, con los días y horarios que elegís. No hay servidor de notificaciones push ni te mandamos nada desde afuera. Los podés apagar desde Perfil en la app, o todas juntas desde los Ajustes del celular.
 
 ## 9. Tus derechos
 
 Podés acceder a tus datos, corregirlos o borrarlos, oponerte a su uso, limitarlo o llevártelos (portabilidad).
 
-- **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular y lo que guardamos en el servidor sobre tu uso del coach.
+- **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular (también los pesos, las medidas y la grasa estimada, el agua, los recordatorios y la configuración del resumen semanal y de la meta) y lo que guardamos en el servidor sobre tu uso del coach.
 - **Ver o corregir:** tus datos están en la app y los podés editar ahí.
 - Para cualquier otro pedido, escribinos a **elias@fixcomap.com**.
 
