@@ -21,6 +21,23 @@ function crearCuentas(pool) {
       );
       return rows[0];
     },
+
+    // Lo que ve el usuario en la pantalla Cuenta, o null si la cuenta ya no existe.
+    async ver(cuenta) {
+      const { rows } = await pool.query(
+        `SELECT c.id, c.email, c.creada,
+           coalesce((SELECT array_agg(DISTINCT i.proveedor ORDER BY i.proveedor) FROM identidades i WHERE i.cuenta = c.id), '{}') AS metodos,
+           (SELECT count(*)::int FROM sesiones s WHERE s.cuenta = c.id AND s.vence > now() AND s.vence_max > now()) AS sesiones
+         FROM cuentas c WHERE c.id = $1`,
+        [cuenta],
+      );
+      return rows[0] ?? null;
+    },
+
+    // Borra la cuenta y, en cascada, sus identidades y sesiones (y la copia, cuando exista). No falla si no existía.
+    async borrar(cuenta) {
+      await pool.query('DELETE FROM cuentas WHERE id = $1', [cuenta]);
+    },
   };
 }
 

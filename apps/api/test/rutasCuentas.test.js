@@ -219,3 +219,108 @@ test('el límite de /auth es por la IP real del usuario (la que agrega el balanc
     { limites: { auth: { ventanaMs: 60_000, maximo: 2 } } },
   );
 });
+
+// ── Con sesión: ver la cuenta, cerrar sesión y borrar la cuenta ──
+
+const { NO_AUTORIZADO } = require('../src/cuentas/sesiones');
+
+// Entra con ese email (pide el código y lo usa) y devuelve { sesion, cuenta }.
+async function entrar(post, mailer, email) {
+  await post('/auth/email/codigo', { email });
+  return (await post('/auth/email/entrar', { email, codigo: mailer.ultimo(email) })).body;
+}
+const con = (sesion) => ({ headers: { Authorization: `Bearer ${sesion}` } });
+
+test('GET /cuenta: el email, los métodos y las sesiones abiertas de la cuenta de la sesión', async () => {
+  await conCuentas(async ({ post, pedir, mailer }) => {
+    const ana = await entrar(post, mailer, ANA);
+    await entrar(post, mailer, ANA);
+    const r = await pedir('GET', '/cuenta', con(ana.sesion));
+    assert.strictEqual(r.status, 200);
+    assert.deepStrictEqual(
+      { ...r.body, creada: undefined },
+      { id: ana.cuenta.id, email: ANA, creada: undefined, metodos: ['email'], sesiones: 2 },
+    );
+  });
+});
+
+test('sin sesión o con una inválida: 401 en todas las rutas de cuenta', async () => {
+  await conCuentas(async ({ pedir }) => {
+    for (const [metodo, ruta] of [['GET', '/cuenta'], ['DELETE', '/cuenta'], ['DELETE', '/auth/sesion'], ['DELETE', '/auth/sesiones']]) {
+      for (const opciones of [{}, con('basura'), con('a'.repeat(43))]) {
+        const r = await pedir(metodo, ruta, opciones);
+        assert.deepStrictEqual([r.status, r.body], [401, NO_AUTORIZADO], `${metodo} ${ruta}`);
+      }
+    }
+  });
+});
+
+test('cerrar sesión: esa sesión deja de servir y las otras siguen', async () => {
+  await conCuentas(async ({ post, pedir, mailer }) => {
+    const celu1 = await entrar(post, mailer, ANA);
+    const celu2 = await entrar(post, mailer, ANA);
+    assert.strictEqual((await pedir('DELETE', '/auth/sesion', con(celu1.sesion))).status, 204);
+    assert.strictEqual((await pedir('GET', '/cuenta', con(celu1.sesion))).status, 401);
+    assert.strictEqual((await pedir('GET', '/cuenta', con(celu2.sesion))).status, 200);
+  });
+});
+
+test('cerrar sesión en todos los celus: ninguna sirve más, y las de otra cuenta siguen', async () => {
+  await conCuentas(async ({ post, pedir, mailer }) => {
+    const celu1 = await entrar(post, mailer, ANA);
+    const celu2 = await entrar(post, mailer, ANA);
+    const beto = await entrar(post, mailer, 'beto@mail.com');
+    const r = await pedir('DELETE', '/auth/sesiones', con(celu1.sesion));
+    assert.deepStrictEqual([r.status, r.body], [200, { cerradas: 2 }]);
+    assert.strictEqual((await pedir('GET', '/cuenta', con(celu1.sesion))).status, 401);
+    assert.strictEqual((await pedir('GET', '/cuenta', con(celu2.sesion))).status, 401);
+    assert.strictEqual((await pedir('GET', '/cuenta', con(beto.sesion))).status, 200);
+  });
+});
+
+test('borrar cuenta: se borra todo lo de esa cuenta y nada de otra', async () => {
+  await conCuentas(async ({ post, pedir, mailer, db }) => {
+    const ana = await entrar(post, mailer, ANA);
+    const otraDeAna = await entrar(post, mailer, ANA);
+    const beto = await entrar(post, mailer, 'beto@mail.com');
+    assert.strictEqual((await pedir('DELETE', '/cuenta', con(ana.sesion))).status, 204);
+
+    const cuantas = async (tabla, cuenta) =>
+      (await db.query(`SELECT count(*)::int AS n FROM ${tabla} WHERE ${tabla === 'cuentas' ? 'id' : 'cuenta'} = $1`, [cuenta])).rows[0].n;
+    for (const tabla of ['cuentas', 'identidades', 'sesiones']) {
+      assert.strictEqual(await cuantas(tabla, ana.cuenta.id), 0, tabla);
+      assert.strictEqual(await cuantas(tabla, beto.cuenta.id), 1, tabla);
+    }
+    // Ninguna sesión de la cuenta borrada sirve, tampoco la del otro celu.
+    assert.strictEqual((await pedir('GET', '/cuenta', con(otraDeAna.sesion))).status, 401);
+    assert.strictEqual((await pedir('GET', '/cuenta', con(beto.sesion))).status, 200);
+
+    // Volver a entrar con el mismo email crea una cuenta nueva, vacía.
+    const deNuevo = await entrar(post, mailer, ANA);
+    assert.strictEqual(deNuevo.cuenta.nueva, true);
+    assert.notStrictEqual(deNuevo.cuenta.id, ana.cuenta.id);
+  });
+});
+
+test('con la sesión de una cuenta no se ve ni se borra otra (aunque se mande su id)', async () => {
+  await conCuentas(async ({ post, pedir, mailer }) => {
+    const ana = await entrar(post, mailer, ANA);
+    const beto = await entrar(post, mailer, 'beto@mail.com');
+    const r = await pedir('GET', `/cuenta?id=${beto.cuenta.id}`, {
+      headers: { Authorization: `Bearer ${ana.sesion}`, 'X-Cuenta': beto.cuenta.id },
+    });
+    assert.strictEqual(r.body.id, ana.cuenta.id);
+    await pedir('DELETE', '/cuenta', {
+      headers: { Authorization: `Bearer ${ana.sesion}`, 'Content-Type': 'application/json' },
+      cuerpo: JSON.stringify({ cuenta: beto.cuenta.id }),
+    });
+    assert.strictEqual((await pedir('GET', '/cuenta', con(beto.sesion))).body.id, beto.cuenta.id);
+  });
+});
+
+test('con las cuentas apagadas, /cuenta responde 503', async () => {
+  await conApp({}, async (pedir) => {
+    const r = await pedir('GET', '/cuenta');
+    assert.deepStrictEqual([r.status, r.body], [503, { error: M.apagadas }]);
+  });
+});
