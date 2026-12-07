@@ -10,7 +10,7 @@ import {
   filasBuscador,
   identidadProducto,
   mismoProducto,
-  TITULO_INTERNET,
+  TITULO_OPEN_FOOD_FACTS,
   type FilaBuscador,
   type ItemResultado,
 } from './openFoodFacts';
@@ -184,7 +184,11 @@ describe('los resultados de Open Food Facts que ya representa un común', () => 
   });
 });
 
-describe('"Más resultados de internet"', () => {
+describe('"Más resultados (Open Food Facts)"', () => {
+  test('el título dice de dónde salen (también sin conexión, con la base de Argentina)', () => {
+    expect(TITULO_OPEN_FOOD_FACTS).toBe('Más resultados (Open Food Facts)');
+  });
+
   const deInternet: Alimento = {
     ...comun('Coca-Cola Sabor Original'),
     id: 'off:7790895000430',
@@ -199,7 +203,7 @@ describe('"Más resultados de internet"', () => {
   test('con resultados locales buenos, los de internet van abajo, bajo el título (y lo de "Ver más" también)', () => {
     const r = armarResultados(locales('coca'), { alimentos: [deInternet], sinDatos: [sinDatos] }, BUSQUEDA_VACIA);
     const filas = textos(filasBuscador(r, 'coca', false));
-    const titulo = filas.indexOf(`# ${TITULO_INTERNET}`);
+    const titulo = filas.indexOf(`# ${TITULO_OPEN_FOOD_FACTS}`);
     expect(filas.slice(0, 2)).toEqual(['Coca-Cola Sabor Original', 'Coca-Cola Zero']);
     expect(titulo).toBe(r.locales);
     expect(filas.slice(titulo + 1)).toEqual(['Coca Cola Light']);
@@ -210,9 +214,9 @@ describe('"Más resultados de internet"', () => {
     // "cola light": ningún local se llama así ni empieza con eso (sólo tienen las palabras)
     const flojos = buscarAlimentos('cola light', [...ALIMENTOS_CASEROS, ...ALIMENTOS_COMUNES], 40);
     const r = armarResultados(flojos, { alimentos: [deInternet], sinDatos: [] }, BUSQUEDA_VACIA);
-    expect(textos(filasBuscador(r, 'cola light', false))).not.toContain(`# ${TITULO_INTERNET}`);
+    expect(textos(filasBuscador(r, 'cola light', false))).not.toContain(`# ${TITULO_OPEN_FOOD_FACTS}`);
     const soloLocales = armarResultados(locales('coca'), BUSQUEDA_VACIA, BUSQUEDA_VACIA);
-    expect(textos(filasBuscador(soloLocales, 'coca', false))).not.toContain(`# ${TITULO_INTERNET}`);
-    expect(claveFila({ tipo: 'titulo', texto: TITULO_INTERNET })).toBe(`titulo:${TITULO_INTERNET}`);
+    expect(textos(filasBuscador(soloLocales, 'coca', false))).not.toContain(`# ${TITULO_OPEN_FOOD_FACTS}`);
+    expect(claveFila({ tipo: 'titulo', texto: TITULO_OPEN_FOOD_FACTS })).toBe(`titulo:${TITULO_OPEN_FOOD_FACTS}`);
   });
 });

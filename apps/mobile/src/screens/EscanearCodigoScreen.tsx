@@ -10,7 +10,8 @@ import { useComidas } from '../estado/Comidas';
 import { subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
 import { pedirProducto } from '../lib/comida/clienteOff';
 import { textoAgregarA, type Comida } from '../lib/comida/diario';
-import { buscarPorCodigo, codigoValido, esErrorLimite, type ProductoSinDatos } from '../lib/comida/openFoodFacts';
+import { buscarCodigoSinConexion } from '../lib/comida/offArgentina';
+import { codigoValido, esErrorLimite, type ProductoSinDatos } from '../lib/comida/openFoodFacts';
 import type { DatosIniciales } from '../lib/comida/propios';
 import { cantidadInicial, nutrientesCantidad, type Cantidad } from '../lib/comida/porciones';
 import { formatearNumero } from '../lib/formato';
@@ -44,8 +45,9 @@ export function EscanearCodigoScreen({ dia, comida, onCerrar, onBuscarPorNombre,
   useEffect(() => () => pedido.current?.abort(), []);
 
   const buscar = (codigo: string) => {
-    // Primero los creados por el usuario y los ya usados: andan sin internet.
-    const guardado = buscarPorCodigo(propios, codigo) ?? buscarPorCodigo(productos, codigo);
+    // Primero lo que anda sin internet: lo que el usuario cargó o corrigió a mano, los comunes de Argentina y lo
+    // que vino de Open Food Facts (lo ya usado y la base de Argentina). Ver buscarCodigoSinConexion.
+    const guardado = buscarCodigoSinConexion(codigo, propios, productos);
     if (guardado) {
       setLectura({ tipo: 'encontrado', codigo, alimento: guardado, cantidad: cantidadInicial(guardado) });
       return;

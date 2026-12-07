@@ -18,8 +18,9 @@ export const FUENTES_DATOS: readonly FuenteDatos[] = [
   {
     nombre: 'Open Food Facts',
     usoEnLaApp:
-      'Envasados por código de barras y búsqueda, y la base de comunes de Argentina, una base derivada que se ' +
-      'distribuye bajo la misma licencia.',
+      'Envasados por código de barras y búsqueda. La app trae dos bases derivadas, que se distribuyen bajo la ' +
+      'misma licencia: los comunes de Argentina (revisados) y los productos de Argentina para usar sin conexión ' +
+      '(sin revisar a mano).',
     licencia: 'Open Database License (ODbL) 1.0; contenido de cada producto bajo Database Contents License.',
     url: 'https://world.openfoodfacts.org/',
   },
