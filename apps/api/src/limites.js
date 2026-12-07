@@ -15,6 +15,8 @@ const LIMITES = {
   ia: { ventanaMs: MINUTO_MS, maximo: 10 },
   // /auth: pedir códigos y entrar (además de los límites por email, que se cuentan en la base)
   auth: { ventanaMs: MINUTO_MS, maximo: 10 },
+  // /copia: la primera copia de una cuenta sube una sección por pedido (perfil, rutinas, cada mes del diario…)
+  copia: { ventanaMs: MINUTO_MS, maximo: 60 },
 };
 
 const MENSAJE_LIMITE = { error: 'Demasiados pedidos, probá en un momento' };
