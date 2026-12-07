@@ -19,7 +19,7 @@ export interface CategoriaCoccion {
   id: string;
   efecto: 'gana' | 'pierde';
   palabras: readonly string[];
-  factor: number | null; // peso cocido / peso crudo; null: sin factor (sólo se pasa a la otra versión)
+  factor: number | null; // peso cocido / peso crudo; null: sin factor (sólo se pasa a la otra versión de la base)
 }
 
 export const FUENTE_FACTORES: string = datos.fuente;

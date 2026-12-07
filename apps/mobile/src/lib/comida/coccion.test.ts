@@ -39,7 +39,8 @@ describe('factores de cocción', () => {
       expect(c.calculo).not.toBe('');
       if (c.factor === null) continue;
       if (c.efecto === 'gana') expect(c.factor).toBeGreaterThan(1.15);
-      else expect(c.factor).toBeLessThan(0.85);
+      // la acelga hervida pierde menos (91 %), pero va con las verduras de hoja
+      else expect(c.factor).toBeLessThan(c.id === 'acelga' ? 0.95 : 0.85);
     }
   });
 
@@ -69,7 +70,8 @@ describe('qué alimentos cambian mucho al cocinarse', () => {
     expect(categoria('Salmón rosado')).toBe('pescados');
     expect(categoria('Langostinos')).toBe('mariscos');
     expect(categoria('Calamar')).toBe('mariscos');
-    expect(categoria('Acelga')).toBe('hojas');
+    expect(categoria('Acelga')).toBe('acelga');
+    expect(categoria('Espinaca congelada')).toBe('espinaca');
     expect(categoria('Champiñones')).toBe('hongos');
   });
 
@@ -187,10 +189,16 @@ describe('¿Lo pesaste crudo o cocido? Cambiar', () => {
     expect(deVuelta.kcal).toBeCloseTo(130, 0);
   });
 
-  test('no hay cómo cambiar sin estado, ni en hojas y hongos sin la otra versión', () => {
+  test('no hay cómo cambiar sin estado ni en lo que cambia poco', () => {
     expect(otraVersion(alimento('Arroz yamaní'))).toBeNull();
-    expect(otraVersion(alimento('Acelga congelada cocida'))).toBeNull();
     expect(otraVersion(casera('banana'))).toBeNull();
+  });
+
+  test('hojas y hongos con el rendimiento del manual de USDA (AH-102)', () => {
+    expect(datos.fuente).toMatch(/Agriculture Handbook No\. 102/);
+    const hongos = otraVersion(alimento('Hongos portobello salteados', { kcal: 30 }))!;
+    expect(hongos).toMatchObject({ estimado: true, alimento: { estado: 'crudo', kcal: 20.7 } });
+    expect(gramosEnOtroEstado(200, 'crudo', 0.69)).toBeCloseTo(138);
   });
 
   test('los valores convertidos no pasan los límites de lo guardado', () => {
