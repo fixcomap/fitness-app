@@ -24,11 +24,14 @@ import {
   limpiarEmail,
   mensajeErrorCodigo,
   mensajeErrorEntrar,
+  mensajeErrorGoogle,
   nombreDelCelu,
   pareceEmail,
   SEGUNDOS_REENVIO,
   URL_PRIVACIDAD,
 } from '../lib/cuenta/entrar';
+import type { Metodos } from '../lib/cuenta/apiCuenta';
+import { MENSAJES_GOOGLE, moduloGoogle, mostrarGoogle, pedirTokenGoogle } from '../lib/cuenta/google';
 import { colores, espacios, radios } from '../theme/tema';
 
 type Paso = 'email' | 'codigo';
@@ -44,6 +47,18 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
   const [esperar, setEsperar] = useState(0); // segundos hasta poder pedir otro código
   const [pedirOtro, setPedirOtro] = useState(false);
   const enviando = useRef(false);
+  // Cómo se puede entrar (GET /auth/metodos). Si no responde, solo con el email.
+  const [metodos, setMetodos] = useState<Metodos | null>(null);
+  const conGoogle = mostrarGoogle(Platform.OS, metodos, moduloGoogle() !== null);
+
+  useEffect(() => {
+    const control = new AbortController();
+    cliente
+      .metodos(control.signal)
+      .then(setMetodos)
+      .catch(() => {});
+    return () => control.abort();
+  }, [cliente]);
 
   useEffect(() => {
     if (esperar <= 0) return;
@@ -89,6 +104,30 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
     }
   };
 
+  const entrarConGoogle = async () => {
+    const modulo = moduloGoogle();
+    if (enviando.current || !modulo || !metodos?.google) return;
+    enviando.current = true;
+    setOcupado(true);
+    setError(null);
+    try {
+      const resultado = await pedirTokenGoogle(metodos.google.clienteWeb, modulo);
+      if (resultado.tipo === 'cancelado') return;
+      if (resultado.tipo !== 'token') {
+        setError(resultado.tipo === 'sin-servicios' ? MENSAJES_GOOGLE.sinServicios : MENSAJES_GOOGLE.error);
+        return;
+      }
+      const { sesion } = await cliente.entrarConGoogle(resultado.idToken, nombreDelCelu(Platform.OS));
+      await iniciar(sesion);
+      onListo();
+    } catch (e) {
+      setError(mensajeErrorGoogle(e));
+    } finally {
+      enviando.current = false;
+      setOcupado(false);
+    }
+  };
+
   const cambiarCodigo = (texto: string) => {
     const limpio = limpiarCodigo(texto);
     setCodigo(limpio);
@@ -124,6 +163,21 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
       >
         {paso === 'email' ? (
           <>
+            {conGoogle && (
+              <>
+                <Pressable
+                  onPress={entrarConGoogle}
+                  disabled={ocupado}
+                  style={({ pressed }) => [styles.botonGoogle, (pressed || ocupado) && styles.presionado]}
+                  accessibilityRole="button"
+                  accessibilityState={{ disabled: ocupado, busy: ocupado }}
+                >
+                  <Ionicons name="logo-google" size={20} color={colores.texto} />
+                  <Text style={styles.textoBoton}>Entrar con Google</Text>
+                </Pressable>
+                <Text style={styles.separador}>o con tu email</Text>
+              </>
+            )}
             <Text style={styles.texto}>
               Escribí tu email y te mandamos un código para entrar. Si todavía no tenés cuenta, se crea sola. No hace
               falta contraseña.
@@ -286,5 +340,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  botonGoogle: {
+    height: 52,
+    flexDirection: 'row',
+    gap: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radios.pill,
+    borderWidth: 1,
+    borderColor: colores.borde,
+    backgroundColor: colores.tarjeta,
+  },
+  separador: { color: colores.textoSecundario, fontSize: 13, textAlign: 'center' },
   textoSecundario: { color: colores.acento, fontSize: 16, fontWeight: '800' },
 });
