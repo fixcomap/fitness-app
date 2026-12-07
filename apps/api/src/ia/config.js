@@ -1,6 +1,6 @@
 // Configuración de la IA a partir de las variables de entorno. Función pura: recibe el env.
 //
-// IA_PROVEEDOR:
+// IA_PROVEEDOR (si se agrega otro proveedor, actualizar docs/privacidad.md):
 //   gemini         Gemini API con GEMINI_API_KEY (la key gratis de AI Studio: solo desarrollo local)
 //   claude         API de Anthropic directa con ANTHROPIC_API_KEY (desarrollo y producción)
 //   vertex-gemini  Gemini en Vertex AI (cuenta de servicio de Cloud Run, sin claves)

@@ -64,7 +64,9 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
 ## 5. Con quién compartimos datos
 
 - **Google Cloud** (Google): aloja nuestro servidor (Cloud Run, en la región europe-west1, Bélgica) y sus registros.
-- **Claude, de Anthropic, a través de Vertex AI de Google**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Lo usamos por medio de Vertex AI, con el endpoint global. Google no usa estos datos para entrenar modelos.
+- **Claude, de Anthropic**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Según la configuración de nuestro servidor, lo usamos de una de estas dos formas:
+  - **A través de la API de Anthropic** (Anthropic, PBC, Estados Unidos): Anthropic procesa los pedidos en cualquiera de sus regiones disponibles, también fuera de la Unión Europea y de Argentina, y guarda los datos en Estados Unidos. Según sus términos actuales, borra los pedidos y las respuestas dentro de los 30 días, salvo que necesite guardarlos más para hacer cumplir su política de uso (hasta 2 años, si un pedido se marca por un posible abuso) o que la ley lo exija. No los usa para entrenar sus modelos.
+  - **A través de Vertex AI de Google Cloud**: Google procesa los pedidos con el endpoint global, en cualquier región donde tenga capacidad, también fuera de la Unión Europea y de Argentina. Según sus términos actuales, Google no usa estos datos para entrenar modelos, y con el modelo que usamos (Claude Haiku) no guarda los pedidos ni las respuestas para su control de abusos.
 - **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo, los contadores de uso y, si tenés cuenta, lo de la cuenta que se lista en la sección 4.
 - **Resend** (Resend, Inc., Estados Unidos): manda el mail con el código para entrar. Recibe tu email y el código. Es una empresa de Estados Unidos, pero los mails salen de su región de Irlanda (eu-west-1).
 - **Open Food Facts** (asociación sin fines de lucro, Francia): recibe el código de barras o el texto que buscás. No le mandamos tu identificador.
@@ -74,14 +76,14 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
 
 ## 6. Transferencias fuera de tu país o de la UE
 
-Nuestro servidor y nuestra base de datos están en la Unión Europea (Bélgica y Alemania). Pero el servicio de IA usa el endpoint global de Vertex AI: tus fotos y mensajes pueden procesarse en cualquier región donde Google tenga capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos). Open Food Facts y YouTube también pueden procesar datos fuera de tu país. Resend es una empresa de Estados Unidos, aunque los mails con el código salen de su región de Irlanda (eu-west-1).
+Nuestro servidor y nuestra base de datos están en la Unión Europea (Bélgica y Alemania). Pero la IA no: tus fotos y mensajes pueden procesarse en cualquier región donde Anthropic o Google tengan capacidad, también fuera de la Unión Europea y de Argentina (por ejemplo, en Estados Unidos), y con la API de Anthropic se guardan en Estados Unidos mientras duran (ver la sección 5). Open Food Facts y YouTube también pueden procesar datos fuera de tu país. Resend es una empresa de Estados Unidos, aunque los mails con el código salen de su región de Irlanda (eu-west-1).
 
 Para esas transferencias nos apoyamos en las garantías de esos proveedores: las cláusulas contractuales tipo de la Comisión Europea y, cuando corresponde, el Marco de Privacidad de Datos UE-EE. UU.
 
 ## 7. Cuánto tiempo guardamos los datos
 
 - **En tu celular:** hasta que los borres desde la app o la desinstales.
-- **Fotos y mensajes enviados al coach:** no los guardamos. Se procesan y se descartan.
+- **Fotos y mensajes enviados al coach:** nosotros no los guardamos: se procesan y se descartan. El proveedor de IA los conserva según sus términos (ver la sección 5): con la API de Anthropic, hasta 30 días.
 - **Contadores de uso:** 90 días. Después se borran solos, y también el identificador si no usaste el coach ni la foto en ese tiempo.
 - **Logs del servidor:** 30 días. No incluyen tu peso, tu resumen semanal ni ningún otro dato del contexto que se manda al coach.
 - **Cuenta:** hasta que la borres desde la app.
