@@ -44,7 +44,12 @@ export interface Alimento extends Nutrientes {
   liquido?: true; // se puede cargar en ml y L (leche, jugo, aceite…); siempre con densidad
   // Otros nombres con que se lo busca ("coca", "7up"). Sólo para buscar: no se guardan con el alimento.
   sinonimos?: readonly string[];
+  // Si los valores son del alimento crudo o cocido: sólo en los que cambian mucho de peso al cocinarse
+  // (ver coccion.ts). Las caseras lo traen de la base; en los demás se deduce del nombre.
+  estado?: EstadoCoccion;
 }
+
+export type EstadoCoccion = 'crudo' | 'cocido';
 
 // La densidad que se acepta, en g/ml: de la avena (0,35) a la miel (1,4), con margen.
 export const LIMITES_DENSIDAD = { min: 0.1, max: 2 } as const;
@@ -62,6 +67,8 @@ interface CaseraJson {
   densidad?: number;
   liquido?: boolean;
   sinonimos?: string[];
+  estado?: string;
+  par?: string; // el id de la otra versión (cruda o cocida)
   fuente: { base: string; equivalente: boolean; alimentos: { fdcId: number; descripcion: string }[] };
 }
 
@@ -82,6 +89,7 @@ function alimentoCasero(c: CaseraJson): Alimento {
     fuente: `${c.fuente.base}${c.fuente.equivalente ? ', alimento equivalente' : ''}: ${descripciones}`,
     ...densidadYLiquido(c.densidad, c.liquido),
     ...(c.sinonimos?.length ? { sinonimos: c.sinonimos } : {}),
+    ...estadoValido(c.estado),
   };
 }
 
@@ -93,6 +101,15 @@ function densidadYLiquido(densidad: unknown, liquido: unknown): Pick<Alimento, '
   if (!valida) return {};
   return liquido === true ? { densidad, liquido: true } : { densidad };
 }
+
+function estadoValido(estado: unknown): Pick<Alimento, 'estado'> {
+  return estado === 'crudo' || estado === 'cocido' ? { estado } : {};
+}
+
+// Los ids de las caseras ("casera:arroz") y el de su otra versión ("casera:arroz-crudo").
+export const PARES_CASEROS: ReadonlyMap<string, string> = new Map(
+  (caseras as CaseraJson[]).flatMap((c) => (c.par ? [[`casera:${c.id}`, `casera:${c.par}`] as const] : [])),
+);
 
 export const ALIMENTOS_CASEROS: readonly Alimento[] = (caseras as CaseraJson[]).map(alimentoCasero);
 
@@ -376,5 +393,6 @@ export function leerAlimento(x: unknown): Alimento | null {
     porciones: porciones as Porcion[],
     fuente,
     ...densidadYLiquido(a.densidad, a.liquido),
+    ...estadoValido(a.estado),
   };
 }

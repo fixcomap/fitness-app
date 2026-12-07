@@ -197,11 +197,12 @@ describe('resolverItemsFoto con ingredientes', () => {
       plato(resolverItemsFoto([foto({ nombre: 'Plato', ingredientes: [ingrediente(nombre, 100, { estado }), ingrediente('Zapallo', 80)] })], vacia))[0].alimento;
     expect(conIngrediente('Arroz').id).toBe('casera:arroz'); // "Arroz blanco": una palabra de más
     expect(conIngrediente('Mayonesa').id).toBe('casera:mayonesa'); // el mismo nombre
-    // "Guiso de lentejas" tiene dos palabras de más: no es el ingrediente "Lentejas"
-    const lentejas = conIngrediente('Lentejas', 'crudo');
-    expect(lentejas).toMatchObject({ nombre: 'Lentejas (crudo)', origen: 'estimado', fuente: FUENTE_ESTIMADO_FOTO });
-    expect(lentejas.kcal).toBe(200); // lo que estimó la IA, cada 100 g
-    expect(esAproximado(lentejas)).toBe(true);
+    // "Guiso de lentejas" tiene dos palabras de más: no es el ingrediente "Lentejas"; crudas son las secas
+    expect(conIngrediente('Lentejas', 'crudo').id).toBe('casera:lentejas-secas');
+    const porotos = conIngrediente('Porotos', 'crudo');
+    expect(porotos).toMatchObject({ nombre: 'Porotos (crudo)', origen: 'estimado', fuente: FUENTE_ESTIMADO_FOTO });
+    expect(porotos.kcal).toBe(200); // lo que estimó la IA, cada 100 g
+    expect(esAproximado(porotos)).toBe(true);
   });
 
   test('el plato entero (no un ingrediente) se sigue buscando como antes, con cualquier parecido', () => {
