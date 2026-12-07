@@ -36,10 +36,25 @@ import { CREDITOS, FUENTES_DATOS } from '../lib/acercaDe';
 import { crearClienteApi } from '../lib/api';
 import {
   borrarTodoEnCelu,
+  guardarAgua,
+  guardarDiarioComidas,
+  guardarDiasActividadFalsos,
+  guardarHistorial,
+  guardarHistorialEntreno,
+  guardarMediciones,
+  guardarPesos,
   guardarVideosReportados,
+  leerAgua,
+  leerDiarioComidas,
+  leerDiasActividadFalsos,
+  leerHistorial,
+  leerHistorialEntreno,
   leerIdDispositivo,
+  leerMediciones,
+  leerPesos,
   leerVideosReportados,
 } from '../lib/almacenamiento';
+import { DIAS_FALSOS, generarDatosFalsos, quitarDatosFalsos, sumarDatosFalsos, type DatosApp } from '../lib/datosFalsos';
 import { cancelarAvisoDescanso } from '../lib/avisoDescanso';
 import { cancelarRecordatorioPeso } from '../lib/avisoPeso';
 import { borrarMisDatos, mensajeErrorBorrado } from '../lib/borrarDatos';
@@ -241,6 +256,7 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
               Muestra el onboarding de nuevo. Si lo terminás, guarda lo que contestes (conserva las kcal personalizadas
               y el plan); Cancelar no cambia nada. Comidas, rutinas y entrenos no se tocan.
             </Text>
+            <DatosFalsos perfil={perfil} />
           </Seccion>
         )}
 
@@ -289,10 +305,30 @@ const VALIDACION = { nivelYLugarOpcionales: true };
 // Datos, objetivos, nivel y lugar editables. Al guardar, las metas se recalculan solas (salen del perfil).
 // Borra todo: lo del servidor (DELETE /usuario) y, si salió bien, lo del celu. Pide confirmar dos veces.
 // Las fuentes de los datos (con su licencia, como pide la de Open Food Facts) y los créditos.
+// Plegado de entrada: está para quien lo busque, sin ocupar media pantalla.
 function AcercaDe() {
+  const [abierto, setAbierto] = useState(false);
   return (
     <View style={[styles.tarjeta, styles.acercaDe]}>
-      <Text style={styles.subtitulo}>Fuentes de datos</Text>
+      <Pressable
+        onPress={() => setAbierto((a) => !a)}
+        hitSlop={6}
+        style={({ pressed }) => [styles.filaDesplegable, pressed && styles.presionado]}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: abierto }}
+      >
+        <Text style={[styles.textoEnlace, styles.flex]}>Fuentes de datos y créditos</Text>
+        <Ionicons name={abierto ? 'chevron-up' : 'chevron-down'} size={18} color={colores.textoSecundario} />
+      </Pressable>
+      {abierto && <DetalleAcercaDe />}
+    </View>
+  );
+}
+
+function DetalleAcercaDe() {
+  return (
+    <>
+      <Text style={[styles.subtitulo, styles.subtituloCreditos]}>Fuentes de datos</Text>
       {FUENTES_DATOS.map((f) => (
         <View key={f.nombre} style={styles.fuente}>
           <Pressable onPress={() => Linking.openURL(f.url)} hitSlop={4} accessibilityRole="link">
@@ -308,7 +344,77 @@ function AcercaDe() {
           <Text style={styles.negrita}>{c.que}:</Text> {c.quien}
         </Text>
       ))}
-    </View>
+    </>
+  );
+}
+
+// Solo en desarrollo: un mes de datos inventados para probar todo (Tu semana, gráficos, fuerza,
+// récords). Completa solo los días vacíos y lo inventado se puede sacar sin tocar lo real.
+// Se hace con la app desmontada (como "Borrar mis datos") para que ningún estado lo pise.
+function DatosFalsos({ perfil }: { perfil: PerfilUsuario }) {
+  const reiniciar = useReiniciarApp();
+
+  const leerTodo = async (): Promise<DatosApp> => {
+    const [comidas, pesos, mediciones, agua, sesiones, actividad] = await Promise.all([
+      leerDiarioComidas(),
+      leerPesos(),
+      leerMediciones(),
+      leerAgua(),
+      leerHistorialEntreno(),
+      leerHistorial(),
+    ]);
+    return { comidas, pesos, mediciones, agua, sesiones, actividad };
+  };
+  const guardarTodo = (d: DatosApp) =>
+    Promise.all([
+      guardarDiarioComidas(d.comidas),
+      guardarPesos(d.pesos),
+      guardarMediciones(d.mediciones),
+      guardarAgua(d.agua),
+      guardarHistorialEntreno(d.sesiones),
+      guardarHistorial(d.actividad),
+    ]);
+
+  const cargar = () =>
+    reiniciar(async () => {
+      const { datos, diasActividad } = sumarDatosFalsos(await leerTodo(), generarDatosFalsos(perfil, new Date()));
+      await guardarTodo(datos);
+      await guardarDiasActividadFalsos([...new Set([...(await leerDiasActividadFalsos()), ...diasActividad])]);
+    });
+
+  const quitar = () =>
+    reiniciar(async () => {
+      await guardarTodo(quitarDatosFalsos(await leerTodo(), await leerDiasActividadFalsos()));
+      await guardarDiasActividadFalsos([]);
+    });
+
+  return (
+    <>
+      <Pressable
+        onPress={() =>
+          Alert.alert(
+            'Cargar datos falsos',
+            `Suma ${DIAS_FALSOS} días inventados de comidas, peso, medidas, agua, entrenos y pasos. Solo completa los días que no tienen nada: lo tuyo no se toca.`,
+            [
+              { text: 'Cancelar', style: 'cancel' },
+              { text: 'Cargar', onPress: cargar },
+            ],
+          )
+        }
+        style={({ pressed }) => [styles.botonDesarrollo, pressed && styles.presionado]}
+        accessibilityRole="button"
+      >
+        <Text style={styles.textoGuardar}>Cargar datos falsos de un mes</Text>
+      </Pressable>
+      <Pressable
+        onPress={quitar}
+        style={({ pressed }) => [styles.botonDesarrollo, styles.botonSecundarioDev, pressed && styles.presionado]}
+        accessibilityRole="button"
+      >
+        <Text style={styles.textoGuardar}>Quitar los datos falsos</Text>
+      </Pressable>
+      <Text style={styles.ayuda}>Quitar saca solo lo inventado y deja todo lo que cargaste vos.</Text>
+    </>
   );
 }
 
@@ -558,6 +664,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  botonSecundarioDev: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colores.borde },
   filaVideo: { flexDirection: 'row', alignItems: 'center', gap: espacios.s, paddingVertical: espacios.s + 2 },
   separador: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.borde },
   nombreVideo: { color: colores.texto, fontSize: 15, fontWeight: '700' },
@@ -576,6 +683,7 @@ const styles = StyleSheet.create({
   },
   textoProbar: { color: colores.oro, fontSize: 14, fontWeight: '800' },
   acercaDe: { gap: espacios.s },
+  filaDesplegable: { flexDirection: 'row', alignItems: 'center', gap: espacios.s },
   subtitulo: { color: colores.texto, fontSize: 16, fontWeight: '800' },
   subtituloCreditos: { marginTop: espacios.s },
   fuente: { gap: 2 },

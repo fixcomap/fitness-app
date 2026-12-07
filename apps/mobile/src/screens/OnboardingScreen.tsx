@@ -1,7 +1,9 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { CuernosFondo } from '../components/estilo/CuernosFondo';
+import { TextoConTextura } from '../components/estilo/TextoConTextura';
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
 import {
@@ -37,6 +39,8 @@ export function OnboardingScreen({
   onCancelar?: () => void;
 }) {
   const insets = useSafeAreaInsets();
+  const { width: anchoPantalla } = useWindowDimensions();
+  const anchoCuernos = Math.round(anchoPantalla * 0.64);
   const [paso, setPaso] = useState(0);
   const [borrador, setBorrador] = useState<BorradorPerfil>(BORRADOR_VACIO);
   // Los errores se muestran recién después de intentar seguir.
@@ -76,9 +80,11 @@ export function OnboardingScreen({
             </Pressable>
           )}
         </View>
-        <Text style={styles.titulo} accessibilityRole="header">
+        {/* La primera pantalla que ve alguien nuevo ya con la identidad de la app. */}
+        <CuernosFondo ancho={anchoCuernos} style={{ top: 34, left: (anchoPantalla - anchoCuernos) / 2 }} />
+        <TextoConTextura key={paso} tamano={46} estiloLimpio={styles.titulo}>
           {TITULOS[paso]}
-        </Text>
+        </TextoConTextura>
       </View>
 
       <ScrollView contentContainerStyle={styles.contenido} keyboardShouldPersistTaps="handled">

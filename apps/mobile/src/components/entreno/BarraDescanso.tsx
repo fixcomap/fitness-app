@@ -4,6 +4,7 @@ import { useAhora } from '../../hooks/useAhora';
 import { formatearCronometro } from '../../lib/entreno/resumen';
 import { AJUSTE_DESCANSO_S, fraccionDescanso, segundosRestantes } from '../../lib/entreno/sesion';
 import type { Descanso } from '../../lib/entreno/tipos';
+import { numeroGrande } from '../../theme/estilo';
 import { AnilloProgreso } from '../progreso/AnilloProgreso';
 import { coloresSesion as c, medidasSesion as m } from './estiloSesion';
 
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
   },
   textos: { flex: 1, marginLeft: 6 },
   etiqueta: { color: c.textoTenue, fontSize: 13, lineHeight: 18 },
-  grande: { color: c.blanco, fontSize: 28, fontWeight: '900', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  grande: numeroGrande({ color: c.blanco, fontSize: 28, fontWeight: '900', letterSpacing: -0.5, fontVariant: ['tabular-nums'] }, 1.4),
   redondo: {
     width: 38,
     height: 38,

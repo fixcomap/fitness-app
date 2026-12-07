@@ -6,6 +6,7 @@ import {
   kcalRecomendadas,
   leerPerfilGuardado,
   metasNutricion,
+  nombreSaludo,
   perfilDeBienvenidaRepetida,
   perfilDesdeBorrador,
   type BorradorPerfil,
@@ -40,6 +41,15 @@ const borrador: BorradorPerfil = {
   lugar: 'peso-corporal',
 };
 
+test('el saludo usa el nombre entero si es corto y el primero si es largo', () => {
+  expect(nombreSaludo('Elias')).toBe('Elias');
+  expect(nombreSaludo('Maximiliano')).toBe('Maximiliano');
+  expect(nombreSaludo('Juan Pablo')).toBe('Juan Pablo');
+  expect(nombreSaludo('María de los Ángeles')).toBe('María');
+  expect(nombreSaludo('Maximiliano José')).toBe('Maximiliano');
+  expect(nombreSaludo('Bartolomeoooooooo')).toBe('Bartolomeooo'); // una sola palabra larguísima: se corta
+});
+
 describe('erroresPerfil', () => {
   test('un borrador completo no tiene errores', () => {
     expect(erroresPerfil(borrador)).toEqual({});
@@ -70,7 +80,8 @@ describe('erroresPerfil', () => {
     expect(erroresPerfil({ ...borrador, edad: '120' }).edad).toBe('Tiene que estar entre 16 y 100 años.');
     expect(erroresPerfil({ ...borrador, edad: '15' }).edad).toBe('La app es para mayores de 16 años.');
     expect(erroresPerfil({ ...borrador, edad: '16' }).edad).toBeUndefined();
-    expect(erroresPerfil({ ...borrador, nombre: 'x'.repeat(31) }).nombre).toBe('Hasta 30 letras.');
+    expect(erroresPerfil({ ...borrador, nombre: 'x'.repeat(21) }).nombre).toBe('Hasta 20 letras.');
+    expect(erroresPerfil({ ...borrador, nombre: 'María de los Ángeles' }).nombre).toBeUndefined();
   });
 
   test('días de entreno entre 0 y 7', () => {
@@ -175,6 +186,9 @@ describe('leerPerfilGuardado', () => {
     expect(leerPerfilGuardado({ ...perfil, sexo: 'otro' })).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, objetivo: 'cardio' })).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, nombre: '  ' })).toBeNull();
+    // Guardado con el tope de antes (30): sigue valiendo, no vuelve el onboarding.
+    expect(leerPerfilGuardado({ ...perfil, nombre: 'x'.repeat(28) })?.nombre).toBe('x'.repeat(28));
+    expect(leerPerfilGuardado({ ...perfil, nombre: 'x'.repeat(31) })).toBeNull();
     expect(leerPerfilGuardado({ ...perfil, diasEntrenoPorSemana: 2.5 })).toBeNull();
   });
 
