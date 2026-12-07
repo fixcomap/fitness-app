@@ -1,4 +1,5 @@
 import comunesJson from '../../data/comunesArgentina.json';
+import lista from '../../../scripts/comunes-argentina.lista.json';
 import { buscarAlimentos, ALIMENTOS_CASEROS, leerAlimento, type Alimento } from './alimentos';
 import { ALIMENTOS_COMUNES, alimentoComun, fuenteComun, idComun } from './comunes';
 import {
@@ -48,7 +49,27 @@ describe('los comunes de Argentina como alimentos', () => {
     expect(coca.porciones).toEqual([{ nombre: 'vaso', plural: 'vasos', gramos: 200, estimada: false }]);
     expect(cantidadInicial(coca)).toEqual({ modo: 'ml', ml: 200, litros: false });
     expect(gramosDe(coca, { modo: 'ml', ml: 200, litros: false })).toBe(200); // 60 kcal, como la etiqueta
-    for (const a of ALIMENTOS_COMUNES) if (a.liquido) expect([a.nombre, a.densidad]).toEqual([a.nombre, 1]);
+    const bebible = (a: Alimento) => /bebible/i.test(a.nombre);
+    for (const a of ALIMENTOS_COMUNES) {
+      if (a.liquido && !bebible(a)) expect([a.nombre, a.densidad]).toEqual([a.nombre, 1]);
+    }
+  });
+
+  test('los yogures bebibles van en ml como la leche: valores cada 100 g y densidad 1,05', () => {
+    const bebibles = ALIMENTOS_COMUNES.filter((a) => /bebible/i.test(a.nombre));
+    expect(bebibles.length).toBeGreaterThanOrEqual(2);
+    for (const a of bebibles) expect([a.nombre, a.liquido, a.densidad]).toEqual([a.nombre, true, 1.05]);
+    const yogur = comun('La Serenísima Yogur Bebible Vainilla');
+    expect(yogur.kcal).toBe(52); // cada 100 g, como la etiqueta
+    expect(yogur.porciones).toEqual([{ nombre: 'vaso', plural: 'vasos', gramos: 210, estimada: false }]);
+    expect(cantidadInicial(yogur)).toEqual({ modo: 'ml', ml: 200, litros: false });
+    const gramos = gramosDe(yogur, { modo: 'ml', ml: 200, litros: false });
+    expect(gramos).toBe(210);
+    expect(Math.round((yogur.kcal * gramos) / 100)).toBe(109); // 200 ml ≈ 210 g ≈ 109 kcal
+    // En la lista del script también: los de Open Food Facts que entren salen igual.
+    for (const p of lista.filter((x) => x.categoria === 'yogur' && /bebible/i.test(x.nombre))) {
+      expect([p.nombre, p.liquido, p.densidad]).toEqual([p.nombre, true, 1.05]);
+    }
   });
 
   test('se leen como cualquier alimento guardado (sin los sinónimos)', () => {

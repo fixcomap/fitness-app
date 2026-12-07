@@ -469,9 +469,11 @@
     "proteinas": 2.6,
     "carbos": 9,
     "grasas": 0.6,
+    "liquido": true,
+    "densidad": 1.05,
     "porcion": {
-      "texto": "200 g",
-      "cantidad": 200
+      "texto": "1 vaso (200 ml)",
+      "cantidad": 210
     },
     "verificado": {
       "fecha": "2026-12-07",
@@ -494,9 +496,11 @@
     "proteinas": 3.4,
     "carbos": 8.5,
     "grasas": 1.1,
+    "liquido": true,
+    "densidad": 1.05,
     "porcion": {
-      "texto": "200 g",
-      "cantidad": 200
+      "texto": "1 vaso (200 ml)",
+      "cantidad": 210
     },
     "verificado": {
       "fecha": "2026-12-07",

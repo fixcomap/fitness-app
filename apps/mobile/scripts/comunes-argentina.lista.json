@@ -1294,7 +1294,8 @@
       "yogurisimo bebible",
       "yogurisimo frutilla"
     ],
-    "liquido": true
+    "liquido": true,
+    "densidad": 1.05
   },
   {
     "categoria": "yogur",
@@ -1378,7 +1379,9 @@
     "sinonimos": [
       "yogur bebible vainilla",
       "bebible vainilla serenisima"
-    ]
+    ],
+    "liquido": true,
+    "densidad": 1.05
   },
   {
     "categoria": "yogur",
@@ -1399,7 +1402,9 @@
       "yogur sin lactosa",
       "yogur bebible sin lactosa",
       "yogur deslactosado"
-    ]
+    ],
+    "liquido": true,
+    "densidad": 1.05
   },
   {
     "categoria": "yogur",
@@ -1457,7 +1462,8 @@
       "yogur ser",
       "ser bebible"
     ],
-    "liquido": true
+    "liquido": true,
+    "densidad": 1.05
   },
   {
     "categoria": "yogur",
@@ -1490,7 +1496,8 @@
       "yogs",
       "yogs frutilla"
     ],
-    "liquido": true
+    "liquido": true,
+    "densidad": 1.05
   },
   {
     "categoria": "yogur",
@@ -1505,7 +1512,8 @@
       "activia",
       "activia bebible"
     ],
-    "liquido": true
+    "liquido": true,
+    "densidad": 1.05
   },
   {
     "categoria": "yogur",
