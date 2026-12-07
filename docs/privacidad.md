@@ -16,12 +16,12 @@ UnaMás no tiene cuentas de usuario: no te pedimos email, teléfono ni contrase�
 - tu perfil: nombre o apodo, sexo, edad, altura, peso, objetivos, nivel, dónde entrenás y tus metas de calorías, proteínas y pasos;
 - tus rutinas, tus sesiones de entrenamiento y su historial;
 - tu diario de comidas, los alimentos que creaste y los productos que escaneaste;
-- tus pasos y minutos activos, los que lee el sensor (o Health Connect, en Android) y los que cargás a mano;
-- los pesos que anotás, con la fecha y hora de cada uno. La tendencia del peso la calcula la app a partir de ellos;
+- tus pasos y minutos activos, los que se leen de Apple Salud (iPhone), de Health Connect (Android) o del sensor del celular, y los que cargás a mano;
+- los pesos que anotás y, si activás el peso con Apple Salud, los que la app trae de Salud, con la fecha y hora de cada uno. La tendencia del peso la calcula la app a partir de ellos;
 - tus medidas con cinta métrica (cuello, cintura y, si sos mujer, cadera) y la grasa corporal que la app estima con ellas, junto con la altura, la edad y el peso que se usaron para calcularla;
 - el agua que registrás y tu meta de agua;
 - la charla con el coach y los consejos del día;
-- tu configuración: la meta de pasos, los recordatorios (de pesarte y el de los lunes, con sus días y horarios), si querés ver el peso en Inicio y en el resumen semanal, si registrás el agua y si usás la meta que se ajusta sola;
+- tu configuración: la meta de pasos, los recordatorios (de pesarte y el de los lunes, con sus días y horarios), si querés ver el peso en Inicio y en el resumen semanal, si registrás el agua, si usás la meta que se ajusta sola y si sincronizás el peso con Apple Salud;
 - el resumen semanal ("Tu semana") y la meta de calorías que se ajusta sola: la app los calcula en el celular con lo que ya cargaste. Solo se guarda qué semana cerraste o respondiste y, si aceptás la meta propuesta, la nueva meta de calorías en tu perfil;
 - los videos que marcaste como rotos.
 
@@ -34,7 +34,7 @@ Solo cuando usás alguna de estas funciones:
 | Función | Qué se envía | Para qué |
 |---|---|---|
 | **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
-| **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
+| **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos o los trajiste de Apple Salud); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
 | **Consejo del día** | El resumen de los últimos 7 días y del perfil, sin el peso, el agua, el resumen semanal ni la meta que se ajusta sola; la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
 | **Escanear o buscar un producto** | El código de barras o el texto que buscaste | Traer los valores nutricionales de Open Food Facts |
 | **Ver el video de un ejercicio** | Lo que YouTube recibe de cualquier reproductor (tu IP y datos técnicos del dispositivo) | Mostrar el video |
@@ -85,7 +85,8 @@ Todos son opcionales: si decís que no, la app funciona igual, salvo esa funció
 
 - **Cámara:** para escanear códigos de barras y sacarle una foto a tu plato.
 - **Fotos:** para elegir la foto de un plato de tu galería. Solo se usa la que elegís.
-- **Movimiento / actividad física (iPhone):** para contar tus pasos y tus minutos activos en la app. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
+- **Apple Salud (iPhone):** para contar tus pasos y tus minutos activos, leemos de Salud los pasos que guardan tu iPhone, tu reloj u otras apps. Si activás **Peso en Apple Salud** en Perfil (viene apagado), también leemos tus pesos de Salud y guardamos en Salud los que anotás en la app; si editás o borrás en la app un peso que anotaste en ella, también se edita o se borra en Salud. Solo pedimos permiso para **leer pasos** y para **leer y escribir el peso**: no leemos ningún otro dato de salud y lo único que escribimos en Salud es tu peso. Los datos de Salud se usan dentro de la app y quedan en tu celular. Si usás el coach, le mandamos tu total de pasos de cada día y la tendencia de tu peso (también la de los pesos traídos de Salud); el coach funciona con inteligencia artificial (ver la sección 5). No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Si apagás el peso en Apple Salud, la app deja de leer y de escribir tu peso en Salud; los pesos que ya trajo quedan en la app y no se borra nada en Salud. Podés quitar los permisos cuando quieras desde la app Salud; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Salud.
+- **Movimiento / actividad física (iPhone):** solo si Apple Salud no está disponible, para contar tus pasos y tus minutos activos con el sensor del celular. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
 - **Health Connect: pasos (Android):** para contar tus pasos y tus minutos activos, leemos de Health Connect los pasos que guardan tu celular, tu reloj u otras apps. Solo pedimos permiso para **leer pasos**: no leemos ningún otro dato de salud y no escribimos nada en Health Connect. Los pasos se usan dentro de la app y quedan en tu celular. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas. No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Podés quitar el permiso cuando quieras desde Health Connect; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Health Connect.
 - **Notificaciones:** para avisarte cuando termina el descanso entre series y, si los activás, para el recordatorio de pesarte y el aviso de los lunes de "Tu semana". Son notificaciones locales: las programa el propio celular, con los días y horarios que elegís. No hay servidor de notificaciones push ni te mandamos nada desde afuera. Los podés apagar desde Perfil en la app, o todas juntas desde los Ajustes del celular.
 
@@ -93,7 +94,7 @@ Todos son opcionales: si decís que no, la app funciona igual, salvo esa funció
 
 Podés acceder a tus datos, corregirlos o borrarlos, oponerte a su uso, limitarlo o llevártelos (portabilidad).
 
-- **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular (también los pesos, las medidas y la grasa estimada, el agua, los recordatorios y la configuración del resumen semanal y de la meta) y lo que guardamos en el servidor sobre tu uso del coach.
+- **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular (también los pesos, las medidas y la grasa estimada, el agua, los recordatorios y la configuración del resumen semanal, de la meta y del peso con Apple Salud) y lo que guardamos en el servidor sobre tu uso del coach. No se borra nada de lo que está en Apple Salud ni en Health Connect: eso lo manejás desde esas apps.
 - **Ver o corregir:** tus datos están en la app y los podés editar ahí.
 - Para cualquier otro pedido, escribinos a **elias@fixcomap.com**.
 
