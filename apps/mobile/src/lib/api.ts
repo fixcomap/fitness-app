@@ -110,6 +110,8 @@ export interface ClienteApi {
   // La foto ya en JPEG. comida: una pista para la IA (de qué comida del día es). Una lista vacía es que
   // no encontró comida en la foto.
   fotoComida: (foto: Blob, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
+  // Comida por voz: lo dictado con el teclado. Misma respuesta que la foto.
+  comidaDicha: (texto: string, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
   consejo: (pedido: PedidoConsejo, senal?: AbortSignal) => Promise<Consejo>;
   // "Borrar mis datos": borra lo que la API guarda de este dispositivo (DELETE /usuario).
   borrarUsuario: (senal?: AbortSignal) => Promise<void>;
@@ -187,6 +189,12 @@ export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
     async fotoComida(foto, comida, senal) {
       const ruta = comida ? `/comida/foto?comida=${comida}` : '/comida/foto';
       const items = leerResultadoFoto(await enviar('POST', ruta, { jpeg: foto }, senal));
+      if (!items) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
+      return items;
+    },
+    async comidaDicha(texto, comida, senal) {
+      const json = { texto, ...(comida && { comida }) };
+      const items = leerResultadoFoto(await enviar('POST', '/comida/texto', { json }, senal));
       if (!items) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
       return items;
     },

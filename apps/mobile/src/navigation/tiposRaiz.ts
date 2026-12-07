@@ -26,6 +26,7 @@ export type RaizParamList = {
   BuscarAlimento: { dia: string; comida: Comida };
   EscanearCodigo: { dia: string; comida: Comida };
   FotoComida: { dia: string; comida: Comida };
+  VozComida: { dia: string; comida: Comida };
   CrearAlimento: { dia: string; comida: Comida } & DatosIniciales;
 };
 

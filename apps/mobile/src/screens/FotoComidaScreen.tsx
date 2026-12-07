@@ -236,7 +236,8 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
   );
 }
 
-function Resultado({
+// También la usa la comida por voz (sin foto, con su aviso y su texto para la lista vacía).
+export function Resultado({
   foto,
   items,
   base,
@@ -246,8 +247,14 @@ function Resultado({
   onCambiarItems,
   onAgregar,
   margenAbajo,
+  aviso = AVISO_FOTO,
+  vacio = 'Quitaste todo. Volvé atrás para probar con otra foto.',
+  estimado = 'Aproximado: estimado de la foto',
 }: {
-  foto: FotoLista;
+  estimado?: string;
+  foto?: FotoLista;
+  aviso?: string;
+  vacio?: string;
   items: ItemResultado[];
   base: BaseLocal;
   dia: string;
@@ -276,7 +283,7 @@ function Resultado({
   return (
     <>
       <ScrollView contentContainerStyle={styles.resultado} keyboardShouldPersistTaps="handled">
-        <Image source={{ uri: foto.uri }} style={styles.fotoChica} accessibilityIgnoresInvertColors />
+        {foto && <Image source={{ uri: foto.uri }} style={styles.fotoChica} accessibilityIgnoresInvertColors />}
 
         <Text style={styles.etiqueta}>¿A qué comida va?</Text>
         <View style={styles.comidas} accessibilityRole="radiogroup">
@@ -297,14 +304,14 @@ function Resultado({
         </View>
 
         <Text style={styles.etiqueta}>Lo que encontré</Text>
-        <AvisoIa texto={AVISO_FOTO} />
+        <AvisoIa texto={aviso} />
         {items.map((item, i) => (
           <View key={`${item.alimento.id}-${i}`} style={styles.item}>
             <View style={styles.filaItem}>
               <View style={styles.flex}>
                 <Text style={styles.nombre}>{item.alimento.nombre}</Text>
                 <Text style={styles.subtitulo}>
-                  {item.donde === 'estimado' ? 'Aproximado: estimado de la foto' : subtituloAlimento(item.alimento)}
+                  {item.donde === 'estimado' ? estimado : subtituloAlimento(item.alimento)}
                 </Text>
               </View>
               <Pressable
@@ -336,7 +343,7 @@ function Resultado({
             )}
           </View>
         ))}
-        {items.length === 0 && <Text style={styles.nota}>Quitaste todo. Volvé atrás para probar con otra foto.</Text>}
+        {items.length === 0 && <Text style={styles.nota}>{vacio}</Text>}
 
         <TarjetaExtrasFoto items={items} base={base} onCambiarItems={onCambiarItems} />
       </ScrollView>
@@ -386,7 +393,7 @@ function Resultado({
   );
 }
 
-function BotonGrande({
+export function BotonGrande({
   icono,
   titulo,
   principal = false,
