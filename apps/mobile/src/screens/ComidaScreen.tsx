@@ -73,11 +73,13 @@ interface ComidaScreenProps {
   onBuscar: (dia: string, comida: Comida) => void;
   onEscanear: (dia: string, comida: Comida) => void;
   onFoto: (dia: string, comida: Comida) => void;
+  // "Sacale foto a la tabla nutricional", desde "Agregar manual" (Premium).
+  onFotoTabla: (dia: string, comida: Comida) => void;
   onPreguntarCoach: (borrador: string) => void; // abre el coach con el mensaje escrito, sin enviarlo
 }
 
 // Diario del día: lo comido contra el objetivo (+ la actividad de ese día) y las 5 comidas.
-export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }: ComidaScreenProps) {
+export function ComidaScreen({ onBuscar, onEscanear, onFoto, onFotoTabla, onPreguntarCoach }: ComidaScreenProps) {
   const hoy = claveDia(new Date());
   const [dia, setDia] = useState(hoy);
   const [menu, setMenu] = useState<Comida | null>(null);
@@ -352,6 +354,14 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }:
           agregar(dia, c, alimento, cantidad);
           setManual(null);
         }}
+        onFotoTabla={
+          fotoHabilitada
+            ? (c) => {
+                setManual(null);
+                onFotoTabla(dia, c);
+              }
+            : undefined
+        }
         onCerrar={() => setManual(null)}
       />
 
