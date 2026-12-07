@@ -69,6 +69,7 @@ import {
   type PerfilUsuario,
 } from '../lib/perfil';
 import { tendenciaPeso, textoKg } from '../lib/peso';
+import { AVISO_SALUD_NO_DISPONIBLE, AYUDA_PESO_APPLE_SALUD, TITULO_PESO_APPLE_SALUD } from '../lib/salud/pesoSalud';
 import { quitarReporte, reportesRecientes, type VideoReportado } from '../lib/videosReportados';
 import { OnboardingScreen } from './OnboardingScreen';
 import { colores, espacios, radios } from '../theme/tema';
@@ -163,6 +164,7 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
           <View style={styles.tarjeta}>
             <RecordatorioPeso recordatorio={config.recordatorioPeso} onCambiar={cambiarRecordatorioPeso} />
           </View>
+          <PesoAppleSalud />
         </Seccion>
 
         <Seccion titulo="Agua">
@@ -575,6 +577,40 @@ function VideosReportados() {
 }
 
 // El registro de peso: la tendencia, si hay pesos anotados.
+// Sólo en iPhone y apagado de entrada. Al prenderlo pide el permiso de Salud (leer y escribir el peso).
+function PesoAppleSalud() {
+  const { saludPosible, saludActiva, activarSalud, apagarSalud } = usePeso();
+  const [pidiendo, setPidiendo] = useState(false);
+  const [aviso, setAviso] = useState<string | null>(null);
+  if (!saludPosible) return null;
+  const cambiarSalud = async (prender: boolean) => {
+    setAviso(null);
+    if (!prender) return apagarSalud();
+    setPidiendo(true);
+    const resultado = await activarSalud();
+    setPidiendo(false);
+    if (resultado === 'no-disponible') setAviso(AVISO_SALUD_NO_DISPONIBLE);
+  };
+  return (
+    <View style={styles.tarjeta}>
+      <View style={styles.filaEnlace}>
+        <View style={styles.flex}>
+          <Text style={styles.textoEnlace}>{TITULO_PESO_APPLE_SALUD}</Text>
+          <Text style={styles.ayuda}>{AYUDA_PESO_APPLE_SALUD}</Text>
+        </View>
+        <Switch
+          value={saludActiva}
+          disabled={pidiendo}
+          onValueChange={cambiarSalud}
+          trackColor={{ false: colores.tarjetaElevada, true: colores.acento }}
+          accessibilityLabel={TITULO_PESO_APPLE_SALUD}
+        />
+      </View>
+      {aviso && <Text style={styles.ayuda}>{aviso}</Text>}
+    </View>
+  );
+}
+
 function FilaPeso({ onPress }: { onPress: () => void }) {
   const { pesos } = usePeso();
   const ultimo = useMemo(() => tendenciaPeso(pesos).at(-1), [pesos]);

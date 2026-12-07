@@ -20,6 +20,7 @@ export interface Configuracion {
   resumenCerrado: string | null; // el lunes de la última tarjeta de "Tu semana" cerrada en Inicio
   metaAdaptativa: boolean; // meta de kcal que se ajusta sola (propone, no aplica); apagada por defecto
   metaAdaptativaRespondida: string | null; // el lunes de la semana en que se aceptó o se dejó pasar la propuesta
+  pesoAppleSalud: boolean; // leer y escribir el peso en Apple Salud (sólo iPhone); apagado por defecto
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
@@ -33,6 +34,7 @@ export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   resumenCerrado: null,
   metaAdaptativa: false,
   metaAdaptativaRespondida: null,
+  pesoAppleSalud: false,
 };
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -76,6 +78,7 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
     if ('recordatorioResumen' in g) config.recordatorioResumen = leerRecordatorioResumen(g.recordatorioResumen);
     if (typeof g.resumenCerrado === 'string' && DIA.test(g.resumenCerrado)) config.resumenCerrado = g.resumenCerrado;
     if (typeof g.metaAdaptativa === 'boolean') config.metaAdaptativa = g.metaAdaptativa;
+    if (typeof g.pesoAppleSalud === 'boolean') config.pesoAppleSalud = g.pesoAppleSalud;
     if (typeof g.metaAdaptativaRespondida === 'string' && DIA.test(g.metaAdaptativaRespondida)) {
       config.metaAdaptativaRespondida = g.metaAdaptativaRespondida;
     }

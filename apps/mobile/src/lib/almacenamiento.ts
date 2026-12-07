@@ -20,6 +20,7 @@ import { leerArmadaGuardada, leerEnCursoGuardada, leerSesionesGuardadas } from '
 import { leerRutinasGuardadas, type Rutina } from './entreno/rutinas';
 import type { SesionArmada, SesionEnCurso, SesionGuardada } from './entreno/tipos';
 import { leerCargasGuardadas, type CargaPasos } from './pasosManuales';
+import { leerDescartados } from './salud/pesoSalud';
 import { leerReportesGuardados, type VideoReportado } from './videosReportados';
 
 const CLAVE_CARGAS = 'pasosManuales:v1';
@@ -41,6 +42,7 @@ const CLAVE_DESBLOQUEO_DEV = 'coachDesbloqueoDev:v1';
 const CLAVE_CONSEJOS_COACH = 'consejosCoach:v1';
 const CLAVE_PERMISO_SALUD_PEDIDO = 'permisoSaludPedido:v1';
 const CLAVE_PESOS = 'pesos:v1';
+const CLAVE_PESOS_SALUD_DESCARTADOS = 'pesosSaludDescartados:v1';
 const CLAVE_MEDICIONES = 'medicionesCuerpo:v1';
 const CLAVE_AGUA = 'agua:v1';
 const CLAVE_DIAS_ACTIVIDAD_FALSOS = 'diasActividadFalsos:v1';
@@ -189,6 +191,15 @@ export async function leerPesos(): Promise<RegistroPeso[]> {
 
 export async function guardarPesos(pesos: readonly RegistroPeso[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_PESOS, JSON.stringify(pesos));
+}
+
+// Los ids en Apple Salud de los pesos importados que se borraron o reemplazaron en la app (no se vuelven a traer).
+export async function leerPesosSaludDescartados(): Promise<string[]> {
+  return leerDescartados(await leerJson(CLAVE_PESOS_SALUD_DESCARTADOS));
+}
+
+export async function guardarPesosSaludDescartados(descartados: readonly string[]): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_PESOS_SALUD_DESCARTADOS, JSON.stringify(descartados));
 }
 
 // Las mediciones con cinta (cuello, cintura, cadera) y la grasa corporal estimada.

@@ -94,8 +94,14 @@ export function momentoParaAnotar(ahora: Date, dia: string): Date {
   return momento;
 }
 
+// Un peso que vino de afuera (Apple Salud) y el usuario corrige pasa a ser suyo: ya no es el de allá.
 export function editarPeso(registros: readonly RegistroPeso[], id: string, kg: number): RegistroPeso[] {
-  return registros.map((r) => (r.id === id ? { ...r, kg: redondearKg(kg) } : r));
+  return registros.map((r) => {
+    if (r.id !== id) return r;
+    if (r.origen === 'app') return { ...r, kg: redondearKg(kg) };
+    const { idExterno: _, ...resto } = r;
+    return { ...resto, kg: redondearKg(kg), origen: 'app' };
+  });
 }
 
 export function borrarPeso(registros: readonly RegistroPeso[], id: string): RegistroPeso[] {
