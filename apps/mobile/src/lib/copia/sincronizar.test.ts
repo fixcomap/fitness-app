@@ -22,6 +22,7 @@ function nubeFalsa() {
   const secciones = new Map<string, { version: number; datos: unknown }>();
   const subidas: string[] = [];
   const leidas: string[] = [];
+  const borradas: string[] = [];
   let antesDeSubir: (seccion: string) => void = () => {};
   const cliente: ClienteCopia = {
     listar: async () => [...secciones].map(([seccion, s]) => ({ seccion, version: s.version })),
@@ -38,8 +39,12 @@ function nubeFalsa() {
       subidas.push(seccion);
       return { ok: true, version: actual + 1 };
     },
+    borrar: async (seccion) => {
+      borradas.push(seccion);
+      secciones.delete(seccion);
+    },
   };
-  return { secciones, subidas, leidas, cliente, alSubir: (f: (seccion: string) => void) => (antesDeSubir = f) };
+  return { secciones, subidas, leidas, borradas, cliente, alSubir: (f: (seccion: string) => void) => (antesDeSubir = f) };
 }
 
 // Un celu: sus datos, su estado de la copia y cuántas veces se desmontó la app para guardar lo bajado.
@@ -171,7 +176,7 @@ describe('dos celus con la misma cuenta', () => {
     expect(a.datos.pesos).toEqual([]);
   });
 
-  test('si cambió de los dos lados, gana el del celu que junta', async () => {
+  test('si cambió de los dos lados y no tienen fecha, gana el del celu que junta', async () => {
     const { a, b } = await dosCelus();
     a.datos.pesos = [peso('p1', '2026-12-01', 70)];
     await a.sinc();
@@ -180,6 +185,64 @@ describe('dos celus con la misma cuenta', () => {
     expect(b.datos.pesos[0].kg).toBe(71);
     await a.sinc();
     expect(a.datos.pesos[0].kg).toBe(71);
+  });
+
+  // Un peso cambiado a tal hora (la fecha que pone el almacenamiento al guardar).
+  const cambiado = (kg: number, hora: string): RegistroPeso => ({ ...peso('p1', '2026-12-01', kg), modificado: `2026-12-05T${hora}:00.000Z` });
+
+  test('si cambió de los dos lados, gana el cambio más nuevo aunque lo junte el celu del cambio viejo', async () => {
+    const { a, b } = await dosCelus();
+    // B lo cambió primero (10:00) pero sin conexión; A lo cambió después (11:00) y lo subió.
+    b.datos.pesos = [cambiado(71, '10:00')];
+    a.datos.pesos = [cambiado(70, '11:00')];
+    await a.sinc();
+    expect(await b.sinc()).toMatchObject({ bajadas: 1, pendientes: 0 });
+    expect(b.datos.pesos[0]).toMatchObject({ kg: 70, modificado: '2026-12-05T11:00:00.000Z' });
+    await a.sinc();
+    expect(a.datos.pesos[0].kg).toBe(70);
+  });
+
+  test('y si el más nuevo es el del celu que junta, queda ese en los dos', async () => {
+    const { a, b } = await dosCelus();
+    a.datos.pesos = [cambiado(70, '10:00')];
+    await a.sinc();
+    b.datos.pesos = [cambiado(71, '11:00')];
+    await b.sinc();
+    await a.sinc();
+    expect([a.datos.pesos[0].kg, b.datos.pesos[0].kg]).toEqual([71, 71]);
+  });
+
+  test('si alguno no tiene fecha (guardado antes de esta versión), gana el del celu que junta', async () => {
+    const { a, b } = await dosCelus();
+    a.datos.pesos = [cambiado(70, '11:00')];
+    await a.sinc();
+    b.datos.pesos = [peso('p1', '2026-12-01', 71)]; // sin modificado
+    await b.sinc();
+    expect(b.datos.pesos[0].kg).toBe(71);
+    await a.sinc();
+    expect(a.datos.pesos[0].kg).toBe(71);
+  });
+
+  test('la primera vez que se juntan dos celus, con el mismo id gana el más nuevo', async () => {
+    const nube = nubeFalsa();
+    await celu(nube, { ...conPesos([cambiado(70, '12:00')]), perfil: { ...PERFIL_EJEMPLO, nombre: 'Nuevo', modificado: '2026-12-05T12:00:00.000Z' } }).sinc();
+    const b = celu(nube, { ...conPesos([cambiado(71, '09:00')]), perfil: { ...PERFIL_EJEMPLO, nombre: 'Viejo', modificado: '2026-12-05T09:00:00.000Z' } });
+    await b.sinc();
+    await b.sinc({ puedeCambiarLocal: true, modo: 'juntar' });
+    expect(b.datos.pesos.map((p) => p.kg)).toEqual([70]);
+    expect(b.datos.perfil?.nombre).toBe('Nuevo');
+  });
+
+  test('un cambio de un solo lado gana aunque el reloj del otro celu esté adelantado', async () => {
+    const { a, b } = await dosCelus();
+    // B tiene la fecha de las 23:00 (su reloj adelantado) y no lo cambia más; A lo cambia a las 11:00.
+    a.datos.pesos = [cambiado(70, '23:00')];
+    await a.sinc();
+    await b.sinc();
+    a.datos.pesos = [cambiado(69, '11:00')];
+    await a.sinc();
+    await b.sinc();
+    expect(b.datos.pesos[0].kg).toBe(69);
   });
 
   test('sin poder tocar el celu (en medio de un entreno): sube lo suyo y deja lo de la nube para después', async () => {
@@ -212,26 +275,48 @@ describe('dos celus con la misma cuenta', () => {
   });
 });
 
-describe('lo viejo que el celu ya descartó', () => {
-  test('un mes viejo de la nube no se baja ni se toca', async () => {
+describe('lo viejo que el celu ya descartó (120 días) se borra también de la nube', () => {
+  const comida = (id: string, dia: string) => ({ id, dia });
+
+  test('un mes entero más viejo que el corte se borra de la nube, sin bajarlo', async () => {
     const nube = nubeFalsa();
-    nube.secciones.set('comidas:2026-05', { version: 3, datos: [{ id: 'viejo', dia: '2026-05-10' }] });
+    nube.secciones.set('comidas:2026-05', { version: 3, datos: [comida('viejo', '2026-05-10')] });
+    nube.secciones.set('agua:2026-04', { version: 1, datos: [] });
     const a = celu(nube, datosDeEjemplo());
-    a.estado = { cuenta: CUENTA, decision: 'lista', secciones: {}, ultima: null };
-    await a.sinc();
+    a.estado = { cuenta: CUENTA, decision: 'lista', secciones: { 'comidas:2026-05': { version: 3, hash: 'x', base: {} } }, ultima: null };
+    const r = await a.sinc();
+    expect(r).toMatchObject({ borradas: 2, pendientes: 0 });
     expect(nube.leidas).not.toContain('comidas:2026-05');
-    expect(nube.secciones.get('comidas:2026-05')?.version).toBe(3);
+    expect(nube.borradas.sort()).toEqual(['agua:2026-04', 'comidas:2026-05']);
+    expect([...nube.secciones.keys()].some((s) => s.startsWith('comidas:2026-05') || s.startsWith('agua:2026-04'))).toBe(false);
+    expect(Object.keys(leerEstadoCopia(a.estado, CUENTA)?.secciones ?? {})).not.toContain('comidas:2026-05');
     expect(a.datos.comidas.some((c) => c.dia.startsWith('2026-05'))).toBe(false);
   });
 
-  test('lo descartado de un mes a medias no se borra de la nube', () => {
+  test('de un mes a medias, lo descartado por el celu se va de la nube', async () => {
+    const nube = nubeFalsa();
+    // El corte de HOY_EJEMPLO es 2026-08-09: "a" ya es viejo, "b" no.
+    const agosto = [comida('a', '2026-08-01'), comida('b', '2026-08-20')];
+    nube.secciones.set('comidas:2026-08', { version: 1, datos: agosto });
+    const a = celu(nube, vacios());
+    a.estado = {
+      cuenta: CUENTA,
+      decision: 'lista',
+      secciones: { 'comidas:2026-08': { version: 1, hash: hashLista(agosto), base: { a: 'x', b: 'y' } } },
+      ultima: null,
+    };
+    // El celu ya no tiene "a" (lo descartó) y guarda "b" tal cual: sube la sección sin "a".
+    a.datos.comidas = (ida(agosto) as unknown as DatosCopiables['comidas']).filter((c) => c.id === 'b');
+    await a.sinc();
+    expect((nube.secciones.get('comidas:2026-08')?.datos as { id: string }[]).map((c) => c.id)).toEqual(['b']);
+  });
+
+  test('al juntar, lo más viejo que el corte no queda, venga de donde venga', () => {
     const corte = '2026-08-09';
-    const base = { a: 'x', b: 'y' };
-    const nube = [{ id: 'a', dia: '2026-08-01' }, { id: 'b', dia: '2026-08-20' }];
-    // El celu descartó "a" por viejo; "b" sigue. Con la base de antes, "a" parece borrado, pero se conserva.
-    const conHash = juntarSeccion('comidas:2026-08', { base: null, local: [nube[1]], remoto: nube, corte });
-    expect(hashLista(conHash as { id: string }[])).toBe(hashLista(nube));
-    expect(juntarSeccion('comidas:2026-08', { base, local: [nube[1]], remoto: nube, corte })).toEqual(expect.arrayContaining(nube));
+    const nube = [comida('a', '2026-08-01'), comida('b', '2026-08-20')];
+    expect(juntarSeccion('comidas:2026-08', { base: null, local: [nube[1]], remoto: nube, corte })).toEqual([nube[1]]);
+    expect(juntarSeccion('comidas:2026-08', { base: { a: 'x', b: 'y' }, local: [nube[1]], remoto: nube, corte })).toEqual([nube[1]]);
+    expect(juntarSeccion('comidas:2026-08', { base: null, local: [], remoto: nube, corte, modo: 'reemplazar' })).toEqual([nube[1]]);
   });
 });
 
@@ -242,7 +327,7 @@ describe('juntar', () => {
     expect(juntarSeccion('pesos', { base: null, local: [temprano], remoto: [tarde], corte: '2026-01-01' })).toEqual([tarde]);
   });
 
-  test('perfil: sin base gana la nube; con base, el lado que cambió', () => {
+  test('perfil sin fechas: sin base gana la nube; con base, el lado que cambió', () => {
     const nube = { ...PERFIL_EJEMPLO, nombre: 'Nube' };
     const celuPerfil = { ...PERFIL_EJEMPLO, nombre: 'Celu' };
     expect(juntarSeccion('perfil', { base: null, local: celuPerfil, remoto: nube, corte: '' })).toBe(nube);

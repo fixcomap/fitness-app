@@ -2,13 +2,17 @@
 // cuenta). Funciones puras. Se junta a tres bandas: contra la "base", lo que había en la nube la última vez que
 // este celu sincronizó (de cada registro solo su huella). Así se sabe qué cambió de cada lado:
 // - un registro que cambió solo de un lado queda con ese cambio;
-// - si cambió de los dos lados, gana el del celu;
+// - si cambió de los dos lados (o no hay base, la primera vez que se junta), gana el más nuevo según su fecha
+//   de modificación (modificado.ts); si alguno no tiene fecha, gana el del celu;
 // - uno que se borró de un lado y no cambió del otro queda borrado;
-// - sin base (la primera vez que se junta), se suman los dos lados y, con el mismo id, gana el del celu.
-// El perfil y la configuración son un objeto entero: el que cambió desde la base; sin base, el de la nube.
-// Lo que el celu ya descartó por viejo (diario y agua de más de 120 días) no cuenta como borrado.
+// - sin base, se suman los dos lados.
+// El perfil y la configuración son un objeto entero: el que cambió desde la base; si cambiaron los dos, el más
+// nuevo, y sin fechas, el del celu; sin base, el más nuevo, y sin fechas, el de la nube.
+// Lo que el celu descarta por viejo (diario y agua de más de 120 días) tampoco queda en la nube: la nube no
+// guarda más que el celu.
 import { hashDe, hashLista } from './hash';
-import { esObjeto, esViejo, vacioDe } from './secciones';
+import { fechaModificado } from '../modificado';
+import { esObjeto, vacioDe, vistaLocal } from './secciones';
 
 type Registro = { id: string } & Record<string, unknown>;
 
@@ -47,12 +51,23 @@ function unoPorDia(lista: Registro[]): Registro[] {
   return [...porDia.values(), ...sinDia];
 }
 
-function juntarLista(
-  base: Record<string, string> | null,
-  local: Registro[],
-  remoto: Registro[],
-  conservarRemoto: ((r: unknown) => boolean) | null,
-): Registro[] {
+// El que queda de dos versiones del mismo registro (o del mismo objeto). sinFechas: cuál gana si cambiaron los
+// dos lados y alguno no tiene fecha.
+function elegir<T>(local: T, remoto: T, base: string | undefined, sinFechas: 'local' | 'remoto'): T {
+  const hashLocal = hashDe(local);
+  const hashRemoto = hashDe(remoto);
+  if (hashLocal === hashRemoto) return local;
+  if (base !== undefined) {
+    if (hashLocal === base) return remoto; // solo cambió en la nube
+    if (hashRemoto === base) return local; // solo cambió en el celu
+  }
+  const fechaLocal = fechaModificado(local);
+  const fechaRemoto = fechaModificado(remoto);
+  if (fechaLocal !== null && fechaRemoto !== null) return fechaRemoto > fechaLocal ? remoto : local;
+  return sinFechas === 'local' ? local : remoto;
+}
+
+function juntarLista(base: Record<string, string> | null, local: Registro[], remoto: Registro[]): Registro[] {
   const enLocal = new Map(local.map((r) => [r.id, r]));
   const enRemoto = new Map(remoto.map((r) => [r.id, r]));
   const resultado: Registro[] = [];
@@ -61,22 +76,20 @@ function juntarLista(
     const r = enRemoto.get(id);
     const b = base?.[id];
     if (l && r) {
-      // Si el celu no lo cambió desde la base, vale el de la nube; si no (o sin base), el del celu.
-      resultado.push(b !== undefined && hashDe(l) === b ? r : l);
+      resultado.push(elegir(l, r, b, 'local'));
     } else if (l) {
       // Solo en el celu: nuevo, o borrado en la nube. Si se borró allá y acá no cambió, queda borrado.
       if (!(b !== undefined && hashDe(l) === b)) resultado.push(l);
     } else if (r) {
-      // Solo en la nube: nuevo, o borrado en el celu (o descartado por viejo).
-      const borradoAca = b !== undefined && hashDe(r) === b;
-      if (!borradoAca || conservarRemoto?.(r)) resultado.push(r);
+      // Solo en la nube: nuevo, o borrado en el celu. Si se borró acá y allá no cambió, queda borrado.
+      if (!(b !== undefined && hashDe(r) === b)) resultado.push(r);
     }
   }
   return resultado;
 }
 
-// La sección juntada. base: la de la última sincronización, o null si no hay. corte: el día desde el que el
-// celu guarda el diario y el agua. reemplazar: vale solo lo de la nube.
+// La sección juntada, sin lo más viejo que el corte. base: la de la última sincronización, o null si no hay.
+// corte: el día desde el que el celu guarda el diario y el agua. reemplazar: vale solo lo de la nube.
 export function juntarSeccion(
   seccion: string,
   { base, local, remoto, corte, modo = 'juntar' }: { base: Base | null; local: unknown; remoto: unknown; corte: string; modo?: ModoJuntar },
@@ -84,15 +97,9 @@ export function juntarSeccion(
   if (esObjeto(seccion)) {
     if (remoto === null || remoto === undefined) return local;
     if (local === null || local === undefined || modo === 'reemplazar') return remoto;
-    if (typeof base !== 'string') return remoto;
-    return hashDe(local) === base ? remoto : local;
+    return typeof base === 'string' ? elegir(local, remoto, base, 'local') : elegir(local, remoto, undefined, 'remoto');
   }
-  if (modo === 'reemplazar') return Array.isArray(remoto) ? remoto : vacioDe(seccion);
-  const lista = juntarLista(
-    base !== null && typeof base === 'object' ? base : null,
-    registros(local),
-    registros(remoto),
-    esViejo(seccion, corte),
-  );
-  return UNO_POR_DIA.has(seccion) ? unoPorDia(lista) : lista;
+  if (modo === 'reemplazar') return vistaLocal(seccion, Array.isArray(remoto) ? remoto : vacioDe(seccion), corte);
+  const lista = juntarLista(base !== null && typeof base === 'object' ? base : null, registros(local), registros(remoto));
+  return vistaLocal(seccion, UNO_POR_DIA.has(seccion) ? unoPorDia(lista) : lista, corte);
 }

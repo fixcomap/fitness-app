@@ -14,6 +14,8 @@ export interface ClienteCopia {
   // null si la sección no está en la nube.
   leer: (seccion: string, senal?: AbortSignal) => Promise<{ version: number; datos: unknown } | null>;
   subir: (seccion: string, version: number, datos: unknown, senal?: AbortSignal) => Promise<Subida>;
+  // Borra una sección (los meses que el celu ya descartó por viejos). Si no estaba, también anda.
+  borrar: (seccion: string, senal?: AbortSignal) => Promise<void>;
 }
 
 const MAL_RESPONDIDO = 'No entendimos la respuesta del servidor. Probá de nuevo.';
@@ -65,6 +67,9 @@ export function crearClienteCopia(opciones: OpcionesCliente): ClienteCopia {
         if (e instanceof ErrorApi && e.status === 409) return { ok: false };
         throw e;
       }
+    },
+    async borrar(seccion, senal) {
+      await enviar('DELETE', ruta(seccion), null, senal, conSesion);
     },
   };
 }

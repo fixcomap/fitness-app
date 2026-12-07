@@ -31,7 +31,7 @@ Sin cuenta, nosotros no tenemos copia de estos datos.
 
 **No entra en la copia:** lo que leemos de Apple Salud o de Health Connect (los pasos, los minutos activos y los pesos que la app trajo de Salud: en un celu nuevo se vuelven a leer de ahí), la charla con el coach y los consejos del día, las fotos (la app ni siquiera las guarda), los productos escaneados que no modificaste (se vuelven a buscar), los videos marcados como rotos, si sincronizás el peso con Apple Salud y si sos Premium.
 
-La copia se hace sola después de cada cambio y al salir de la app, y también desde Perfil › Tu cuenta › **Copiar ahora**. Si entrás con tu cuenta en un celu que ya tiene datos, la app te pregunta si querés traer los de la nube y juntarlos con los del celu, reemplazarlos o dejarlo para después.
+La copia se hace sola después de cada cambio y al salir de la app, y también desde Perfil › Tu cuenta › **Copiar ahora**. Si entrás con tu cuenta en un celu que ya tiene datos, la app te pregunta si querés traer los de la nube y juntarlos con los del celu, reemplazarlos o dejarlo para después. Si el mismo dato se cambió en dos celus, queda el cambio más reciente.
 
 ## 3. Qué datos salen de tu celular y para qué
 
@@ -97,7 +97,7 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 - **Cuenta:** hasta que la borres desde la app.
 - **Sesiones:** hasta que cierres la sesión; si no la usás, vence a los 90 días, y como mucho dura un año. Después se borran solas.
 - **Códigos para entrar:** vencen a los 10 minutos y se borran una vez usados o vencidos. El registro de cada mail mandado se borra pasado un día.
-- **Copia en la nube:** hasta que borres la cuenta. Lo que borrás en la app se borra de la copia en la copia siguiente. El celu guarda el diario de comidas y el agua de los últimos 120 días; en la copia quedan también los meses anteriores, hasta que borres la cuenta.
+- **Copia en la nube:** hasta que borres la cuenta. Lo que borrás en la app se borra de la copia en la copia siguiente. El celu guarda el diario de comidas y el agua de los últimos 120 días, y la copia guarda lo mismo: lo más viejo se borra también de la copia en la copia siguiente. La copia nunca guarda más que tu celu.
 - **Copias de seguridad de la base de datos:** 30 días. Lo que borrás (por ejemplo, tu cuenta) puede seguir hasta 30 días en esas copias, que no usamos salvo para recuperar el servicio después de una falla, y después se borra solo.
 
 ## 8. Permisos que pide la app

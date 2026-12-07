@@ -5,6 +5,9 @@
 // puede (puedeCambiarLocal; por ejemplo, no en medio de un entreno). Si no se puede, esas secciones quedan
 // para la próxima y el resto se sube igual.
 //
+// Lo que el celu descarta por viejo (el diario y el agua de más de 120 días) también se borra de la nube: los
+// meses enteros se borran (DELETE) y de un mes a medias se sube solo lo que el celu guarda.
+//
 // La primera vez de una cuenta en este celu: si la nube está vacía, se sube todo; si ya tiene datos, se
 // pregunta qué hacer ("¿Traer tus datos?") y no se sincroniza hasta que se elija (modo juntar o reemplazar).
 import type { ClienteCopia } from './apiCopia';
@@ -16,7 +19,6 @@ import {
   corteDe,
   esConocida,
   esMesViejo,
-  esViejo,
   vacioDe,
   vistaLocal,
   type DatosCopiables,
@@ -41,7 +43,7 @@ export interface Opciones {
 
 export type Resultado =
   | { resultado: 'preguntar' }
-  | { resultado: 'listo'; subidas: number; bajadas: number; pendientes: number; ultima: string | null };
+  | { resultado: 'listo'; subidas: number; bajadas: number; borradas: number; pendientes: number; ultima: string | null };
 
 interface Paso {
   seccion: string;
@@ -54,11 +56,10 @@ interface Paso {
 
 export async function sincronizar(cuenta: string, deps: Dependencias, { puedeCambiarLocal, modo = 'normal' }: Opciones): Promise<Resultado> {
   const corte = corteDe(deps.hoy());
-  const remotas = new Map(
-    (await deps.cliente.listar())
-      .filter((s) => esConocida(s.seccion) && !esMesViejo(s.seccion, corte))
-      .map((s) => [s.seccion, s.version]),
-  );
+  const lista = (await deps.cliente.listar()).filter((s) => esConocida(s.seccion));
+  const remotas = new Map(lista.filter((s) => !esMesViejo(s.seccion, corte)).map((s) => [s.seccion, s.version]));
+  // Meses que el celu ya descartó enteros: se borran de la nube.
+  const viejas = lista.filter((s) => esMesViejo(s.seccion, corte)).map((s) => s.seccion);
 
   let estado = leerEstadoCopia(await deps.leerEstado(), cuenta);
   if (modo !== 'normal') {
@@ -88,11 +89,11 @@ export async function sincronizar(cuenta: string, deps: Dependencias, { puedeCam
     const cambioNube = version !== (anterior?.version ?? 0);
     if (!cambioCelu && !cambioNube) continue;
 
-    // Hace falta lo de la nube si cambió, o si es un mes que el celu ya empezó a descartar (para no borrar
-    // de la nube lo viejo al subir).
+    // Hace falta lo de la nube solo si cambió. Si no, se sube lo del celu tal cual (y así, de un mes que el
+    // celu empezó a descartar, se va de la nube lo viejo).
     let enNube: unknown = null;
     if (version === 0) enNube = vacioDe(seccion);
-    else if (cambioNube || esViejo(seccion, corte)) {
+    else if (cambioNube) {
       const leida = await deps.cliente.leer(seccion);
       enNube = leida?.datos ?? vacioDe(seccion);
       version = leida?.version ?? 0;
@@ -112,6 +113,7 @@ export async function sincronizar(cuenta: string, deps: Dependencias, { puedeCam
   }
 
   let subidas = 0;
+  let borradas = 0;
   const ultima = deps.ahora().toISOString();
   const aplicar = async () => {
     const aBajar = pasos.filter((p) => p.bajar);
@@ -139,6 +141,13 @@ export async function sincronizar(cuenta: string, deps: Dependencias, { puedeCam
           base: baseDe(paso.seccion, paso.juntada),
         };
       }
+      for (const seccion of viejas) {
+        await deps.cliente.borrar(seccion);
+        borradas++;
+      }
+      for (const seccion of Object.keys(estado.secciones)) {
+        if (esMesViejo(seccion, corte)) delete estado.secciones[seccion];
+      }
       if (pendientes === 0) estado.ultima = ultima;
     } finally {
       await deps.guardarEstado(estado);
@@ -148,5 +157,5 @@ export async function sincronizar(cuenta: string, deps: Dependencias, { puedeCam
   const bajadas = pasos.filter((p) => p.bajar).length;
   if (bajadas > 0) await deps.conAppDesmontada(aplicar);
   else await aplicar();
-  return { resultado: 'listo', subidas, bajadas, pendientes, ultima: estado.ultima };
+  return { resultado: 'listo', subidas, bajadas, borradas, pendientes, ultima: estado.ultima };
 }

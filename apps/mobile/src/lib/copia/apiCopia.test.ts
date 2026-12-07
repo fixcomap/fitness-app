@@ -51,6 +51,14 @@ test('subir: PUT con la versión de la que se parte y los datos; 409 es conflict
   expect(await cliente(conflicto.falso).subir('perfil', 3, {})).toEqual({ ok: false });
 });
 
+test('borrar: DELETE de la sección con la sesión (204)', async () => {
+  const { falso, pedidos } = fetchFalso(204, null);
+  await expect(cliente(falso).borrar('comidas:2026-05')).resolves.toBeUndefined();
+  expect(pedidos[0].init.method).toBe('DELETE');
+  expect(pedidos[0].url).toBe(`${URL}/copia/comidas%3A2026-05`);
+  expect(headers(pedidos[0].init).Authorization).toBe(`Bearer ${TOKEN}`);
+});
+
 test('los otros errores se tiran: sin sesión, sesión vencida, copia apagada', async () => {
   await expect(cliente(fetchFalso(200, {}).falso, null).listar()).rejects.toMatchObject({ tipo: 'sesion' });
   await expect(cliente(fetchFalso(401, {}).falso).subir('perfil', 0, {})).rejects.toMatchObject({ tipo: 'sesion', status: 401 });
