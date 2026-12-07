@@ -25,7 +25,17 @@ async function conCodigos({ topeDia = 90 } = {}) {
 test('config: sin AUTH_SECRETO las cuentas quedan apagadas, sin romper la API', () => {
   assert.deepStrictEqual(leerConfigCuentas({}), { activas: false, motivo: 'falta AUTH_SECRETO' });
   assert.deepStrictEqual(leerConfigCuentas({}, { esProduccion: true }), { activas: false, motivo: 'falta AUTH_SECRETO' });
-  assert.throws(() => leerConfigCuentas({ AUTH_SECRETO: 'corto' }), /al menos 32/);
+});
+
+test('config: con AUTH_SECRETO corto (el placeholder de platform) las cuentas quedan apagadas y la API arranca', () => {
+  const apagadas = { activas: false, motivo: 'AUTH_SECRETO tiene menos de 32 caracteres' };
+  for (const esProduccion of [false, true]) {
+    assert.deepStrictEqual(leerConfigCuentas({ AUTH_SECRETO: 'placeholder' }, { esProduccion }), apagadas);
+    assert.deepStrictEqual(leerConfigCuentas({ AUTH_SECRETO: 'x'.repeat(31), MAIL_PROVEEDOR: 'resend' }, { esProduccion }), apagadas);
+  }
+  // El motivo que se loguea no muestra el valor.
+  assert.ok(!apagadas.motivo.includes('placeholder'));
+  assert.strictEqual(leerConfigCuentas({ AUTH_SECRETO: 'x'.repeat(32) }).activas, true);
 });
 
 test('config: resend con clave y remitente; consola solo en desarrollo', () => {

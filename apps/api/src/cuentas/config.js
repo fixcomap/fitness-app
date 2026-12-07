@@ -1,8 +1,9 @@
 // Configuración de las cuentas a partir de las variables de entorno. Función pura: recibe el env.
 //
 // AUTH_SECRETO     clave para los HMAC de los emails y los códigos (al menos 32 caracteres). En producción
-//                  sale de Secret Manager. Sin ella, las cuentas quedan apagadas y sus rutas responden 503:
-//                  la app sigue funcionando sin cuenta.
+//                  sale de Secret Manager. Sin ella, o si es más corta (por ejemplo el "placeholder" con el que
+//                  platform crea el secreto), las cuentas quedan apagadas y sus rutas responden 503: la API
+//                  arranca igual y la app sigue funcionando sin cuenta.
 // MAIL_PROVEEDOR   resend (con RESEND_API_KEY y MAIL_REMITENTE) o consola (solo desarrollo: el código sale en
 //                  la terminal, no se manda ningún mail). Vacío: no se pueden pedir códigos (503).
 // MAIL_TOPE_DIA    mails por día entre todos los usuarios (vacío: 90, por debajo de los 100 del plan gratis
@@ -41,12 +42,14 @@ function leerMail(env, esProduccion) {
   return { proveedor, clave, remitente, topeDia };
 }
 
-// Devuelve { activas: true, secreto, mail } o { activas: false, motivo }. Tira error si algo es inválido.
+// Devuelve { activas: true, secreto, mail } o { activas: false, motivo } (index.js lo loguea al arrancar).
+// Tira error si la configuración del mail es inválida.
 function leerConfigCuentas(env, { esProduccion = false } = {}) {
   const secreto = env.AUTH_SECRETO || '';
   if (!secreto) return { activas: false, motivo: 'falta AUTH_SECRETO' };
   if (secreto.length < LARGO_MINIMO_SECRETO) {
-    throw new Error(`AUTH_SECRETO tiene que tener al menos ${LARGO_MINIMO_SECRETO} caracteres`);
+    // El motivo no dice el valor ni su largo.
+    return { activas: false, motivo: `AUTH_SECRETO tiene menos de ${LARGO_MINIMO_SECRETO} caracteres` };
   }
   return { activas: true, secreto, mail: leerMail(env, esProduccion) };
 }
