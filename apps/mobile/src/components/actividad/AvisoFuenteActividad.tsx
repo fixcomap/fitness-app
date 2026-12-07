@@ -7,13 +7,14 @@ import { colores } from '../../theme/tema';
 
 interface Props {
   estado: EstadoFuente;
+  fuente: string; // el nombre de la fuente: en iOS, "Apple Salud" o "Podómetro" cambia los textos
   onPermitir: () => void;
-  // Ajustes propios de la fuente (Health Connect). Si no hay, se abren los Ajustes de la app.
+  // Ajustes propios de la fuente (Health Connect, Apple Salud). Si no hay, se abren los Ajustes de la app.
   onAbrirAjustes?: () => void;
 }
 
-export function AvisoFuenteActividad({ estado, onPermitir, onAbrirAjustes }: Props) {
-  const aviso = avisoPara(estado, Platform.OS);
+export function AvisoFuenteActividad({ estado, fuente, onPermitir, onAbrirAjustes }: Props) {
+  const aviso = avisoPara(estado, Platform.OS, fuente);
   if (!aviso) return null;
 
   const abrirAjustes = onAbrirAjustes ?? (() => Linking.openSettings());

@@ -1,6 +1,5 @@
-// De dónde salen los pasos del celu. Las pantallas sólo conocen esta interfaz:
-// hoy la implementa el podómetro (expo-sensors) y más adelante se puede cambiar
-// por Apple Salud o Health Connect tocando sólo `fuente.ts`.
+// De dónde salen los pasos del celu. Las pantallas sólo conocen esta interfaz: la implementan
+// Health Connect (Android), Apple Salud y el podómetro (iOS); cuál se usa se elige en `fuente.ts`.
 
 export type EstadoPermiso = 'concedido' | 'denegado' | 'sin-preguntar';
 

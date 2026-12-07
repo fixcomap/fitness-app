@@ -1,4 +1,4 @@
-import { avisoPara } from './avisos';
+import { avisoPara, NOMBRE_APPLE_SALUD } from './avisos';
 
 test('activa o cargando: no hay aviso', () => {
   expect(avisoPara('activa', 'ios')).toBeNull();
@@ -54,4 +54,41 @@ test('iOS sigue con los textos del sensor de movimiento', () => {
   expect(avisoPara('sin-preguntar', 'ios')?.texto).not.toContain('Health Connect');
   expect(avisoPara('denegado', 'ios')?.texto).toContain('Movimiento y forma física');
   expect(avisoPara('no-disponible', 'ios')?.texto).toContain('podómetro');
+});
+
+describe('iOS con Apple Salud', () => {
+  const salud = (estado: Parameters<typeof avisoPara>[0]) => avisoPara(estado, 'ios', NOMBRE_APPLE_SALUD);
+
+  test('sin preguntar: explica que lee sólo los pasos de Salud, avisa del coach y ofrece permitir', () => {
+    const aviso = salud('sin-preguntar');
+    expect(aviso?.texto).toContain('Apple Salud');
+    expect(aviso?.texto).toContain('Solo pedimos los pasos');
+    expect(aviso?.texto).toContain('coach');
+    expect(aviso?.texto).not.toContain('sensor de movimiento');
+    expect(aviso?.boton?.accion).toBe('permitir');
+  });
+
+  test('denegado: lleva a la app Salud, con el camino para activar Pasos', () => {
+    const aviso = salud('denegado');
+    expect(aviso?.titulo).toContain('Apple Salud');
+    expect(aviso?.texto).toContain('Apps');
+    expect(aviso?.texto).toContain('a mano');
+    expect(aviso?.texto).not.toContain('Movimiento y forma física');
+    expect(aviso?.boton).toEqual({ texto: 'Abrir Salud', accion: 'ajustes' });
+  });
+
+  test('activa o cargando: no hay aviso; no disponible: cargas manuales, sin botón', () => {
+    expect(salud('activa')).toBeNull();
+    expect(salud('cargando')).toBeNull();
+    expect(salud('no-disponible')?.boton).toBeUndefined();
+  });
+
+  test('con el podómetro (Expo Go, simulador) quedan los textos del sensor de movimiento', () => {
+    expect(avisoPara('sin-preguntar', 'ios', 'Podómetro')?.texto).toContain('sensor de movimiento');
+    expect(avisoPara('denegado', 'ios', 'Podómetro')?.texto).toContain('Movimiento y forma física');
+  });
+
+  test('en Android el nombre no cambia nada: sigue Health Connect', () => {
+    expect(avisoPara('sin-preguntar', 'android', NOMBRE_APPLE_SALUD)?.texto).toContain('Health Connect');
+  });
 });

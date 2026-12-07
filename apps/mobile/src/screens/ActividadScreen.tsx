@@ -66,7 +66,12 @@ export function ActividadScreen({
           </View>
         </View>
 
-        <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} onAbrirAjustes={fuente.abrirAjustes} />
+        <AvisoFuenteActividad
+          estado={estadoFuente}
+          fuente={fuente.nombre}
+          onPermitir={pedirPermiso}
+          onAbrirAjustes={fuente.abrirAjustes}
+        />
 
         {/* El resumen de la semana pasada (también aparece los lunes en Inicio) */}
         <Pressable
