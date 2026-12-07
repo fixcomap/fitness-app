@@ -21,14 +21,17 @@ export type TipoErrorApi =
   | 'limite' // 429: límite diario o demasiados pedidos seguidos
   | 'no-disponible' // 503: la IA está apagada
   | 'pedido' // 4xx: lo que mandó la app no es válido
+  | 'sesion' // 401: la sesión de la cuenta venció o no es válida
   | 'servidor' // 5xx
   | 'respuesta'; // respondió 200 con algo que no se entiende
 
+// motivo: el que manda la API en algunas respuestas (por ejemplo 'incorrecto' o 'mails' en las de la cuenta).
 export class ErrorApi extends Error {
   constructor(
     readonly tipo: TipoErrorApi,
     mensaje: string,
     readonly status: number | null = null,
+    readonly motivo: string | null = null,
   ) {
     super(mensaje);
     this.name = 'ErrorApi';
@@ -42,6 +45,7 @@ const MENSAJES: Record<TipoErrorApi, string> = {
   limite: 'Llegaste al límite por ahora. Probá más tarde.',
   'no-disponible': 'El coach no está disponible en este momento.',
   pedido: 'No pudimos mandar el mensaje.',
+  sesion: 'Tu sesión venció. Volvé a entrar.',
   servidor: 'Algo falló del lado del coach. Probá de nuevo.',
   respuesta: 'No entendimos la respuesta del coach. Probá de nuevo.',
 };
@@ -54,16 +58,27 @@ export function urlDe(base: string, ruta: string): string | null {
 }
 
 // El error para un status que no es 2xx. Usa el mensaje de la API si lo trae (por ejemplo el del límite
-// diario: "Llegaste al límite de 30 mensajes por hoy…") en los casos en que está escrito para el usuario.
+// diario: "Llegaste al límite de 30 mensajes por hoy…") en los casos en que está escrito para el usuario:
+// también los 4xx que traen un motivo (los de la cuenta: "El código no es correcto. Te quedan 4 intentos.").
 export function errorDeRespuesta(status: number, cuerpo: unknown): ErrorApi {
   const tipo: TipoErrorApi =
-    status === 429 ? 'limite' : status === 503 ? 'no-disponible' : status >= 500 ? 'servidor' : 'pedido';
-  const deLaApi =
-    typeof cuerpo === 'object' && cuerpo !== null && typeof (cuerpo as { error?: unknown }).error === 'string'
-      ? (cuerpo as { error: string }).error.trim()
-      : '';
-  const paraElUsuario = tipo === 'limite' || tipo === 'no-disponible' || status === 422;
-  return new ErrorApi(tipo, paraElUsuario && deLaApi ? deLaApi : MENSAJES[tipo], status);
+    status === 429
+      ? 'limite'
+      : status === 503
+        ? 'no-disponible'
+        : status === 401
+          ? 'sesion'
+          : status >= 500
+            ? 'servidor'
+            : 'pedido';
+  const campo = (nombre: string) => {
+    const valor = typeof cuerpo === 'object' && cuerpo !== null ? (cuerpo as Record<string, unknown>)[nombre] : null;
+    return typeof valor === 'string' ? valor.trim() : '';
+  };
+  const deLaApi = campo('error');
+  const motivo = campo('motivo') || null;
+  const paraElUsuario = tipo === 'limite' || tipo === 'no-disponible' || status === 422 || (status < 500 && motivo !== null);
+  return new ErrorApi(tipo, paraElUsuario && deLaApi ? deLaApi : MENSAJES[tipo], status, motivo);
 }
 
 // ── ID de dispositivo ──
@@ -86,6 +101,8 @@ export interface OpcionesCliente {
   fetch?: typeof fetch;
   dispositivo: () => Promise<string>; // leerIdDispositivo de almacenamiento.ts
   esperaMs?: number;
+  // El token de la sesión de la cuenta (lib/cuenta), o null sin sesión. Solo lo llevan las rutas de la cuenta.
+  sesion?: () => Promise<string | null>;
 }
 
 export interface ClienteApi {
@@ -98,13 +115,31 @@ export interface ClienteApi {
   borrarUsuario: (senal?: AbortSignal) => Promise<void>;
 }
 
-// Lo que se manda: JSON (el coach), la foto tal cual (image/jpeg) o nada (DELETE).
-type Cuerpo = { json: unknown } | { jpeg: Blob } | null;
+// Lo que se manda: JSON (el coach), la foto tal cual (image/jpeg) o nada (GET y DELETE).
+export type Cuerpo = { json: unknown } | { jpeg: Blob } | null;
+export type Metodo = 'GET' | 'POST' | 'DELETE';
+// conSesion: el pedido lleva "Authorization: Bearer <token>"; sin sesión no se manda (error 'sesion').
+export type Enviar = (
+  metodo: Metodo,
+  ruta: string,
+  cuerpo: Cuerpo,
+  senal?: AbortSignal,
+  opciones?: { conSesion?: boolean },
+) => Promise<unknown>;
 
-export function crearClienteApi({ url = URL_API, fetch: pedir = fetch, dispositivo, esperaMs = ESPERA_MS }: OpcionesCliente): ClienteApi {
-  async function enviar(metodo: 'POST' | 'DELETE', ruta: string, cuerpo: Cuerpo, senal?: AbortSignal): Promise<unknown> {
+// El pedido a la API, con el ID de dispositivo, el tiempo máximo y los errores ya convertidos a ErrorApi.
+export function crearEnvio({
+  url = URL_API,
+  fetch: pedir = fetch,
+  dispositivo,
+  esperaMs = ESPERA_MS,
+  sesion = async () => null,
+}: OpcionesCliente): Enviar {
+  return async function enviar(metodo, ruta, cuerpo, senal, { conSesion = false } = {}) {
     const destino = urlDe(url, ruta);
     if (!destino) throw new ErrorApi('sin-url', MENSAJES['sin-url']);
+    const token = conSesion ? await sesion() : null;
+    if (conSesion && !token) throw new ErrorApi('sesion', MENSAJES.sesion);
     const control = new AbortController();
     let porTiempo = false;
     const corte = setTimeout(() => {
@@ -118,6 +153,7 @@ export function crearClienteApi({ url = URL_API, fetch: pedir = fetch, dispositi
       let respuesta: Response;
       try {
         const headers: Record<string, string> = { 'X-Dispositivo': await dispositivo() };
+        if (token) headers.Authorization = `Bearer ${token}`;
         if (cuerpo) headers['Content-Type'] = 'jpeg' in cuerpo ? 'image/jpeg' : 'application/json';
         respuesta = await pedir(destino, {
           method: metodo,
@@ -137,8 +173,11 @@ export function crearClienteApi({ url = URL_API, fetch: pedir = fetch, dispositi
       clearTimeout(corte);
       senal?.removeEventListener('abort', cancelar);
     }
-  }
+  };
+}
 
+export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
+  const enviar = crearEnvio(opciones);
   return {
     async coach(pedido, senal) {
       const respuesta = leerRespuestaCoach(await enviar('POST', '/coach', { json: pedido }, senal));
