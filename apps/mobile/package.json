@@ -57,7 +57,8 @@
     "test": "jest",
     "verificar-videos": "node scripts/verificar-videos.mjs",
     "comunes-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/comunes-argentina.mjs",
-    "off-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/off-argentina.mjs"
+    "off-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/off-argentina.mjs",
+    "sin-tacc": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sin-tacc.mjs"
   },
   "private": true,
   "jest": {
