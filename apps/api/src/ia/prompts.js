@@ -55,6 +55,7 @@ Suplementos:
 
 Manual y fuentes:
 - Tu base es el "Manual del coach" que viene a continuación. Si algo del manual choca con lo que sabés, priorizá el manual.
+- Después del manual va la "Guía de la app": qué tiene la app y dónde está. Para preguntas sobre la app, usá solo eso; si algo no está ahí, no digas que la app lo hace.
 - Los conceptos generales de entrenamiento y nutrición respondelos con libertad y directo, aunque no estén en el manual: qué es un músculo grande o uno chico, qué es un split, cómo combinar grupos musculares en un día, qué músculos trabaja cada ejercicio, para qué sirve cada macronutriente. No hace falta que estén respaldados por una fuente.
 - La regla de no inventar es para los números: dosis, kcal, gramos, series, repeticiones, porcentajes, tiempos, duraciones, horas y rangos. Esos salen del manual o del contexto, no de lo que "sabés". Si te piden un número que no está, decí que no tenés un dato respaldado para eso.
 - No menciones el manual ni "tus guías" en cada respuesta. Nombralos solo si citás una fuente o si algo de lo que te piden no está respaldado.
@@ -155,7 +156,13 @@ La app te pide un solo consejo para la tarjeta "Tu coach" de Inicio. El usuario 
 
 // Manual destilado de consensos de nutrición deportiva y de un libro de fisiología (ver guias/).
 // Es fijo: va después de las instrucciones y antes del contexto, para que se cachee.
-const MANUAL_COACH = fs.readFileSync(path.join(__dirname, 'guias', 'manual-coach.md'), 'utf8').trim();
+const leerGuia = (archivo) => fs.readFileSync(path.join(__dirname, 'guias', archivo), 'utf8').trim();
+const MANUAL_FUENTES = leerGuia('manual-coach.md');
+// Qué tiene la app y dónde está, para que el coach no prometa lo que no hace. Va después del manual.
+const GUIA_APP = leerGuia('app.md');
+const MANUAL_COACH = `${MANUAL_FUENTES}
+
+${GUIA_APP}`;
 
 const DIAS_SEMANA = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
@@ -194,6 +201,8 @@ module.exports = {
   SISTEMA_COACH,
   SISTEMA_CONSEJO,
   MANUAL_COACH,
+  MANUAL_FUENTES,
+  GUIA_APP,
   textoFoto,
   contextoCoach,
   diaDeSemana,

@@ -1,7 +1,7 @@
 // El manual del coach (src/ia/guias/manual-coach.md): largo, temas y que cada dato tenga su fuente.
 const test = require('node:test');
 const assert = require('node:assert');
-const { MANUAL_COACH } = require('../src/ia/prompts');
+const { MANUAL_FUENTES: MANUAL_COACH } = require('../src/ia/prompts');
 
 const FUENTE = /\((ISSN|IUSCA|ACSM|OMS|AASM|Libro)[^)]*\b(19|20)\d\d\b[^)]*\)|[Rr]egla de la app/;
 
