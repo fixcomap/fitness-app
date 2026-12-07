@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SelloRecord } from '../components/estilo/SelloRecord';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useEntreno } from '../estado/Entreno';
 import { formatearKg } from '../lib/entreno/progresion';
@@ -29,6 +30,7 @@ export function ResumenSesionScreen({ id, onListo }: ResumenSesionScreenProps) {
           <Ionicons name="trophy" size={36} color={colores.oro} />
           <Text style={styles.titulo}>¡Sesión terminada!</Text>
           {sesion && <Text style={styles.subtitulo}>{sesion.nombre}</Text>}
+          {records.length > 0 && <SelloRecord cantidad={records.length} />}
         </View>
 
         {sesion ? (
