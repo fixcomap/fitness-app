@@ -21,6 +21,7 @@ import { HojaCalendario } from '../components/comida/HojaCalendario';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { BuscarAlimentoScreen } from './BuscarAlimentoScreen';
 import { MenuAgregar } from '../components/comida/MenuAgregar';
+import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { BarraProgreso } from '../components/progreso/Barras';
 import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
@@ -62,6 +63,7 @@ import { comidasQueFaltan, repartirLoQueQueda, textoDiaPasado, textoPorcion, typ
 import { claveDia } from '../lib/pasosManuales';
 import { metasNutricion } from '../lib/perfil';
 import { armarResumenDia, kcalRestantes, porcentaje, type Meta } from '../lib/resumenDia';
+import { letraSistema, numeroGrande } from '../theme/estilo';
 import { colores, radios } from '../theme/tema';
 
 // Los macros, como en Inicio: de más claro a más oscuro.
@@ -195,9 +197,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }:
       >
         <ScrollView contentContainerStyle={styles.contenido}>
           <View style={styles.encabezado}>
-            <Text style={styles.titulo} accessibilityRole="header">
-              Comida
-            </Text>
+            <TituloPantalla estiloLimpio={styles.titulo}>Comida</TituloPantalla>
             <View style={styles.navegacion}>
               <BotonDia icono="chevron-back" etiqueta="Día anterior" onPress={() => setDia(restarDias(dia, 1))} />
               <Pressable
@@ -208,7 +208,9 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }:
               accessibilityLabel={`${etiquetaDia(dia, hoy)}. Elegir otro día`}
             >
               <Ionicons name="calendar-outline" size={16} color={colores.texto} />
-              <Text style={styles.dia}>{etiquetaDia(dia, hoy)}</Text>
+              <Text style={styles.dia} numberOfLines={1}>
+                {etiquetaDia(dia, hoy)}
+              </Text>
             </Pressable>
               <BotonDia
                 icono="chevron-forward"
@@ -224,7 +226,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onPreguntarCoach }:
             <View style={styles.filaKcal}>
               <Text style={styles.kcalComidas}>
                 {formatearNumero(kcal.comidas)}
-                <Text style={styles.kcalObjetivo}> / {formatearNumero(disponible)} kcal</Text>
+                <Text style={[styles.kcalObjetivo, letraSistema]}> / {formatearNumero(disponible)} kcal</Text>
               </Text>
               {restantes > 0 ? (
                 <Text style={styles.quedan}>Te quedan {formatearNumero(restantes)}</Text>
@@ -613,7 +615,7 @@ const styles = StyleSheet.create({
   contenido: { padding: 16, paddingBottom: 120, gap: 12 },
   encabezado: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 },
   titulo: { color: colores.texto, fontSize: 32, fontWeight: '800' },
-  navegacion: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  navegacion: { flexDirection: 'row', alignItems: 'center', gap: 8, flexShrink: 0 },
   botonDia: {
     width: 34,
     height: 34,
@@ -626,7 +628,7 @@ const styles = StyleSheet.create({
   botonFecha: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 4 },
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: radios.grande, padding: 20, gap: 12 },
   filaKcal: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 },
-  kcalComidas: { color: colores.texto, fontSize: 38, fontWeight: '800', flexShrink: 1 },
+  kcalComidas: numeroGrande({ color: colores.texto, fontSize: 38, fontWeight: '800', flexShrink: 1 }, 1.3),
   kcalObjetivo: { color: colores.textoSecundario, fontSize: 15, fontWeight: '600' },
   quedan: { color: colores.acentoSuave, fontSize: 14, fontWeight: '800' },
   diaPasado: { color: colores.textoSecundario, fontSize: 13, fontWeight: '600', flexShrink: 1, textAlign: 'right' },

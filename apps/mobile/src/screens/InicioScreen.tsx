@@ -15,6 +15,7 @@ import { esLunes, semanaConDatos } from '../lib/analisis/semana';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useConsejoDelDia } from '../hooks/useConsejoDelDia';
 import type { DestinoConsejo } from '../lib/coach/consejo';
+import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { AnilloProgreso } from '../components/progreso/AnilloProgreso';
 import { BarraProgreso, BarraSegmentada } from '../components/progreso/Barras';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
@@ -26,7 +27,7 @@ import { diaComidas } from '../lib/comida/diario';
 import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
 import { entrenoDeHoy as elegirEntrenoDeHoy, rutinaDelDia } from '../lib/entreno/rutinas';
 import { claveDia } from '../lib/pasosManuales';
-import { metasNutricion } from '../lib/perfil';
+import { metasNutricion, nombreSaludo } from '../lib/perfil';
 import { resumenPeso } from '../lib/peso';
 import {
   armarResumenDia,
@@ -37,6 +38,7 @@ import {
   type EntrenoDeHoy,
   type Meta,
 } from '../lib/resumenDia';
+import { letraSistema, numeroGrande } from '../theme/estilo';
 import { colores } from '../theme/tema';
 
 // Consejo de ejemplo hasta que el coach genere los suyos.
@@ -125,9 +127,10 @@ export function InicioScreen({
       <ScrollView contentContainerStyle={styles.contenido}>
         {/* Saludo */}
         <View style={styles.saludo}>
-          <View>
+          <View style={styles.flex}>
             <Text style={styles.fecha}>{formatearFechaCorta(hoy)}</Text>
-            <Text style={styles.hola}>Hola, {perfil.nombre}</Text>
+            {/* Arriba está la fecha: los cuernos pueden subir hasta casi el borde. */}
+            <TituloPantalla estiloLimpio={styles.hola} tamano={50} subirCuernos={24}>{`Hola, ${nombreSaludo(perfil.nombre)}`}</TituloPantalla>
           </View>
           <Pressable
             onPress={onAbrirPerfil}
@@ -143,7 +146,7 @@ export function InicioScreen({
         {/* Calorías y macros */}
         <View style={[styles.tarjeta, styles.tarjetaKcal]}>
           <View style={styles.centrado}>
-            <AnilloProgreso porcentaje={porcentajeKcal(kcal)} tamano={146} grosor={12}>
+            <AnilloProgreso porcentaje={porcentajeKcal(kcal)} tamano={146} grosor={12} textura={{ semilla: 'kcal', colorFondo: colores.tarjeta }}>
               <Text style={styles.kcalNumero}>{formatearNumero(kcalRestantes(kcal))}</Text>
               <Text style={styles.kcalTexto}>kcal restantes</Text>
             </AnilloProgreso>
@@ -291,7 +294,7 @@ function ValorSobreMeta({ valor, meta }: { valor: number; meta: string }) {
   return (
     <Text style={styles.valorGrande}>
       {formatearNumero(valor)}
-      <Text style={styles.valorMeta}> / {meta}</Text>
+      <Text style={[styles.valorMeta, letraSistema]}> / {meta}</Text>
     </Text>
   );
 }
@@ -307,7 +310,7 @@ const styles = StyleSheet.create({
   presionado: { opacity: 0.85 },
   textoAcento: { color: colores.acento },
 
-  saludo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
+  saludo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   fecha: { color: colores.textoSecundario, fontSize: 13 },
   hola: { color: colores.texto, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 },
   avatar: {
@@ -322,7 +325,7 @@ const styles = StyleSheet.create({
 
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: RADIO_TARJETA },
   tarjetaKcal: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 16 },
-  kcalNumero: { color: colores.texto, fontSize: 36, fontWeight: '800', letterSpacing: -1 },
+  kcalNumero: numeroGrande({ color: colores.texto, fontSize: 36, fontWeight: '800', letterSpacing: -1 }),
   kcalTexto: { color: colores.textoSecundario, fontSize: 12 },
 
   cuenta: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 18 },
@@ -341,7 +344,7 @@ const styles = StyleSheet.create({
   tarjetaChica: { flex: 1, paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
   tarjetaPresionada: { backgroundColor: colores.tarjetaElevada },
   manuales: { color: colores.textoSecundario, fontSize: 11, marginTop: -6 },
-  valorGrande: { color: colores.texto, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 },
+  valorGrande: numeroGrande({ color: colores.texto, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 }),
   valorMeta: { color: colores.textoSecundario, fontSize: 12, fontWeight: '400', letterSpacing: 0 },
 
   entreno: {

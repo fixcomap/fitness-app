@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoFuenteActividad } from '../components/actividad/AvisoFuenteActividad';
 import { GraficoPasos } from '../components/actividad/GraficoPasos';
+import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
 import { BarraProgreso } from '../components/progreso/Barras';
 import { useDatosDelDia } from '../estado/DatosDelDia';
@@ -58,7 +59,7 @@ export function ActividadScreen({
       <ScrollView contentContainerStyle={styles.contenido}>
         {/* Encabezado con la fuente de los pasos */}
         <View style={styles.encabezado}>
-          <Text style={styles.titulo}>Actividad</Text>
+          <TituloPantalla estiloLimpio={styles.titulo}>Actividad</TituloPantalla>
           <View style={styles.pastilla} accessibilityLabel={activa ? `Pasos de ${fuente.nombre}` : 'Pasos cargados a mano'}>
             <View style={[styles.punto, { backgroundColor: activa ? colores.verde : colores.textoSecundario }]} />
             <Text style={styles.textoPastilla}>{activa ? fuente.nombre : 'Carga manual'}</Text>

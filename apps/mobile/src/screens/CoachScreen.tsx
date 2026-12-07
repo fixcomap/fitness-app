@@ -15,6 +15,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoIa, AVISO_COACH } from '../components/AvisoIa';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
+import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { EditorAccion, prepararEdicion, type Edicion } from '../components/coach/EditorAccion';
 import { TarjetaAccion } from '../components/coach/TarjetaAccion';
 import { useAccionesCoach, type AccionesCoach } from '../hooks/useAccionesCoach';
@@ -35,9 +36,7 @@ export function CoachScreen({ borrador, pedido }: { borrador?: string; pedido?: 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
       <View style={styles.encabezado}>
-        <Text style={styles.titulo} accessibilityRole="header">
-          Coach
-        </Text>
+        <TituloPantalla estiloLimpio={styles.titulo}>Coach</TituloPantalla>
       </View>
       {habilitado ? <Chat borrador={borrador} pedido={pedido} /> : <Bloqueado onDesbloquearDev={desbloquearDev} />}
     </SafeAreaView>

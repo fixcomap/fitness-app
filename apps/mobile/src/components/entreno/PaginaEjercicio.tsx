@@ -6,6 +6,7 @@ import { partesSugerencia, sugerirProgresion, usaPeso, type ParteTexto } from '.
 import { textoRango } from '../../lib/entreno/rangos';
 import { mejorPeso } from '../../lib/entreno/resumen';
 import type { EjercicioEnCurso, SerieEnCurso, SesionGuardada } from '../../lib/entreno/tipos';
+import { TextoConTextura } from '../estilo/TextoConTextura';
 import { coloresSesion as c, medidasSesion as m } from './estiloSesion';
 import { Miniatura } from './Miniatura';
 import { TablaSeries } from './TablaSeries';
@@ -84,7 +85,17 @@ export function PaginaEjercicio({
             Ejercicio {indice + 1} de {total} · {textoRango(ejercicio.rango)} reps
             {datos && <Text style={styles.verTecnica}> · Ver técnica</Text>}
           </Text>
-          <Text style={styles.nombreEjercicio}>{datos?.nombre ?? 'Ejercicio'}</Text>
+          {/* En rojo liso: se lee de reojo mientras entrenás. */}
+          <TextoConTextura
+            tamano={34}
+            textura={false}
+            numberOfLines={3}
+            header={false}
+            estiloLimpio={styles.nombreEjercicio}
+            style={styles.nombreConEstilo}
+          >
+            {datos?.nombre ?? 'Ejercicio'}
+          </TextoConTextura>
         </View>
       </Pressable>
 
@@ -151,6 +162,7 @@ const styles = StyleSheet.create({
   contador: { color: c.textoTenue, fontSize: 13 },
   verTecnica: { color: c.rojoSuave, fontWeight: '700' },
   nombreEjercicio: { color: c.blanco, fontSize: 26, fontWeight: '900', lineHeight: 30, letterSpacing: -0.5 },
+  nombreConEstilo: { marginTop: 2 },
   aviso: {
     flexDirection: 'row',
     alignItems: 'center',

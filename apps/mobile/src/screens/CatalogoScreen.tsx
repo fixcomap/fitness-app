@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Chip } from '../components/Chip';
+import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { MapaMuscular } from '../components/MapaMuscular';
 import { EJERCICIOS } from '../data/ejercicios';
 import { NOMBRE_EQUIPO, NOMBRE_GRUPO, NOMBRE_MUSCULO } from '../data/nombres';
@@ -18,6 +19,7 @@ import {
   type FiltroEquipo,
   type Filtros,
 } from '../lib/filtrosEjercicios';
+import { numeroGrande } from '../theme/estilo';
 import { colores, espacios, radios } from '../theme/tema';
 
 const OPCIONES_EQUIPO: FiltroEquipo[] = ['todos', ...EQUIPOS];
@@ -93,7 +95,7 @@ export function CatalogoScreen({
           </View>
         ) : (
           <View style={styles.encabezado}>
-            <Text style={styles.titulo}>Entreno</Text>
+            <TituloPantalla estiloLimpio={styles.titulo}>Entreno</TituloPantalla>
             {onAbrirRutinas && (
               <Pressable
                 onPress={onAbrirRutinas}
@@ -347,7 +349,7 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
   },
   nombreGrupo: { color: colores.texto, fontSize: 20, fontWeight: '800' },
-  cantidad: { color: colores.acento, fontSize: 18, fontWeight: '800' },
+  cantidad: numeroGrande({ color: colores.acento, fontSize: 18, fontWeight: '800' }, 1.3),
   itemEjercicio: {
     flexDirection: 'row',
     alignItems: 'center',
