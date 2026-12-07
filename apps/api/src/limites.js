@@ -13,6 +13,8 @@ const LIMITES = {
   salud: { ventanaMs: MINUTO_MS, maximo: 30 },
   // Rutas de IA (foto y coach, compartido): cada pedido cuesta plata
   ia: { ventanaMs: MINUTO_MS, maximo: 10 },
+  // /auth: pedir códigos y entrar (además de los límites por email, que se cuentan en la base)
+  auth: { ventanaMs: MINUTO_MS, maximo: 10 },
 };
 
 const MENSAJE_LIMITE = { error: 'Demasiados pedidos, probá en un momento' };
