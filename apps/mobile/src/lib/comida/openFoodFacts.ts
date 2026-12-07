@@ -449,11 +449,14 @@ const completitud = (a: Alimento) => (a.porciones.length > 0 ? 2 : 0) + (a.image
 // el primero, con la ficha más completa). Los productos con datos dudosos y los sin datos van detrás de
 // "Ver más", salvo que ya estén guardados (creados por el usuario o pedidos por código): entonces aparecen
 // con sus datos.
+// alFinal: los de la base de Open Food Facts de Argentina (offArgentina.ts), al final de todo y sólo si no están
+// ya (ni por código ni por nombre y marca): nunca reemplazan a otro resultado ni se mezclan con los locales.
 export function armarResultados(
   locales: readonly Alimento[],
   argentina: ResultadoBusquedaOff,
   mundo: ResultadoBusquedaOff,
   guardados: readonly Alimento[] = [],
+  alFinal: readonly Alimento[] = [],
 ): ResultadosBuscador {
   const principales: ItemResultado[] = [];
   const mas: ItemResultado[] = [];
@@ -507,6 +510,15 @@ export function armarResultados(
     grupo.alimentos.forEach((a) => agregarAlimento(a, false));
     grupo.sinDatos.forEach(agregarSinDatos);
   }
+  for (const alimento of alFinal) {
+    if (ids.has(alimento.id) || (alimento.codigo && codigos.has(alimento.codigo))) continue;
+    const identidad = identidadProducto(alimento.nombre, alimento.marca);
+    if (repetido(identidad)) continue;
+    ids.add(alimento.id);
+    if (alimento.codigo) codigos.add(alimento.codigo);
+    vistos.push({ identidad, lugar: -1 });
+    principales.push({ tipo: 'alimento', alimento });
+  }
   // Los dudosos y los sin datos, también sin repetir por nombre y marca (ni con lo que ya está arriba).
   for (const alimento of [...(local.dudosos ?? []), ...(resto.dudosos ?? [])]) {
     if (ids.has(alimento.id) || (alimento.codigo && codigos.has(alimento.codigo))) continue;
@@ -536,12 +548,12 @@ export function armarResultados(
 // Una fila de la lista del buscador: un resultado o un título.
 export type FilaBuscador = ItemResultado | { tipo: 'titulo'; texto: string };
 
-export const TITULO_INTERNET = 'Más resultados de internet';
+export const TITULO_OPEN_FOOD_FACTS = 'Más resultados (Open Food Facts)';
 
 export const claveFila = (fila: FilaBuscador) => (fila.tipo === 'titulo' ? `titulo:${fila.texto}` : claveItem(fila));
 
 // La lista del buscador: si ya hay resultados locales buenos (el nombre o un sinónimo es lo buscado o empieza
-// con eso), los de Open Food Facts van abajo, bajo "Más resultados de internet", sin mezclarse. Con "Ver más",
+// con eso), los de Open Food Facts van abajo, bajo "Más resultados (Open Food Facts)", sin mezclarse. Con "Ver más",
 // también lo que está detrás.
 export function filasBuscador(resultados: ResultadosBuscador, consulta: string, verMas: boolean): FilaBuscador[] {
   const { principales, mas, locales } = resultados;
@@ -550,7 +562,7 @@ export function filasBuscador(resultados: ResultadosBuscador, consulta: string, 
     .slice(0, locales)
     .some((item) => item.tipo === 'alimento' && (coincidencia(item.alimento, consulta) ?? 2) < 2);
   if (!buenos || internet.length === 0) return [...principales.slice(0, locales), ...internet];
-  return [...principales.slice(0, locales), { tipo: 'titulo', texto: TITULO_INTERNET }, ...internet];
+  return [...principales.slice(0, locales), { tipo: 'titulo', texto: TITULO_OPEN_FOOD_FACTS }, ...internet];
 }
 
 // El botón de lo que está detrás de "Ver más": "Ver más (2 con datos dudosos, 1 sin datos)".

@@ -12,6 +12,7 @@ import { useComidas } from '../estado/Comidas';
 import { ALIMENTOS_CASEROS, buscarAlimentos, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
 import { coccionDe } from '../lib/comida/coccion';
 import { ALIMENTOS_COMUNES } from '../lib/comida/comunes';
+import { buscarEnOffArgentina } from '../lib/comida/offArgentina';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
 import { alimentosRecientes, NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
 import { NOMBRE_PESTANA, pestanaInicial, pestanasBuscador, type PestanaBuscador } from '../lib/comida/favoritos';
@@ -97,6 +98,11 @@ export function BuscarAlimentoScreen({
     () => buscarAlimentos(texto, [...propios, ...ALIMENTOS_CASEROS, ...ALIMENTOS_COMUNES], MAXIMO_LOCALES),
     [propios, texto],
   );
+  // La base de Open Food Facts de Argentina: al final de los resultados (también sin conexión).
+  const deLaBase = useMemo(
+    () => (normalizar(texto).length >= MINIMO_LETRAS ? buscarEnOffArgentina(texto) : []),
+    [texto],
+  );
   const recientes = useMemo(
     () =>
       alimentosRecientes(registros)
@@ -133,12 +139,12 @@ export function BuscarAlimentoScreen({
     // Los sin datos que ya se crearon o se pidieron por código aparecen con sus datos.
     const guardados = [...propios, ...productos];
     if (actual && envasados.tipo === 'listo') {
-      return armarResultados(locales, envasados.argentina, envasados.mundo, guardados);
+      return armarResultados(locales, envasados.argentina, envasados.mundo, guardados, deLaBase);
     }
     // Sin conexión (o mientras busca), también los productos ya usados que coinciden.
     const usados = consulta ? buscarGuardados(productos, consulta) : [];
-    return armarResultados(locales, { alimentos: usados, sinDatos: [] }, BUSQUEDA_VACIA, guardados);
-  }, [actual, envasados, locales, consulta, productos, propios]);
+    return armarResultados(locales, { alimentos: usados, sinDatos: [] }, BUSQUEDA_VACIA, guardados, deLaBase);
+  }, [actual, envasados, locales, consulta, productos, propios, deLaBase]);
 
   // "Ver más" (los dudosos y los sin datos) vale para la búsqueda en que se tocó: al cambiar lo que se busca, se cierra.
   const [verMasDe, setVerMasDe] = useState<string | null>(null);
