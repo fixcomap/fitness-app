@@ -48,13 +48,15 @@ interface HojaAgregarManualProps {
   abierta: AbiertaManual | null; // null = cerrada
   // guardar: además, va a mis alimentos; favorito: y se marca como favorito.
   onAgregar: (comida: Comida, alimento: Alimento, cantidad: Cantidad, opciones: OpcionesGuardado) => void;
+  // "Sacale foto a la tabla nutricional" (Premium): sin esto, la opción no aparece. nombre: lo escrito.
+  onFotoTabla?: (comida: Comida, nombre: string) => void;
   onCerrar: () => void;
   onCerrada?: () => void; // terminó de cerrarse (iOS, ver esperaCierre.ts)
 }
 
 // "Agregar manual": la etiqueta argentina (por porción), cuánto se comió y si se guarda en mis alimentos
 // (y en favoritos).
-export function HojaAgregarManual({ abierta, onAgregar, onCerrar, onCerrada }: HojaAgregarManualProps) {
+export function HojaAgregarManual({ abierta, onAgregar, onFotoTabla, onCerrar, onCerrada }: HojaAgregarManualProps) {
   const insets = useSafeAreaInsets();
   return (
     <Modal
@@ -76,6 +78,7 @@ export function HojaAgregarManual({ abierta, onAgregar, onCerrar, onCerrada }: H
               nombreInicial={abierta.nombreInicial ?? ''}
               textoBoton={abierta.textoBoton ?? textoAgregarA(abierta.comida)}
               onAgregar={onAgregar}
+              onFotoTabla={onFotoTabla}
               onCerrar={onCerrar}
             />
           )}
@@ -90,12 +93,14 @@ function Contenido({
   nombreInicial,
   textoBoton,
   onAgregar,
+  onFotoTabla,
   onCerrar,
 }: {
   comida: Comida;
   nombreInicial: string;
   textoBoton: string;
   onAgregar: HojaAgregarManualProps['onAgregar'];
+  onFotoTabla: HojaAgregarManualProps['onFotoTabla'];
   onCerrar: () => void;
 }) {
   const [borrador, setBorrador] = useState<BorradorManual>({ ...BORRADOR_MANUAL_VACIO, nombre: nombreInicial });
@@ -139,6 +144,21 @@ function Contenido({
           <Ionicons name="close" size={20} color={colores.texto} />
         </Pressable>
       </View>
+
+      {onFotoTabla && (
+        <Pressable
+          onPress={() => onFotoTabla(comida, borrador.nombre.trim())}
+          style={({ pressed }) => [styles.fotoTabla, pressed && styles.presionadoFoto]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="camera-outline" size={20} color={colores.texto} />
+          <View style={styles.flex}>
+            <Text style={styles.textoFotoTabla}>Sacale foto a la tabla nutricional</Text>
+            <Text style={styles.detalleFotoTabla}>La leemos con IA y queda guardado en tus alimentos</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
+        </Pressable>
+      )}
 
       {/* Como la etiqueta: la porción arriba y los valores por porción abajo. */}
       <View style={styles.tabla}>
@@ -313,6 +333,17 @@ function FilaValor({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   presionado: { opacity: 0.85 },
+  presionadoFoto: { opacity: 0.85 },
+  fotoTabla: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radios.medio,
+    backgroundColor: colores.tarjetaElevada,
+  },
+  textoFotoTabla: { color: colores.texto, fontSize: 15, fontWeight: '800' },
+  detalleFotoTabla: { color: colores.textoSecundario, fontSize: 12, marginTop: 2 },
   fondo: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)' },
   hoja: { backgroundColor: colores.tarjeta, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '92%' },
   manija: { alignSelf: 'center', width: 40, height: 5, borderRadius: 3, backgroundColor: '#444', marginTop: 10 },
