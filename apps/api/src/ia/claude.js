@@ -2,7 +2,16 @@
 const { AnthropicError, APIError } = require('@anthropic-ai/sdk');
 const { zodOutputFormat } = require('@anthropic-ai/sdk/helpers/zod');
 const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto } = require('./esquemas');
-const { SISTEMA_COACH, SISTEMA_CONSEJO, SISTEMA_FOTO, MANUAL_COACH, contextoCoach, textoFoto } = require('./prompts');
+const {
+  SISTEMA_COACH,
+  SISTEMA_CONSEJO,
+  SISTEMA_FOTO,
+  SISTEMA_TEXTO,
+  MANUAL_COACH,
+  contextoCoach,
+  textoFoto,
+  textoTexto,
+} = require('./prompts');
 const { PEDIDO_CONSEJO, contextoConsejo } = require('./consejo');
 const { TEXTO_CATALOGO } = require('./catalogo');
 const { TEXTO_CASEROS } = require('./caseros');
@@ -96,6 +105,14 @@ function crearProveedorClaude({ clientePara, modeloFoto, modeloCoach, nombre = '
       // Instrucciones y lista de caseros son fijas: el punto de caché va al final de la lista.
       const system = [
         { type: 'text', text: SISTEMA_FOTO },
+        { type: 'text', text: TEXTO_CASEROS, cache_control: { type: 'ephemeral' } },
+      ];
+      return pedir(modeloFoto, system, messages, esquemaSalidaFoto);
+    },
+    analizarTexto(texto, { comida = null } = {}) {
+      const messages = [{ role: 'user', content: [{ type: 'text', text: textoTexto(texto, comida) }] }];
+      const system = [
+        { type: 'text', text: SISTEMA_TEXTO },
         { type: 'text', text: TEXTO_CASEROS, cache_control: { type: 'ephemeral' } },
       ];
       return pedir(modeloFoto, system, messages, esquemaSalidaFoto);

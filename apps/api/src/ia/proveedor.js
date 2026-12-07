@@ -3,6 +3,7 @@
 // Proveedor {
 //   nombre: string
 //   analizarFoto(imagen: Buffer, contexto: { comida: string | null }): Promise<Respuesta>
+//   analizarTexto(texto: string, contexto: { comida: string | null }): Promise<Respuesta>  (comida por voz)
 //   responderCoach(mensajes: { rol: 'usuario' | 'coach', texto: string }[], contexto: object): Promise<Respuesta>
 //   darConsejo(contexto: object, opciones: { consejosAnteriores: { fecha, texto }[], hora: number }): Promise<Respuesta>
 // }
