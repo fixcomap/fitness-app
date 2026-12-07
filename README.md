@@ -32,6 +32,20 @@ npm install
 npm start                     # escaneá el QR con Expo Go
 ```
 
+## Datos y licencias
+
+La app trae bases de alimentos en `apps/mobile/src/data/`:
+
+- `alimentosCaseros.json`: comidas caseras con valores de USDA FoodData Central (dominio público).
+- `comunesArgentina.json` y `offArgentina.json`: productos de Argentina sacados de
+  [Open Food Facts](https://world.openfoodfacts.org/), que están bajo la
+  [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Son bases derivadas y se
+  distribuyen bajo la misma licencia: se pueden usar, copiar y adaptar citando a Open Food Facts y compartiendo
+  las adaptaciones bajo la ODbL. Se regeneran con `npm run comunes-argentina` y `npm run off-argentina`.
+
+El detalle está en [`apps/mobile/src/data/LICENSE-DATOS.md`](apps/mobile/src/data/LICENSE-DATOS.md). La app lo
+muestra en Perfil → Acerca de. El resto del código no está bajo la ODbL.
+
 ## Calidad
 
 Cada paquete (`apps/api`, `apps/mobile`) tiene `npm run lint` y `npm test`. El pipeline los corre en cada PR.
