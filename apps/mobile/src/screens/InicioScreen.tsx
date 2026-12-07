@@ -210,7 +210,12 @@ export function InicioScreen({
         {config.registrarAgua && <TarjetaAguaChica onAbrir={() => onIrA('comida')} />}
 
         {/* Permiso del podómetro o aviso de Android */}
-        <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} onAbrirAjustes={fuente.abrirAjustes} />
+        <AvisoFuenteActividad
+          estado={estadoFuente}
+          fuente={fuente.nombre}
+          onPermitir={pedirPermiso}
+          onAbrirAjustes={fuente.abrirAjustes}
+        />
 
         {/* Entreno de hoy: la sesión en curso, la rutina del día o la armada; si no hay, invitación a armarla */}
         <View style={styles.entreno}>
