@@ -43,6 +43,7 @@ const CLAVE_PERMISO_SALUD_PEDIDO = 'permisoSaludPedido:v1';
 const CLAVE_PESOS = 'pesos:v1';
 const CLAVE_MEDICIONES = 'medicionesCuerpo:v1';
 const CLAVE_AGUA = 'agua:v1';
+const CLAVE_DIAS_ACTIVIDAD_FALSOS = 'diasActividadFalsos:v1';
 
 async function leerJson(clave: string): Promise<unknown> {
   try {
@@ -249,4 +250,15 @@ export async function leerPermisoSaludPedido(): Promise<boolean> {
 
 export async function guardarPermisoSaludPedido(): Promise<void> {
   await AsyncStorage.setItem(CLAVE_PERMISO_SALUD_PEDIDO, JSON.stringify(true));
+}
+
+// Solo en desarrollo: los días de pasos inventados por "Cargar datos falsos" (para poder sacarlos).
+export async function leerDiasActividadFalsos(): Promise<string[]> {
+  const datos = await leerJson(CLAVE_DIAS_ACTIVIDAD_FALSOS);
+  return Array.isArray(datos) ? datos.filter((d): d is string => typeof d === 'string') : [];
+}
+
+export async function guardarDiasActividadFalsos(dias: readonly string[]): Promise<void> {
+  if (dias.length === 0) await AsyncStorage.removeItem(CLAVE_DIAS_ACTIVIDAD_FALSOS);
+  else await AsyncStorage.setItem(CLAVE_DIAS_ACTIVIDAD_FALSOS, JSON.stringify(dias));
 }
