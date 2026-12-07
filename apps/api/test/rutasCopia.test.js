@@ -235,6 +235,76 @@ test('topes: una sección o la cuenta entera de más, 413; lo que ya estaba qued
   );
 });
 
+test('tope de la cuenta con subidas simultáneas: no se pasa nunca', async () => {
+  const topes = { seccion: 3000, cuenta: 4000, secciones: 300 };
+  await conCopia(
+    async ({ db, ana, comoAna }) => {
+      // Cada una entra sola (~1,5 kb), pero las cinco juntas no entran en los 4 kb de la cuenta.
+      const nombres = ['rutinas', 'entrenos', 'pesos', 'medidas', 'pasos'];
+      const respuestas = await Promise.all(nombres.map((n) => comoAna.put(`/copia/${n}`, { version: 0, datos: alAzar(1500) })));
+      const estados = respuestas.map((r) => r.status).sort();
+      assert.deepStrictEqual(estados, [200, 200, 413, 413, 413]);
+      assert.ok(respuestas.filter((r) => r.status === 413).every((r) => r.body.motivo === 'cuenta'));
+      const { rows } = await db.query('SELECT coalesce(sum(bytes), 0)::int AS total FROM copia_secciones WHERE cuenta = $1', [ana.id]);
+      assert.ok(rows[0].total <= topes.cuenta);
+    },
+    { topes },
+  );
+});
+
+// Un pool que anota las consultas, para ver que el guardado bloquea la cuenta dentro de una transacción.
+function poolQueAnota({ fallarEn = null } = {}) {
+  const consultas = [];
+  let soltadas = 0;
+  const cliente = {
+    query: async (sql) => {
+      const texto = sql.replace(/\s+/g, ' ').trim();
+      consultas.push(texto);
+      if (fallarEn && texto.startsWith(fallarEn)) throw new Error('falla de prueba');
+      if (texto.startsWith('SELECT id FROM cuentas')) return { rows: [{ id: 'c' }], rowCount: 1 };
+      if (texto.startsWith('INSERT') || texto.startsWith('UPDATE')) return { rows: [{ version: 1, actualizada: new Date() }], rowCount: 1 };
+      return { rows: [], rowCount: 0 };
+    },
+    release: () => soltadas++,
+  };
+  return {
+    pool: { query: cliente.query, connect: async () => cliente },
+    consultas,
+    soltadas: () => soltadas,
+  };
+}
+
+test('guardar bloquea la fila de la cuenta (FOR UPDATE) antes de mirar el tope, en una transacción', async () => {
+  const anota = poolQueAnota();
+  const copia = crearCopia(anota.pool, CONFIG_COPIA);
+  assert.strictEqual((await copia.guardar('c', 'perfil', 0, PERFIL)).resultado, 'ok');
+  const resumen = anota.consultas.map((c) => c.split(' ').slice(0, 2).join(' '));
+  assert.deepStrictEqual(resumen, ['BEGIN', 'SELECT id', 'SELECT seccion,', 'INSERT INTO', 'COMMIT']);
+  assert.match(anota.consultas[1], /FROM cuentas WHERE id = \$1 FOR UPDATE$/);
+  assert.strictEqual(anota.soltadas(), 1);
+
+  // Si algo falla adentro, ROLLBACK y la conexión vuelve al pool.
+  const falla = poolQueAnota({ fallarEn: 'INSERT' });
+  await assert.rejects(crearCopia(falla.pool, CONFIG_COPIA).guardar('c', 'perfil', 0, PERFIL), /falla de prueba/);
+  assert.strictEqual(falla.consultas.at(-1), 'ROLLBACK');
+  assert.strictEqual(falla.soltadas(), 1);
+});
+
+test('DELETE /copia/:seccion la borra (solo de la cuenta de la sesión); 204 aunque no esté', async () => {
+  await conCopia(async ({ comoAna, comoBeto }) => {
+    const mes = encodeURIComponent('comidas:2026-01');
+    await comoAna.put(`/copia/${mes}`, { version: 0, datos: [{ id: 'c1' }] });
+    await comoBeto.put(`/copia/${mes}`, { version: 0, datos: [{ id: 'b1' }] });
+    assert.strictEqual((await comoAna.del(`/copia/${mes}`)).status, 204);
+    assert.strictEqual((await comoAna.get(`/copia/${mes}`)).status, 404);
+    assert.strictEqual((await comoBeto.get(`/copia/${mes}`)).status, 200);
+    assert.strictEqual((await comoAna.del(`/copia/${mes}`)).status, 204);
+    // Se puede volver a crear desde la versión 0.
+    assert.strictEqual((await comoAna.put(`/copia/${mes}`, { version: 0, datos: [] })).status, 200);
+    assert.strictEqual((await comoAna.del('/copia/NO_VALE')).status, 400);
+  });
+});
+
 test('borrar la cuenta borra su copia, y no la de otra', async () => {
   await conCopia(async ({ db, comoAna, comoBeto, beto }) => {
     await comoAna.put('/copia/perfil', { version: 0, datos: PERFIL });

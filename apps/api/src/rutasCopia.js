@@ -2,6 +2,7 @@
 //   GET /copia             las secciones con su versión, sin los datos
 //   GET /copia/:seccion    los datos de una sección
 //   PUT /copia/:seccion    { version, datos }: guarda si version es la que hay (0 si es nueva); si no, 409
+//   DELETE /copia/:seccion la borra (la app borra los meses que el celu ya descartó por viejos): 204, estuviera o no
 // auth: las cuentas (ver cuentas/) y copia: el almacén (ver copia/), o null si están apagadas (503).
 // Leen su propio cuerpo, más grande que el límite general de 10 kb: van antes de express.json en app.js.
 const express = require('express');
@@ -64,6 +65,11 @@ function crearRutasCopia({ auth, copia, limites }) {
       return res.status(413).json({ error: MENSAJES.grande, motivo: guardado.tope });
     }
     res.json({ version: guardado.version, actualizada: guardado.actualizada });
+  });
+
+  router.delete('/copia/:seccion', seccionValida, async (req, res) => {
+    await copia.borrar(req.cuenta, req.params.seccion);
+    res.status(204).end();
   });
 
   return router;

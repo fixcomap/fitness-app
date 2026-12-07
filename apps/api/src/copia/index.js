@@ -2,6 +2,22 @@
 // cuenta, que sale siempre de la sesión: con la sesión de una cuenta no se lee ni se pisa la copia de otra.
 const { cifrar, descifrar } = require('./cifrado');
 
+// Corre tarea(cliente) en una transacción, con una conexión del pool para ella sola. Si algo falla, ROLLBACK.
+async function enTransaccion(pool, tarea) {
+  const cliente = await pool.connect();
+  try {
+    await cliente.query('BEGIN');
+    const resultado = await tarea(cliente);
+    await cliente.query('COMMIT');
+    return resultado;
+  } catch (error) {
+    await cliente.query('ROLLBACK').catch(() => {});
+    throw error;
+  } finally {
+    cliente.release();
+  }
+}
+
 // Lo que ocupan los datos ya comprimidos y cifrados. Por sección y por cuenta; secciones, para que no se
 // pueda llenar la tabla de filas chiquitas.
 const TOPES_COPIA = { seccion: 512 * 1024, cuenta: 2 * 1024 * 1024, secciones: 300 };
@@ -11,11 +27,6 @@ const FORMATO_SECCION = /^[a-z][a-z0-9-]{0,29}(:\d{4}-\d{2})?$/;
 const esSeccion = (texto) => typeof texto === 'string' && FORMATO_SECCION.test(texto);
 
 function crearCopia(pool, { clave, claveVersion }, topes = TOPES_COPIA) {
-  async function versionActual(cuenta, seccion) {
-    const { rows } = await pool.query('SELECT version FROM copia_secciones WHERE cuenta = $1 AND seccion = $2', [cuenta, seccion]);
-    return rows[0]?.version ?? 0;
-  }
-
   return {
     // Las secciones de la cuenta, sin los datos: lo que la app compara con sus versiones.
     async listar(cuenta) {
@@ -43,39 +54,53 @@ function crearCopia(pool, { clave, claveVersion }, topes = TOPES_COPIA) {
     //   { resultado: 'ok', version, actualizada }  con la versión nueva;
     //   { resultado: 'conflicto', version }        si otro celu subió antes: version es la que hay ahora;
     //   { resultado: 'grande', tope }              si pasa el tope de la sección o el de la cuenta.
+    // Todo en una transacción que bloquea la fila de la cuenta (FOR UPDATE): dos subidas a la vez de la misma
+    // cuenta, aunque sean de secciones distintas, se hacen una después de la otra, y la segunda ya ve lo que
+    // guardó la primera. Así el tope de la cuenta no se pasa nunca.
     async guardar(cuenta, seccion, version, valor) {
       const cifrado = cifrar(clave, { cuenta, seccion }, valor);
       const bytes = cifrado.datos.length;
       if (bytes > topes.seccion) return { resultado: 'grande', tope: 'seccion' };
 
-      // Una sola consulta: la versión y el tope de la cuenta se chequean en el mismo momento en que se guarda.
-      // (Dos secciones distintas guardadas a la vez pueden pasar el tope por poco: es un tope de cuidado.)
-      const params = [cuenta, seccion, cifrado.datos, cifrado.iv, claveVersion, bytes, topes.cuenta];
-      const { rows } =
-        version === 0
-          ? await pool.query(
-              `INSERT INTO copia_secciones (cuenta, seccion, version, datos, iv, clave_version, bytes)
-               SELECT $1, $2, 1, $3, $4, $5, $6
-               WHERE (SELECT coalesce(sum(bytes), 0) FROM copia_secciones WHERE cuenta = $1) + $6::int <= $7::int
-                 AND (SELECT count(*) FROM copia_secciones WHERE cuenta = $1) < $8::int
-               ON CONFLICT (cuenta, seccion) DO NOTHING
-               RETURNING version, actualizada`,
-              [...params, topes.secciones],
-            )
-          : await pool.query(
+      return enTransaccion(pool, async (cliente) => {
+        const { rows: bloqueada } = await cliente.query('SELECT id FROM cuentas WHERE id = $1 FOR UPDATE', [cuenta]);
+        if (bloqueada.length === 0) throw new Error('La cuenta no existe');
+
+        const { rows: secciones } = await cliente.query('SELECT seccion, version, bytes FROM copia_secciones WHERE cuenta = $1', [
+          cuenta,
+        ]);
+        const actual = secciones.find((s) => s.seccion === seccion);
+        if ((actual?.version ?? 0) !== version) return { resultado: 'conflicto', version: actual?.version ?? 0 };
+        // El tope cuenta lo que quedaría: sin la versión anterior de esta sección.
+        const otras = secciones.filter((s) => s.seccion !== seccion);
+        const ocupado = otras.reduce((total, s) => total + s.bytes, 0);
+        if (ocupado + bytes > topes.cuenta || (!actual && otras.length >= topes.secciones)) {
+          return { resultado: 'grande', tope: 'cuenta' };
+        }
+
+        const params = [cuenta, seccion, cifrado.datos, cifrado.iv, claveVersion, bytes];
+        const { rows } = actual
+          ? await cliente.query(
               `UPDATE copia_secciones
                SET version = version + 1, datos = $3, iv = $4, clave_version = $5, bytes = $6, actualizada = now()
-               WHERE cuenta = $1 AND seccion = $2 AND version = $8::int
-                 AND (SELECT coalesce(sum(bytes), 0) FROM copia_secciones WHERE cuenta = $1 AND seccion <> $2) + $6::int <= $7::int
+               WHERE cuenta = $1 AND seccion = $2
                RETURNING version, actualizada`,
-              [...params, version],
+              params,
+            )
+          : await cliente.query(
+              `INSERT INTO copia_secciones (cuenta, seccion, version, datos, iv, clave_version, bytes)
+               VALUES ($1, $2, 1, $3, $4, $5, $6)
+               RETURNING version, actualizada`,
+              params,
             );
-      if (rows[0]) return { resultado: 'ok', version: rows[0].version, actualizada: rows[0].actualizada };
+        return { resultado: 'ok', version: rows[0].version, actualizada: rows[0].actualizada };
+      });
+    },
 
-      // No se guardó: o la versión no era la de ahora, o no entraba en la cuenta.
-      const actual = await versionActual(cuenta, seccion);
-      if (actual !== version) return { resultado: 'conflicto', version: actual };
-      return { resultado: 'grande', tope: 'cuenta' };
+    // Borra una sección (la app borra los meses que ya descartó por viejos). true si estaba.
+    async borrar(cuenta, seccion) {
+      const { rowCount } = await pool.query('DELETE FROM copia_secciones WHERE cuenta = $1 AND seccion = $2', [cuenta, seccion]);
+      return rowCount > 0;
     },
   };
 }
