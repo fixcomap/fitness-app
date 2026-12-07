@@ -28,6 +28,7 @@ import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { programarRecordatorioResumen } from '../lib/avisoResumen';
 import { useAgua } from '../estado/Agua';
+import { useCuenta } from '../estado/Cuenta';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
 import { usePeso } from '../estado/Peso';
@@ -78,7 +79,15 @@ const URL_FIXCOMAP = 'https://fixcomap.com';
 const VERSION = Constants.expoConfig?.version ?? '';
 
 // Perfil: datos personales, metas, videos reportados, suscripción y pie.
-export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; onAbrirPeso: () => void }) {
+export function PerfilScreen({
+  onVolver,
+  onAbrirPeso,
+  onAbrirEntrar,
+}: {
+  onVolver: () => void;
+  onAbrirPeso: () => void;
+  onAbrirEntrar: () => void;
+}) {
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { guardar } = usePerfil();
@@ -127,6 +136,10 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
           </View>
           <Text style={styles.nombre}>{perfil.nombre}</Text>
         </View>
+
+        <Seccion titulo="Tu cuenta">
+          <TarjetaCuenta onAbrirEntrar={onAbrirEntrar} />
+        </Seccion>
 
         <Seccion titulo="Datos personales">
           {/* key: si se guarda, el formulario arranca de nuevo con lo guardado */}
@@ -286,6 +299,40 @@ export function PerfilScreen({ onVolver, onAbrirPeso }: { onVolver: () => void; 
         </Modal>
       )}
     </KeyboardAvoidingView>
+  );
+}
+
+// Sin sesión: para qué sirve la cuenta y el botón para entrar. Con sesión: el email.
+function TarjetaCuenta({ onAbrirEntrar }: { onAbrirEntrar: () => void }) {
+  const { lista, sesion } = useCuenta();
+  if (!lista) return null;
+  if (sesion) {
+    return (
+      <View style={[styles.tarjeta, styles.filaEnlace]}>
+        <Ionicons name="person-circle-outline" size={28} color={colores.texto} />
+        <View style={styles.flex}>
+          <Text style={styles.textoEnlace} numberOfLines={1}>
+            {sesion.cuenta.email ?? 'Sesión iniciada'}
+          </Text>
+          <Text style={styles.ayuda}>Sesión iniciada en este celu.</Text>
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={styles.tarjeta}>
+      <Text style={styles.ayuda}>
+        Con una cuenta vas a poder guardar una copia de tus datos para no perderlos si cambiás de celu. Es opcional:
+        sin cuenta, la app funciona igual.
+      </Text>
+      <Pressable
+        onPress={onAbrirEntrar}
+        style={({ pressed }) => [styles.botonGuardar, styles.botonCuenta, pressed && styles.presionado]}
+        accessibilityRole="button"
+      >
+        <Text style={styles.textoGuardar}>Crear cuenta o iniciar sesión</Text>
+      </Pressable>
+    </View>
   );
 }
 
@@ -680,6 +727,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   textoGuardar: { color: colores.texto, fontSize: 16, fontWeight: '800' },
+  botonCuenta: { marginTop: espacios.m },
   botonBorrar: {
     marginTop: espacios.m,
     height: 52,

@@ -17,6 +17,8 @@ export type RaizParamList = {
   // Sin id: rutina nueva (con `dia` ya marcado, si viene).
   EditarRutina: { id?: string; dia?: DiaSemana } | undefined;
   Perfil: undefined;
+  // Crear cuenta o iniciar sesión (código por mail).
+  Entrar: undefined;
   Peso: undefined;
   Medidas: undefined;
   TuSemana: undefined;
