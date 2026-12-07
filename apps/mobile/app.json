@@ -68,7 +68,15 @@
           "backgroundColor": "#E8361F"
         }
       ],
-      "expo-font"
+      "expo-font",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Leemos tus pasos de Salud para contar tu actividad y, si activás la sincronización del peso en Perfil, tus pesos para seguir tu tendencia. Si usás el coach, le mandamos tu total de pasos de cada día y la tendencia de tu peso.",
+          "NSHealthUpdateUsageDescription": "Si activás la sincronización del peso en Perfil, guardamos en Salud el peso que anotás en la app.",
+          "background": false
+        }
+      ]
     ],
     "extra": {
       "eas": {
