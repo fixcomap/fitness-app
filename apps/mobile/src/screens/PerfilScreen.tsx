@@ -55,8 +55,7 @@ import {
   leerVideosReportados,
 } from '../lib/almacenamiento';
 import { DIAS_FALSOS, generarDatosFalsos, quitarDatosFalsos, sumarDatosFalsos, type DatosApp } from '../lib/datosFalsos';
-import { cancelarAvisoDescanso } from '../lib/avisoDescanso';
-import { cancelarRecordatorioPeso } from '../lib/avisoPeso';
+import { cancelarTodosLosAvisos } from '../lib/avisos';
 import { borrarMisDatos, mensajeErrorBorrado } from '../lib/borrarDatos';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
 import {
@@ -432,8 +431,7 @@ function BorrarMisDatos() {
         borrarEnServidor: () => cliente.borrarUsuario(),
         borrarEnCelu: () =>
           reiniciar(async () => {
-            await cancelarAvisoDescanso();
-            await cancelarRecordatorioPeso();
+            await cancelarTodosLosAvisos();
             await borrarTodoEnCelu();
           }),
       });
