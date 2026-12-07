@@ -22,6 +22,7 @@ import type { SesionArmada, SesionEnCurso, SesionGuardada } from './entreno/tipo
 import { leerCargasGuardadas, type CargaPasos } from './pasosManuales';
 import { leerDescartados } from './salud/pesoSalud';
 import { leerReportesGuardados, type VideoReportado } from './videosReportados';
+import { avisarCambio } from './copia/cambios';
 
 const CLAVE_CARGAS = 'pasosManuales:v1';
 const CLAVE_CONFIGURACION = 'configuracion:v1';
@@ -46,6 +47,7 @@ const CLAVE_PESOS_SALUD_DESCARTADOS = 'pesosSaludDescartados:v1';
 const CLAVE_MEDICIONES = 'medicionesCuerpo:v1';
 const CLAVE_AGUA = 'agua:v1';
 const CLAVE_DIAS_ACTIVIDAD_FALSOS = 'diasActividadFalsos:v1';
+const CLAVE_COPIA = 'copia:v1';
 
 async function leerJson(clave: string): Promise<unknown> {
   try {
@@ -62,6 +64,7 @@ export async function leerCargas(): Promise<CargaPasos[]> {
 
 export async function guardarCargas(cargas: readonly CargaPasos[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_CARGAS, JSON.stringify(cargas));
+  avisarCambio();
 }
 
 export async function leerConfiguracionGuardada(): Promise<Configuracion> {
@@ -70,6 +73,7 @@ export async function leerConfiguracionGuardada(): Promise<Configuracion> {
 
 export async function guardarConfiguracion(config: Configuracion): Promise<void> {
   await AsyncStorage.setItem(CLAVE_CONFIGURACION, JSON.stringify(config));
+  avisarCambio();
 }
 
 export async function leerHistorial(): Promise<RegistroDia[]> {
@@ -112,6 +116,7 @@ export async function leerHistorialEntreno(): Promise<SesionGuardada[]> {
 
 export async function guardarHistorialEntreno(historial: readonly SesionGuardada[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_HISTORIAL_ENTRENO, JSON.stringify(historial));
+  avisarCambio();
 }
 
 // null si todavía no hay perfil (primera vez) o el guardado no es válido.
@@ -121,6 +126,7 @@ export async function leerPerfil(): Promise<PerfilUsuario | null> {
 
 export async function guardarPerfil(perfil: PerfilUsuario): Promise<void> {
   await AsyncStorage.setItem(CLAVE_PERFIL, JSON.stringify(perfil));
+  avisarCambio();
 }
 
 export async function leerRutinas(): Promise<Rutina[]> {
@@ -129,6 +135,7 @@ export async function leerRutinas(): Promise<Rutina[]> {
 
 export async function guardarRutinas(rutinas: readonly Rutina[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_RUTINAS, JSON.stringify(rutinas));
+  avisarCambio();
 }
 
 export async function leerDiarioComidas(): Promise<RegistroComida[]> {
@@ -137,6 +144,7 @@ export async function leerDiarioComidas(): Promise<RegistroComida[]> {
 
 export async function guardarDiarioComidas(registros: readonly RegistroComida[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_DIARIO_COMIDAS, JSON.stringify(registros));
+  avisarCambio();
 }
 
 // Productos envasados ya usados (para escanearlos o buscarlos sin internet).
@@ -155,6 +163,7 @@ export async function leerAlimentosPropios(): Promise<Alimento[]> {
 
 export async function guardarAlimentosPropios(propios: readonly Alimento[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_ALIMENTOS_PROPIOS, JSON.stringify(propios));
+  avisarCambio();
 }
 
 // Alimentos marcados con la estrella, el último marcado primero.
@@ -164,6 +173,7 @@ export async function leerAlimentosFavoritos(): Promise<Alimento[]> {
 
 export async function guardarAlimentosFavoritos(favoritos: readonly Alimento[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos));
+  avisarCambio();
 }
 
 // ID de dispositivo para la API (X-Dispositivo): se crea la primera vez y queda guardado.
@@ -191,6 +201,7 @@ export async function leerPesos(): Promise<RegistroPeso[]> {
 
 export async function guardarPesos(pesos: readonly RegistroPeso[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_PESOS, JSON.stringify(pesos));
+  avisarCambio();
 }
 
 // Los ids en Apple Salud de los pesos importados que se borraron o reemplazaron en la app (no se vuelven a traer).
@@ -209,6 +220,7 @@ export async function leerMediciones(): Promise<MedicionCuerpo[]> {
 
 export async function guardarMediciones(mediciones: readonly MedicionCuerpo[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_MEDICIONES, JSON.stringify(mediciones));
+  avisarCambio();
 }
 
 // El agua del día, toma por toma.
@@ -218,6 +230,7 @@ export async function leerAgua(): Promise<TomaAgua[]> {
 
 export async function guardarAgua(tomas: readonly TomaAgua[]): Promise<void> {
   await AsyncStorage.setItem(CLAVE_AGUA, JSON.stringify(tomas));
+  avisarCambio();
 }
 
 // "Borrar mis datos": todo lo que la app guardó en el celu, incluido el ID de dispositivo
@@ -272,4 +285,13 @@ export async function leerDiasActividadFalsos(): Promise<string[]> {
 export async function guardarDiasActividadFalsos(dias: readonly string[]): Promise<void> {
   if (dias.length === 0) await AsyncStorage.removeItem(CLAVE_DIAS_ACTIVIDAD_FALSOS);
   else await AsyncStorage.setItem(CLAVE_DIAS_ACTIVIDAD_FALSOS, JSON.stringify(dias));
+}
+
+// Lo que el celu recuerda de la copia en la nube (lib/copia/estado.ts lo valida contra la cuenta).
+export async function leerEstadoCopiaGuardado(): Promise<unknown> {
+  return leerJson(CLAVE_COPIA);
+}
+
+export async function guardarEstadoCopia(estado: unknown): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_COPIA, JSON.stringify(estado));
 }

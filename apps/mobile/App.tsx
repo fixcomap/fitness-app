@@ -7,6 +7,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { ProveedorAgua } from './src/estado/Agua';
 import { ProveedorComidas } from './src/estado/Comidas';
+import { ProveedorCopia } from './src/estado/Copia';
 import { ProveedorCuenta } from './src/estado/Cuenta';
 import { ProveedorDatosDelDia } from './src/estado/DatosDelDia';
 import { ProveedorEntreno } from './src/estado/Entreno';
@@ -64,9 +65,11 @@ export default function App() {
       <ErrorBoundary>
         <ProveedorReinicio>
           <ProveedorCuenta>
-            <ProveedorPerfil>
-              <Puerta />
-            </ProveedorPerfil>
+            <ProveedorCopia>
+              <ProveedorPerfil>
+                <Puerta />
+              </ProveedorPerfil>
+            </ProveedorCopia>
           </ProveedorCuenta>
         </ProveedorReinicio>
       </ErrorBoundary>
