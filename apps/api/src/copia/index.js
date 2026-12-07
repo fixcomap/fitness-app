@@ -96,6 +96,12 @@ function crearCopia(pool, { clave, claveVersion }, topes = TOPES_COPIA) {
         return { resultado: 'ok', version: rows[0].version, actualizada: rows[0].actualizada };
       });
     },
+
+    // Borra una sección (la app borra los meses que ya descartó por viejos). true si estaba.
+    async borrar(cuenta, seccion) {
+      const { rowCount } = await pool.query('DELETE FROM copia_secciones WHERE cuenta = $1 AND seccion = $2', [cuenta, seccion]);
+      return rowCount > 0;
+    },
   };
 }
 

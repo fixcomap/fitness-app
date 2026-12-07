@@ -290,6 +290,21 @@ test('guardar bloquea la fila de la cuenta (FOR UPDATE) antes de mirar el tope, 
   assert.strictEqual(falla.soltadas(), 1);
 });
 
+test('DELETE /copia/:seccion la borra (solo de la cuenta de la sesión); 204 aunque no esté', async () => {
+  await conCopia(async ({ comoAna, comoBeto }) => {
+    const mes = encodeURIComponent('comidas:2026-01');
+    await comoAna.put(`/copia/${mes}`, { version: 0, datos: [{ id: 'c1' }] });
+    await comoBeto.put(`/copia/${mes}`, { version: 0, datos: [{ id: 'b1' }] });
+    assert.strictEqual((await comoAna.del(`/copia/${mes}`)).status, 204);
+    assert.strictEqual((await comoAna.get(`/copia/${mes}`)).status, 404);
+    assert.strictEqual((await comoBeto.get(`/copia/${mes}`)).status, 200);
+    assert.strictEqual((await comoAna.del(`/copia/${mes}`)).status, 204);
+    // Se puede volver a crear desde la versión 0.
+    assert.strictEqual((await comoAna.put(`/copia/${mes}`, { version: 0, datos: [] })).status, 200);
+    assert.strictEqual((await comoAna.del('/copia/NO_VALE')).status, 400);
+  });
+});
+
 test('borrar la cuenta borra su copia, y no la de otra', async () => {
   await conCopia(async ({ db, comoAna, comoBeto, beto }) => {
     await comoAna.put('/copia/perfil', { version: 0, datos: PERFIL });
