@@ -4,8 +4,10 @@ const { crearApp } = require('./app');
 
 const { crearProveedor } = require('./ia');
 const { crearLimpieza, programarLimpieza } = require('./limpieza');
+const { crearAuth, crearLimpiezaCuentas } = require('./cuentas');
 
-const app =crearApp({ pool, ia: crearProveedor(config.ia), limitesDiarios: config.ia.limitesDiarios });
+const auth = crearAuth(pool, config.cuentas);
+const app = crearApp({ pool, ia: crearProveedor(config.ia), limitesDiarios: config.ia.limitesDiarios, auth });
 
 const servidor = app.listen(config.puerto, () => {
   console.log(`API escuchando en el puerto ${config.puerto}`);
@@ -15,10 +17,21 @@ const servidor = app.listen(config.puerto, () => {
       ? `IA: ${ia.proveedor} (foto: ${ia.modeloFoto}, coach: ${ia.modeloCoach})`
       : `IA apagada: ${ia.motivo}`,
   );
+  const { cuentas } = config;
+  console.log(
+    !cuentas.activas
+      ? `Cuentas apagadas: ${cuentas.motivo}`
+      : `Cuentas: mails ${cuentas.mail.proveedor ? `con ${cuentas.mail.proveedor}` : `apagados (${cuentas.mail.motivo})`}`,
+  );
 });
 
-// Uso diario de más de 90 días: se borra al arrancar y una vez por día.
-const frenarLimpieza = programarLimpieza(crearLimpieza(pool));
+// Uso diario de más de 90 días y lo vencido de las cuentas: se borra al arrancar y una vez por día.
+const limpiarUso = crearLimpieza(pool);
+const limpiarCuentas = crearLimpiezaCuentas(pool);
+const frenarLimpieza = programarLimpieza(async () => {
+  await limpiarUso();
+  await limpiarCuentas();
+});
 
 // Cloud Run manda SIGTERM antes de apagar la instancia: cerrar ordenado
 process.on('SIGTERM', () => {

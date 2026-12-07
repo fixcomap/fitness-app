@@ -5,17 +5,20 @@ const { LIMITES, SALTOS_PROXY, crearLimitador } = require('./limites');
 const { crearUsoDiario } = require('./uso');
 const { crearRutasIa } = require('./rutasIa');
 const { crearRutasUsuario } = require('./rutasUsuario');
+const { crearRutasCuentas } = require('./rutasCuentas');
 const { LIMITES_DIARIOS_POR_DEFECTO } = require('./ia/config');
 
 // limites: para que los tests usen otros números; por defecto, los de limites.js.
 // ia: el proveedor de IA (ia/index.js), o null si está apagada.
 // uso: el uso diario de la IA (uso.js); por defecto, en la base.
+// auth: las cuentas ({ codigos, mailer, sesiones, cuentas }, ver cuentas/), o null si están apagadas.
 function crearApp({
   pool,
   limites = {},
   ia = null,
   uso = crearUsoDiario(pool),
   limitesDiarios = LIMITES_DIARIOS_POR_DEFECTO,
+  auth = null,
 }) {
   const todosLosLimites = { ...LIMITES, ...limites };
   const app = express();
@@ -34,6 +37,8 @@ function crearApp({
   app.use(crearRutasUsuario({ uso }));
 
   app.use(express.json({ limit: '10kb' }));
+
+  app.use(crearRutasCuentas({ auth, limites: todosLosLimites }));
 
   // Health del deploy: si la API no ve la base, el deploy falla
   app.get('/salud', crearLimitador(todosLosLimites.salud), async (_req, res) => {
