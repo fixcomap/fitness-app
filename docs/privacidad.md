@@ -34,6 +34,7 @@ Solo cuando usás alguna de estas funciones:
 | Función | Qué se envía | Para qué |
 |---|---|---|
 | **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
+| **Decir lo que comiste** | El texto que escribís o dictás con el micrófono del teclado y la comida del día a la que corresponde | Interpretar qué comiste y sus calorías. El dictado lo hace el teclado de tu celu, no la app: a nosotros nos llega solo el texto |
 | **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos o los trajiste de Apple Salud); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
 | **Consejo del día** | El resumen de los últimos 7 días y del perfil, sin el peso, el agua, el resumen semanal ni la meta que se ajusta sola; la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
 | **Crear cuenta o iniciar sesión** | Tu email, el código que te mandamos por mail y el tipo de celu (iPhone o Android) | Mandarte el código para entrar, crear la cuenta si no existe y abrir la sesión en ese celu |
@@ -57,7 +58,7 @@ En nuestra base de datos guardamos solamente:
 - mientras dura un código para entrar: el código y tu email, guardados como una huella con clave (HMAC), no en claro, y cuántas veces se probó;
 - cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir.
 
-**No guardamos** tus fotos, tus mensajes, las respuestas del coach ni tus datos de perfil. Las fotos y los mensajes se procesan en el momento y se descartan.
+**No guardamos** tus fotos, lo que decís que comiste, tus mensajes, las respuestas del coach ni tus datos de perfil. Las fotos y los mensajes se procesan en el momento y se descartan.
 
 Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes, tus fotos, tu email ni los códigos para entrar.
 
@@ -83,7 +84,7 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 ## 7. Cuánto tiempo guardamos los datos
 
 - **En tu celular:** hasta que los borres desde la app o la desinstales.
-- **Fotos y mensajes enviados al coach:** nosotros no los guardamos: se procesan y se descartan. El proveedor de IA los conserva según sus términos (ver la sección 5): con la API de Anthropic, hasta 30 días.
+- **Fotos, lo que decís que comiste y mensajes enviados al coach:** nosotros no los guardamos: se procesan y se descartan. El proveedor de IA los conserva según sus términos (ver la sección 5): con la API de Anthropic, hasta 30 días.
 - **Contadores de uso:** 90 días. Después se borran solos, y también el identificador si no usaste el coach ni la foto en ese tiempo.
 - **Logs del servidor:** 30 días. No incluyen tu peso, tu resumen semanal ni ningún otro dato del contexto que se manda al coach.
 - **Cuenta:** hasta que la borres desde la app.
