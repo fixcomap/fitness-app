@@ -1,4 +1,5 @@
 import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/native';
+import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -14,6 +15,7 @@ import { ProveedorPeso } from './src/estado/Peso';
 import { ProveedorReinicio } from './src/estado/Reinicio';
 import { Raiz } from './src/navigation/Raiz';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { archivosFuentes } from './src/theme/estilo';
 import { colores } from './src/theme/tema';
 
 const tema: Theme = {
@@ -31,7 +33,9 @@ const tema: Theme = {
 // Sin perfil guardado (primera vez), el onboarding; con perfil, la app.
 function Puerta() {
   const { listo, perfil, guardar } = usePerfil();
-  if (!listo) return <View style={{ flex: 1, backgroundColor: colores.fondo }} />;
+  // Si la tipografía de los títulos no carga, se sigue igual con la del sistema.
+  const [fuentesCargadas, errorFuentes] = useFonts(archivosFuentes);
+  if (!listo || (!fuentesCargadas && !errorFuentes)) return <View style={{ flex: 1, backgroundColor: colores.fondo }} />;
   if (!perfil) return <OnboardingScreen onListo={guardar} />;
   return (
     <ProveedorDatosDelDia>
