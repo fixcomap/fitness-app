@@ -4,6 +4,7 @@
 import { Platform } from 'react-native';
 
 import type { ApiSaludPasos } from '../actividad/fuenteAppleSalud';
+import type { ApiPesoSalud } from './sincronizarPeso';
 
 type ModuloHealthKit = typeof import('@kingstinct/react-native-healthkit');
 
@@ -32,5 +33,37 @@ export function apiSaludPasos(): ApiSaludPasos | null {
     queryStatisticsForQuantity: (tipo, estadisticas, opciones) => hk.queryStatisticsForQuantity(tipo, estadisticas, opciones),
     queryStatisticsCollectionForQuantity: (tipo, estadisticas, ancla, intervalo, opciones) =>
       hk.queryStatisticsCollectionForQuantity(tipo, estadisticas, ancla, intervalo, opciones),
+  };
+}
+
+// El peso (BodyMass, en kg): leer y escribir, nada más. Los que escribió esta app se reconocen porque su origen
+// en Salud es la app.
+const PESO_SALUD = 'HKQuantityTypeIdentifierBodyMass';
+
+export function apiPesoSalud(): ApiPesoSalud | null {
+  const hk = moduloHealthKit();
+  if (!hk) return null;
+  return {
+    disponible: () => hk.isHealthDataAvailableAsync(),
+    pedirPermiso: () => hk.requestAuthorization({ toRead: [PESO_SALUD], toShare: [PESO_SALUD] }),
+    leer: async (desde) => {
+      const app = hk.currentAppSource().bundleIdentifier;
+      const muestras = await hk.queryQuantitySamples(PESO_SALUD, {
+        limit: 0, // todas
+        unit: 'kg',
+        ascending: true,
+        filter: { date: { startDate: desde } },
+      });
+      return muestras.map((m) => ({
+        uuid: m.uuid,
+        kg: m.quantity,
+        medido: m.startDate.toISOString(),
+        deLaApp: m.sourceRevision?.source.bundleIdentifier === app,
+      }));
+    },
+    escribir: async (kg, medido) => (await hk.saveQuantitySample(PESO_SALUD, 'kg', kg, medido, medido))?.uuid ?? null,
+    borrar: async (uuid) => {
+      await hk.deleteObjects(PESO_SALUD, { uuid });
+    },
   };
 }
