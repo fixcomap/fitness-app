@@ -176,6 +176,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": true,
@@ -203,6 +204,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": true,
@@ -230,6 +232,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": true,
@@ -257,6 +260,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": true,
@@ -365,6 +369,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -450,6 +455,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -477,6 +483,7 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -507,6 +514,8 @@
     "sinonimos": [
       "pollo a la plancha"
     ],
+    "estado": "cocido",
+    "par": "pechuga-cruda",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -514,6 +523,38 @@
         {
           "fdcId": 171477,
           "descripcion": "Chicken, broilers or fryers, breast, meat only, cooked, roasted",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "pechuga-cruda",
+    "nombre": "Pechuga de pollo cruda",
+    "kcal": 120,
+    "proteinas": 22.5,
+    "carbos": 0,
+    "grasas": 2.6,
+    "porciones": [
+      {
+        "nombre": "pechuga",
+        "plural": "pechugas",
+        "gramos": 230,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "pollo crudo"
+    ],
+    "estado": "crudo",
+    "par": "pechuga-plancha",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 171077,
+          "descripcion": "Chicken, broiler or fryers, breast, skinless, boneless, meat only, raw",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -534,6 +575,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "carne-picada-cruda",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -541,6 +584,38 @@
         {
           "fdcId": 171798,
           "descripcion": "Beef, ground, 80% lean meat / 20% fat, patty, cooked, pan-broiled",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "carne-picada-cruda",
+    "nombre": "Carne picada cruda",
+    "kcal": 254,
+    "proteinas": 17.2,
+    "carbos": 0,
+    "grasas": 20,
+    "porciones": [
+      {
+        "nombre": "porción",
+        "plural": "porciones",
+        "gramos": 150,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "picada cruda"
+    ],
+    "estado": "crudo",
+    "par": "carne-picada",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 174036,
+          "descripcion": "Beef, ground, 80% lean meat / 20% fat, raw",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -642,6 +717,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "merluza-cruda",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": true,
@@ -649,6 +726,39 @@
         {
           "fdcId": 171956,
           "descripcion": "Fish, cod, Atlantic, cooked, dry heat",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "merluza-cruda",
+    "nombre": "Merluza cruda",
+    "kcal": 82,
+    "proteinas": 17.8,
+    "carbos": 0,
+    "grasas": 0.7,
+    "porciones": [
+      {
+        "nombre": "filet",
+        "plural": "filets",
+        "gramos": 190,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "filet de merluza crudo",
+      "pescado crudo"
+    ],
+    "estado": "crudo",
+    "par": "merluza-horno",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": true,
+      "alimentos": [
+        {
+          "fdcId": 171955,
+          "descripcion": "Fish, cod, Atlantic, raw",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -1193,6 +1303,8 @@
       "spaghetti",
       "tallarines"
     ],
+    "estado": "cocido",
+    "par": "fideos-secos",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -1200,6 +1312,41 @@
         {
           "fdcId": 168928,
           "descripcion": "Pasta, cooked, unenriched, without added salt",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "fideos-secos",
+    "nombre": "Fideos secos",
+    "kcal": 371,
+    "proteinas": 13,
+    "carbos": 74.7,
+    "grasas": 1.5,
+    "porciones": [
+      {
+        "nombre": "porción",
+        "plural": "porciones",
+        "gramos": 80,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "fideos crudos",
+      "pasta seca",
+      "spaghetti seco",
+      "tallarines secos"
+    ],
+    "estado": "crudo",
+    "par": "fideos",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169736,
+          "descripcion": "Pasta, dry, enriched",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -1281,6 +1428,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "arroz-crudo",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -1288,6 +1437,46 @@
         {
           "fdcId": 168878,
           "descripcion": "Rice, white, long-grain, regular, enriched, cooked",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "arroz-crudo",
+    "nombre": "Arroz blanco crudo",
+    "kcal": 365,
+    "proteinas": 7.1,
+    "carbos": 80,
+    "grasas": 0.7,
+    "densidad": 0.85,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 185,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 12,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "arroz seco",
+      "arroz en paquete"
+    ],
+    "estado": "crudo",
+    "par": "arroz",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169756,
+          "descripcion": "Rice, white, long-grain, regular, raw, unenriched",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -1481,6 +1670,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "harina-maiz",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": true,
@@ -1489,6 +1680,46 @@
           "fdcId": 2708375,
           "descripcion": "Cornmeal mush, fat added",
           "dataset": "FNDDS 2021-2023 (2024)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "harina-maiz",
+    "nombre": "Harina de maíz (polenta cruda)",
+    "kcal": 370,
+    "proteinas": 7.1,
+    "carbos": 79.4,
+    "grasas": 1.8,
+    "densidad": 0.65,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 157,
+        "estimada": true
+      },
+      {
+        "nombre": "cucharada",
+        "plural": "cucharadas",
+        "gramos": 10,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "polenta cruda",
+      "polenta seca"
+    ],
+    "estado": "crudo",
+    "par": "polenta",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 168929,
+          "descripcion": "Cornmeal, degermed, unenriched, yellow",
+          "dataset": "SR Legacy (2018)"
         }
       ]
     }
@@ -1515,6 +1746,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "lentejas-secas",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -1523,6 +1756,39 @@
           "fdcId": 2707425,
           "descripcion": "Lentils, from dried, no added fat",
           "dataset": "FNDDS 2021-2023 (2024)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "lentejas-secas",
+    "nombre": "Lentejas secas",
+    "kcal": 352,
+    "proteinas": 24.6,
+    "carbos": 63.4,
+    "grasas": 1.1,
+    "densidad": 0.8,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 192,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "lentejas crudas"
+    ],
+    "estado": "crudo",
+    "par": "lentejas",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 172420,
+          "descripcion": "Lentils, raw",
+          "dataset": "SR Legacy (2018)"
         }
       ]
     }
@@ -1549,6 +1815,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "garbanzos-secos",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -1556,6 +1824,39 @@
         {
           "fdcId": 173757,
           "descripcion": "Chickpeas (garbanzo beans, bengal gram), mature seeds, cooked, boiled, without salt",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "garbanzos-secos",
+    "nombre": "Garbanzos secos",
+    "kcal": 378,
+    "proteinas": 20.5,
+    "carbos": 63,
+    "grasas": 6,
+    "densidad": 0.8,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 200,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "garbanzos crudos"
+    ],
+    "estado": "crudo",
+    "par": "garbanzos",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 173756,
+          "descripcion": "Chickpeas (garbanzo beans, bengal gram), mature seeds, raw",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -1780,6 +2081,8 @@
         "estimada": true
       }
     ],
+    "estado": "cocido",
+    "par": "espinaca-cruda",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -1787,6 +2090,41 @@
         {
           "fdcId": 168463,
           "descripcion": "Spinach, cooked, boiled, drained, without salt",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "espinaca-cruda",
+    "nombre": "Espinaca cruda",
+    "kcal": 23,
+    "proteinas": 2.9,
+    "carbos": 3.6,
+    "grasas": 0.4,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 30,
+        "estimada": true
+      },
+      {
+        "nombre": "atado",
+        "plural": "atados",
+        "gramos": 300,
+        "estimada": true
+      }
+    ],
+    "estado": "crudo",
+    "par": "espinaca",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 168462,
+          "descripcion": "Spinach, raw",
           "dataset": "SR Legacy (2018)"
         }
       ]
@@ -3346,6 +3684,7 @@
         "estimada": true
       }
     ],
+    "estado": "crudo",
     "fuente": {
       "base": "USDA FoodData Central",
       "equivalente": false,
@@ -3521,6 +3860,353 @@
           "fdcId": 2710542,
           "descripcion": "Soft drink, cola, diet",
           "dataset": "FNDDS 2021-2023 (2024)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "quinoa-cruda",
+    "nombre": "Quinoa cruda",
+    "kcal": 368,
+    "proteinas": 14.1,
+    "carbos": 64.2,
+    "grasas": 6.1,
+    "densidad": 0.72,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 170,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "quinua cruda"
+    ],
+    "estado": "crudo",
+    "par": "quinoa-cocida",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 168874,
+          "descripcion": "Quinoa, uncooked",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "quinoa-cocida",
+    "nombre": "Quinoa cocida",
+    "kcal": 120,
+    "proteinas": 4.4,
+    "carbos": 21.3,
+    "grasas": 1.9,
+    "densidad": 0.78,
+    "porciones": [
+      {
+        "nombre": "plato",
+        "plural": "platos",
+        "gramos": 200,
+        "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 185,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "quinua cocida"
+    ],
+    "estado": "cocido",
+    "par": "quinoa-cruda",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 168917,
+          "descripcion": "Quinoa, cooked",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cuscus-seco",
+    "nombre": "Cuscús seco",
+    "kcal": 376,
+    "proteinas": 12.8,
+    "carbos": 77.4,
+    "grasas": 0.6,
+    "densidad": 0.73,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 173,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "couscous seco",
+      "cuscus crudo"
+    ],
+    "estado": "crudo",
+    "par": "cuscus-cocido",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169699,
+          "descripcion": "Couscous, dry",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "cuscus-cocido",
+    "nombre": "Cuscús cocido",
+    "kcal": 112,
+    "proteinas": 3.8,
+    "carbos": 23.2,
+    "grasas": 0.2,
+    "densidad": 0.66,
+    "porciones": [
+      {
+        "nombre": "plato",
+        "plural": "platos",
+        "gramos": 200,
+        "estimada": true
+      },
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 157,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "couscous cocido"
+    ],
+    "estado": "cocido",
+    "par": "cuscus-seco",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169700,
+          "descripcion": "Couscous, cooked",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "acelga-cruda",
+    "nombre": "Acelga cruda",
+    "kcal": 19,
+    "proteinas": 1.8,
+    "carbos": 3.7,
+    "grasas": 0.2,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 36,
+        "estimada": true
+      },
+      {
+        "nombre": "atado",
+        "plural": "atados",
+        "gramos": 400,
+        "estimada": true
+      }
+    ],
+    "estado": "crudo",
+    "par": "acelga-hervida",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169991,
+          "descripcion": "Chard, swiss, raw",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "acelga-hervida",
+    "nombre": "Acelga hervida",
+    "kcal": 20,
+    "proteinas": 1.9,
+    "carbos": 4.1,
+    "grasas": 0.1,
+    "porciones": [
+      {
+        "nombre": "plato",
+        "plural": "platos",
+        "gramos": 150,
+        "estimada": true
+      }
+    ],
+    "estado": "cocido",
+    "par": "acelga-cruda",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 170401,
+          "descripcion": "Chard, swiss, cooked, boiled, drained, without salt",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "champinones-crudos",
+    "nombre": "Champiñones crudos",
+    "kcal": 22,
+    "proteinas": 3.1,
+    "carbos": 3.3,
+    "grasas": 0.3,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 70,
+        "estimada": true
+      },
+      {
+        "nombre": "bandeja",
+        "plural": "bandejas",
+        "gramos": 200,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "champignones crudos",
+      "hongos crudos"
+    ],
+    "estado": "crudo",
+    "par": "champinones-cocidos",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169251,
+          "descripcion": "Mushrooms, white, raw",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "champinones-cocidos",
+    "nombre": "Champiñones cocidos",
+    "kcal": 28,
+    "proteinas": 2.2,
+    "carbos": 5.3,
+    "grasas": 0.5,
+    "porciones": [
+      {
+        "nombre": "taza",
+        "plural": "tazas",
+        "gramos": 156,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "champignones cocidos",
+      "hongos cocidos"
+    ],
+    "estado": "cocido",
+    "par": "champinones-crudos",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 169252,
+          "descripcion": "Mushrooms, white, cooked, boiled, drained, without salt",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "camarones-crudos",
+    "nombre": "Camarones crudos",
+    "kcal": 85,
+    "proteinas": 20.1,
+    "carbos": 0,
+    "grasas": 0.5,
+    "porciones": [
+      {
+        "nombre": "porción",
+        "plural": "porciones",
+        "gramos": 100,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "langostinos crudos",
+      "gambas crudas"
+    ],
+    "estado": "crudo",
+    "par": "camarones-cocidos",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 175179,
+          "descripcion": "Crustaceans, shrimp, raw",
+          "dataset": "SR Legacy (2018)"
+        }
+      ]
+    }
+  },
+  {
+    "id": "camarones-cocidos",
+    "nombre": "Camarones cocidos",
+    "kcal": 99,
+    "proteinas": 24,
+    "carbos": 0.2,
+    "grasas": 0.3,
+    "porciones": [
+      {
+        "nombre": "porción",
+        "plural": "porciones",
+        "gramos": 85,
+        "estimada": true
+      }
+    ],
+    "sinonimos": [
+      "langostinos cocidos",
+      "gambas cocidas"
+    ],
+    "estado": "cocido",
+    "par": "camarones-crudos",
+    "fuente": {
+      "base": "USDA FoodData Central",
+      "equivalente": false,
+      "alimentos": [
+        {
+          "fdcId": 175180,
+          "descripcion": "Crustaceans, shrimp, cooked",
+          "dataset": "SR Legacy (2018)"
         }
       ]
     }
