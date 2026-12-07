@@ -3,12 +3,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EtiquetaCoccion } from '../components/comida/AvisoCoccion';
 import { BotonFavorito } from '../components/comida/BotonFavorito';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { useComidas } from '../estado/Comidas';
 import { ALIMENTOS_CASEROS, buscarAlimentos, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
+import { coccionDe } from '../lib/comida/coccion';
 import { ALIMENTOS_COMUNES } from '../lib/comida/comunes';
 import { pedirBusqueda, pedirProducto } from '../lib/comida/clienteOff';
 import { alimentosRecientes, NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
@@ -372,6 +374,7 @@ export function BuscarAlimentoScreen({
 
 // dudoso: sus valores no cierran o son absurdos; se puede cargar igual, pero se avisa.
 function Fila({ alimento, dudoso, onPress }: { alimento: Alimento; dudoso: boolean; onPress: () => void }) {
+  const estado = coccionDe(alimento)?.estado;
   return (
     <Pressable
       onPress={onPress}
@@ -382,6 +385,11 @@ function Fila({ alimento, dudoso, onPress }: { alimento: Alimento; dudoso: boole
         <Text style={styles.nombre} numberOfLines={2}>
           {alimento.nombre}
         </Text>
+        {estado && (
+          <View style={styles.estadoCoccion}>
+            <EtiquetaCoccion estado={estado} />
+          </View>
+        )}
         <Text style={styles.subtitulo} numberOfLines={1}>
           {subtituloAlimento(alimento)}
           {dudoso && <Text style={styles.sinDatos}> · Datos dudosos</Text>}
@@ -481,6 +489,7 @@ const styles = StyleSheet.create({
   },
   nombre: { color: colores.texto, fontSize: 16, fontWeight: '700' },
   subtitulo: { color: colores.textoSecundario, fontSize: 13, marginTop: 3 },
+  estadoCoccion: { flexDirection: 'row', marginTop: 4 },
   mas: {
     width: 36,
     height: 36,

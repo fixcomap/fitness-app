@@ -25,10 +25,11 @@ const COCIDO = /\b(cocid[oa]s?|hervid[oa]s?|al horno|a la plancha|fritos?|fritas
 
 // Un alimento que dice lo contrario de lo que comió (arroz "crudo" si comió cocido) no sirve.
 function contradiceEstado(alimento: Alimento, item: ItemComida): boolean {
+  if (item.estado === 'no-aplica') return false;
+  // Lo que dice el nombre; si no dice, el estado de las caseras ("Arroz blanco" es cocido).
   const nombre = normalizar(alimento.nombre);
-  if (item.estado === 'cocido') return CRUDO.test(nombre);
-  if (item.estado === 'crudo') return COCIDO.test(nombre);
-  return false;
+  const dice = CRUDO.test(nombre) ? 'crudo' : COCIDO.test(nombre) ? 'cocido' : alimento.estado;
+  return dice !== undefined && dice !== item.estado;
 }
 
 // Con el mismo nombre que lo buscado.

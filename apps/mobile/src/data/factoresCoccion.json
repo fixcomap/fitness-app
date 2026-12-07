@@ -1,0 +1,131 @@
+{
+  "fuente": "USDA FoodData Central, SR Legacy (2018). El factor es el peso cocido sobre el peso crudo, calculado de cada par crudo/cocido: los que ganan peso por los sólidos (100 g − agua), que no cambian al hervir; los que pierden peso por la proteína, que queda en la carne y se concentra al perder agua y grasa. Las verduras de hoja y los hongos pierden agua en el agua de la cocción y eso no se puede calcular así: se pasa sólo a la otra versión de la base, sin factor.",
+  "categorias": [
+    {
+      "id": "arroz",
+      "efecto": "gana",
+      "palabras": ["arroz"],
+      "factor": 2.8,
+      "calculo": "sólidos 88,4 / 31,6",
+      "fdcCrudo": 169756,
+      "fdcCocido": 168878
+    },
+    {
+      "id": "fideos",
+      "efecto": "gana",
+      "palabras": ["fideos", "fideo", "spaghetti", "spaghettis", "tallarines", "mostacholes", "tirabuzones", "moños", "penne"],
+      "factor": 2.38,
+      "calculo": "sólidos 90,1 / 37,9",
+      "fdcCrudo": 169736,
+      "fdcCocido": 168928
+    },
+    {
+      "id": "polenta",
+      "efecto": "gana",
+      "palabras": ["polenta", "harina de maiz"],
+      "factor": 5.69,
+      "calculo": "sólidos 88,8 / 15,6",
+      "fdcCrudo": 168929,
+      "fdcCocido": 2708375
+    },
+    {
+      "id": "avena",
+      "efecto": "gana",
+      "palabras": ["avena"],
+      "factor": 5.44,
+      "calculo": "sólidos 89,2 / 16,4 (cocida con agua)",
+      "fdcCrudo": 173904,
+      "fdcCocido": 173905
+    },
+    {
+      "id": "quinoa",
+      "efecto": "gana",
+      "palabras": ["quinoa", "quinua"],
+      "factor": 3.05,
+      "calculo": "sólidos 86,7 / 28,4",
+      "fdcCrudo": 168874,
+      "fdcCocido": 168917
+    },
+    {
+      "id": "cuscus",
+      "efecto": "gana",
+      "palabras": ["cuscus", "couscous"],
+      "factor": 3.34,
+      "calculo": "sólidos 91,44 / 27,4",
+      "fdcCrudo": 169699,
+      "fdcCocido": 169700
+    },
+    {
+      "id": "lentejas",
+      "efecto": "gana",
+      "palabras": ["lentejas", "lenteja"],
+      "factor": 3.02,
+      "calculo": "sólidos 91,74 / 30,4",
+      "fdcCrudo": 172420,
+      "fdcCocido": 172421
+    },
+    {
+      "id": "legumbres",
+      "efecto": "gana",
+      "palabras": ["garbanzos", "garbanzo", "porotos", "poroto", "arvejas secas", "habas secas"],
+      "factor": 2.32,
+      "calculo": "sólidos 92,32 / 39,8 (garbanzos)",
+      "fdcCrudo": 173756,
+      "fdcCocido": 173757
+    },
+    {
+      "id": "pollo",
+      "efecto": "pierde",
+      "palabras": ["pollo", "pechuga", "pechugas", "muslo", "muslos", "pata muslo", "pavo"],
+      "factor": 0.73,
+      "calculo": "proteína 22,5 / 31,0",
+      "fdcCrudo": 171077,
+      "fdcCocido": 171477
+    },
+    {
+      "id": "carnes",
+      "efecto": "pierde",
+      "palabras": ["carne", "carne picada", "bife", "bifes", "vacio", "asado", "lomo", "cuadril", "nalga", "peceto", "entraña", "matambre", "colita de cuadril", "roast beef", "bola de lomo", "hamburguesa", "hamburguesas", "cerdo", "bondiola", "cordero", "chuleta", "chuletas"],
+      "factor": 0.67,
+      "calculo": "proteína 17,2 / 25,8 (carne picada 80/20)",
+      "fdcCrudo": 174036,
+      "fdcCocido": 171797
+    },
+    {
+      "id": "pescados",
+      "efecto": "pierde",
+      "palabras": ["merluza", "pescado", "filet", "salmon", "trucha", "abadejo", "tilapia", "lenguado", "pejerrey", "mero", "brotola", "corvina", "atun"],
+      "factor": 0.78,
+      "calculo": "proteína 17,8 / 22,8 (bacalao)",
+      "fdcCrudo": 171955,
+      "fdcCocido": 171956
+    },
+    {
+      "id": "mariscos",
+      "efecto": "pierde",
+      "palabras": ["camarones", "camaron", "langostinos", "langostino", "gambas", "calamar", "calamares", "mejillones", "pulpo", "mariscos", "vieiras"],
+      "factor": 0.84,
+      "calculo": "proteína 20,1 / 24,0 (camarones)",
+      "fdcCrudo": 175179,
+      "fdcCocido": 175180
+    },
+    {
+      "id": "hojas",
+      "efecto": "pierde",
+      "palabras": ["espinaca", "espinacas", "acelga", "acelgas"],
+      "factor": null,
+      "calculo": "sin factor: pierde agua en la cocción",
+      "fdcCrudo": 168462,
+      "fdcCocido": 168463
+    },
+    {
+      "id": "hongos",
+      "efecto": "pierde",
+      "palabras": ["hongos", "hongo", "champiñones", "champiñon", "champignones", "champignon", "portobello", "portobellos", "girgolas"],
+      "factor": null,
+      "calculo": "sin factor: pierde agua en la cocción",
+      "fdcCrudo": 169251,
+      "fdcCocido": 169252
+    }
+  ]
+}

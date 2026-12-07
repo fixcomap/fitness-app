@@ -18,9 +18,11 @@ import {
   type Plato,
 } from '../../lib/comida/alimentos';
 import { FUENTE_CORREGIDA } from '../../lib/comida/aproximados';
-import { nutrientesCantidad, porcionDe, type Cantidad } from '../../lib/comida/porciones';
+import { cantidadAlCambiar, esConvertido, otraVersion } from '../../lib/comida/coccion';
+import { gramosDe, nutrientesCantidad, porcionDe, type Cantidad } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
+import { AvisoCoccion } from './AvisoCoccion';
 import { BotonFavorito } from './BotonFavorito';
 import { ControlPorcion } from './ControlPorcion';
 import { CorregirValores } from './CorregirValores';
@@ -128,6 +130,15 @@ function Contenido({
   const [alimento, setAlimento] = useState(original);
   const [cantidad, setCantidad] = useState(inicial);
   const [verFuente, setVerFuente] = useState(false);
+  // "¿Lo pesaste crudo? Cambiar": el de antes de cambiar, para volver a él tal cual.
+  const [antesDeCambiar, setAntesDeCambiar] = useState<Alimento | null>(null);
+  const otra = antesDeCambiar ?? otraVersion(alimento)?.alimento ?? null;
+  const cambiarCoccion = () => {
+    if (!otra) return;
+    setAntesDeCambiar(antesDeCambiar ? null : alimento);
+    setCantidad(cantidadAlCambiar(alimento, cantidad));
+    setAlimento(otra);
+  };
   // Dentro de la misma hoja (otro modal encima no anda bien en iOS). 'alimento' o el índice de un ingrediente.
   const [corrigiendo, setCorrigiendo] = useState<'alimento' | number | null>(null);
   const corregible = onCorregirValores && esAproximado(alimento);
@@ -181,6 +192,13 @@ function Contenido({
         </>
       ) : (
         <>
+          <AvisoCoccion
+            alimento={alimento}
+            gramos={gramosDe(alimento, cantidad)}
+            estimado={esConvertido(alimento)}
+            onCambiar={otra ? cambiarCoccion : undefined}
+          />
+
           {/* En un plato, el − y + cambian todos sus ingredientes en proporción. */}
           <ControlPorcion
             alimento={alimento}
