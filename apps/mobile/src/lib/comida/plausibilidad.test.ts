@@ -1,7 +1,16 @@
 import lista from '../../../scripts/comunes-argentina.lista.json';
 import verificados from '../../../scripts/comunes-argentina.verificados.json';
 import comunes from '../../data/comunesArgentina.json';
-import { cierranLasKcal, esCategoriaComun, kcalDeMacros, RANGOS_KCAL, revisarValores } from './plausibilidad';
+import {
+  cierranLasKcal,
+  esCategoriaComun,
+  kcalDeMacros,
+  MAXIMO_KCAL,
+  pareceCargadoPorPorcion,
+  RANGOS_KCAL,
+  revisarGenerico,
+  revisarValores,
+} from './plausibilidad';
 
 describe('kcal de los macros', () => {
   test('proteínas y carbos 4, grasas 9', () => {
@@ -165,5 +174,41 @@ describe('la tabla de comunes de Argentina (src/data/comunesArgentina.json)', ()
     for (const c of comunes) if ('liquido' in c && c.liquido) expect(c.densidad).toBeGreaterThan(0);
     const coca = comunes.find((c) => c.codigo === '7790895000997')!;
     expect(coca).toMatchObject({ nombre: 'Coca-Cola Sabor Original', kcal: 30, carbos: 7.5, liquido: true });
+  });
+});
+
+describe('la revisión sin categoría (la base de Open Food Facts de Argentina)', () => {
+  const ok = { ok: true };
+  test('pasa lo que cierra 4-4-9 (±15 %) con los cuatro valores', () => {
+    expect(revisarGenerico({ kcal: 490, proteinas: 5.5, carbos: 65, grasas: 23 })).toEqual(ok); // Oreo
+    expect(revisarGenerico({ kcal: 0, proteinas: 0, carbos: 0, grasas: 0 })).toEqual(ok); // agua, gaseosa zero
+    expect(revisarGenerico({ kcal: 884, proteinas: 0, carbos: 0, grasas: 100 })).toEqual(ok); // aceite
+    // 4×10 + 4×60 + 9×10 = 370: 15 % arriba (425) todavía cierra; 20 % (444), no.
+    expect(revisarGenerico({ kcal: 425, proteinas: 10, carbos: 60, grasas: 10 })).toEqual(ok);
+    expect(revisarGenerico({ kcal: 444, proteinas: 10, carbos: 60, grasas: 10 })).toMatchObject({ ok: false, tipo: 'cierre' });
+  });
+
+  test('sin algún valor, con macros de más de 100 g o con más de 900 kcal, no pasa', () => {
+    expect(revisarGenerico({ kcal: 300, proteinas: NaN, carbos: 60, grasas: 5 })).toMatchObject({ tipo: 'faltan' });
+    expect(revisarGenerico({ kcal: 900, proteinas: 50, carbos: 50, grasas: 20 })).toMatchObject({ tipo: 'macros' });
+    expect(MAXIMO_KCAL).toBe(900);
+    // Algo que cierra y pasa de 900 (grasa pura con alcohol, 955 por los macros): afuera por el rango.
+    expect(revisarGenerico({ kcal: 950, proteinas: 0, carbos: 0, grasas: 100, alcohol: 10 })).toMatchObject({
+      ok: false,
+      tipo: 'rango',
+    });
+  });
+
+  test('cargado por porción: por porción sin saber cuánto pesa, o los mismos valores cada 100 g y por porción', () => {
+    expect(pareceCargadoPorPorcion({ nutrition_data_per: 'serving' })).toBe(true);
+    expect(pareceCargadoPorPorcion({ nutrition_data_per: 'serving', serving_quantity: 30 })).toBe(false);
+    const copiados = { 'energy-kcal_100g': 119, 'energy-kcal_serving': 119 };
+    expect(pareceCargadoPorPorcion({ serving_quantity: 25, nutriments: copiados })).toBe(true);
+    expect(pareceCargadoPorPorcion({ serving_quantity: '25', nutriments: copiados })).toBe(true);
+    // Con una porción de 100 g es lógico que sean iguales.
+    expect(pareceCargadoPorPorcion({ serving_quantity: 100, nutriments: copiados })).toBe(false);
+    const bien = { 'energy-kcal_100g': 476, 'energy-kcal_serving': 119 };
+    expect(pareceCargadoPorPorcion({ nutrition_data_per: '100g', serving_quantity: 25, nutriments: bien })).toBe(false);
+    expect(pareceCargadoPorPorcion({ nutrition_data_per: '100g', nutriments: { 'energy-kcal_100g': 476 } })).toBe(false);
   });
 });

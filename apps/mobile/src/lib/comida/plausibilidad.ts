@@ -117,3 +117,46 @@ function revisarCierre(v: ValoresARevisar, categoria?: CategoriaComun): Revision
     motivo: `las kcal no cierran: ${redondear1(v.kcal)} declaradas, ${redondear1(kcalDeMacros(v))} por los macros`,
   };
 }
+
+// ── Productos sin categoría (la base de Open Food Facts de Argentina, scripts/off-argentina.mjs) ──
+
+// Más que esto cada 100 g no tiene nada (el aceite, grasa pura, tiene 884).
+export const MAXIMO_KCAL = 900;
+
+// Sin categoría: que estén los cuatro valores, que los macros no sumen más de 100 g, que las kcal cierren con
+// ellos (4-4-9, ±15 %) y que no pasen de MAXIMO_KCAL.
+export function revisarGenerico(v: ValoresARevisar): Revision {
+  const revision = revisarValores(v);
+  if (!revision.ok) return revision;
+  if (v.kcal > MAXIMO_KCAL) {
+    return { ok: false, tipo: 'rango', motivo: `${redondear1(v.kcal)} kcal: más de ${MAXIMO_KCAL} cada 100 g` };
+  }
+  return revision;
+}
+
+// Lo que se mira de una ficha de Open Food Facts para saber si los valores "cada 100 g" son en realidad los de
+// una porción.
+export interface FichaPorcion {
+  nutrition_data_per?: unknown;
+  serving_quantity?: unknown;
+  nutriments?: Record<string, unknown> | null;
+}
+
+const numeroFicha = (x: unknown): number | null => {
+  const n = typeof x === 'string' ? Number(x.replace(',', '.')) : x;
+  return typeof n === 'number' && Number.isFinite(n) && n > 0 ? n : null;
+};
+
+// Si parece cargada por porción: la tabla dice que es por porción y no se sabe cuánto pesa (no se puede pasar a
+// 100 g), o los valores cada 100 g y por porción son iguales con una porción que no es de 100 (copiaron los de
+// la porción como si fueran cada 100 g).
+export function pareceCargadoPorPorcion(ficha: FichaPorcion): boolean {
+  const porcion = numeroFicha(ficha.serving_quantity);
+  const por = typeof ficha.nutrition_data_per === 'string' ? ficha.nutrition_data_per.toLowerCase() : '';
+  if (por === 'serving' && porcion === null) return true;
+  const n = ficha.nutriments ?? {};
+  const cada100 = numeroFicha(n['energy-kcal_100g']);
+  const enPorcion = numeroFicha(n['energy-kcal_serving']);
+  if (porcion === null || cada100 === null || enPorcion === null) return false;
+  return Math.abs(porcion - 100) > 5 && Math.abs(cada100 - enPorcion) < 0.5;
+}
