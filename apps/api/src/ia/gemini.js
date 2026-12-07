@@ -1,6 +1,15 @@
 // Gemini, con clave (Gemini API) o en Vertex AI (cuenta de servicio). Mismo SDK para los dos.
-const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto, jsonSchema } = require('./esquemas');
-const { SISTEMA_COACH, SISTEMA_CONSEJO, SISTEMA_FOTO, MANUAL_COACH, contextoCoach, textoFoto } = require('./prompts');
+const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto, esquemaSalidaTabla, jsonSchema } = require('./esquemas');
+const {
+  SISTEMA_COACH,
+  SISTEMA_CONSEJO,
+  SISTEMA_FOTO,
+  SISTEMA_TABLA,
+  TEXTO_TABLA,
+  MANUAL_COACH,
+  contextoCoach,
+  textoFoto,
+} = require('./prompts');
 const { TEXTO_CASEROS } = require('./caseros');
 const { PEDIDO_CONSEJO, contextoConsejo } = require('./consejo');
 const { TEXTO_CATALOGO } = require('./catalogo');
@@ -71,6 +80,15 @@ function crearProveedorGemini({ cliente, modeloFoto, modeloCoach, nombre = 'gemi
       ];
       // Instrucciones y lista de caseros fijas: Gemini reusa el prefijo repetido.
       return pedir(modeloFoto, `${SISTEMA_FOTO}\n\n${TEXTO_CASEROS}`, contents, esquemaSalidaFoto);
+    },
+    leerTabla(imagen) {
+      const contents = [
+        {
+          role: 'user',
+          parts: [{ inlineData: { mimeType: 'image/jpeg', data: imagen.toString('base64') } }, { text: TEXTO_TABLA }],
+        },
+      ];
+      return pedir(modeloFoto, SISTEMA_TABLA, contents, esquemaSalidaTabla);
     },
     responderCoach(mensajes, contexto) {
       const contents = historialDesdeUsuario(mensajes).map((m) => ({
