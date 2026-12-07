@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 
 import { useEntreno } from '../estado/Entreno';
 import { EditarRutinaScreen } from '../screens/EditarRutinaScreen';
+import { CuentaScreen } from '../screens/CuentaScreen';
 import { EntrarScreen } from '../screens/EntrarScreen';
 import { MedidasScreen } from '../screens/MedidasScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
@@ -79,8 +80,13 @@ function PerfilRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Perfi
       onVolver={() => navigation.goBack()}
       onAbrirPeso={() => navigation.navigate('Peso')}
       onAbrirEntrar={() => navigation.navigate('Entrar')}
+      onAbrirCuenta={() => navigation.navigate('Cuenta')}
     />
   );
+}
+
+function CuentaRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Cuenta'>) {
+  return <CuentaScreen onVolver={() => navigation.goBack()} />;
 }
 
 function EntrarRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Entrar'>) {
@@ -196,6 +202,7 @@ export function Raiz() {
       />
       <Stack.Screen name="Perfil" component={PerfilRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Entrar" component={EntrarRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="Cuenta" component={CuentaRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Peso" component={PesoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Medidas" component={MedidasRuta} options={{ headerShown: false }} />
       <Stack.Screen name="TuSemana" component={TuSemanaRuta} options={{ headerShown: false }} />

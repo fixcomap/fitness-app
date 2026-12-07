@@ -3,7 +3,6 @@ import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Modal,
@@ -28,15 +27,14 @@ import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { programarRecordatorioResumen } from '../lib/avisoResumen';
 import { useAgua } from '../estado/Agua';
+import { BorrarDatos } from '../components/cuenta/BorrarDatos';
 import { useCuenta } from '../estado/Cuenta';
 import { useDatosDelDia } from '../estado/DatosDelDia';
 import { usePerfil, usePerfilActual } from '../estado/Perfil';
 import { usePeso } from '../estado/Peso';
 import { useReiniciarApp } from '../estado/Reinicio';
 import { CREDITOS, FUENTES_DATOS } from '../lib/acercaDe';
-import { crearClienteApi } from '../lib/api';
 import {
-  borrarTodoEnCelu,
   guardarAgua,
   guardarDiarioComidas,
   guardarDiasActividadFalsos,
@@ -50,14 +48,11 @@ import {
   leerDiasActividadFalsos,
   leerHistorial,
   leerHistorialEntreno,
-  leerIdDispositivo,
   leerMediciones,
   leerPesos,
   leerVideosReportados,
 } from '../lib/almacenamiento';
 import { DIAS_FALSOS, generarDatosFalsos, quitarDatosFalsos, sumarDatosFalsos, type DatosApp } from '../lib/datosFalsos';
-import { cancelarTodosLosAvisos } from '../lib/avisos';
-import { borrarMisDatos, mensajeErrorBorrado } from '../lib/borrarDatos';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
 import {
   borradorDe,
@@ -83,10 +78,12 @@ export function PerfilScreen({
   onVolver,
   onAbrirPeso,
   onAbrirEntrar,
+  onAbrirCuenta,
 }: {
   onVolver: () => void;
   onAbrirPeso: () => void;
   onAbrirEntrar: () => void;
+  onAbrirCuenta: () => void;
 }) {
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
@@ -138,7 +135,7 @@ export function PerfilScreen({
         </View>
 
         <Seccion titulo="Tu cuenta">
-          <TarjetaCuenta onAbrirEntrar={onAbrirEntrar} />
+          <TarjetaCuenta onAbrirEntrar={onAbrirEntrar} onAbrirCuenta={onAbrirCuenta} />
         </Seccion>
 
         <Seccion titulo="Datos personales">
@@ -250,7 +247,7 @@ export function PerfilScreen({
         </Seccion>
 
         <Seccion titulo="Tus datos">
-          <BorrarMisDatos />
+          <BorrarDatos />
         </Seccion>
 
         <Seccion titulo="Acerca de">
@@ -302,21 +299,27 @@ export function PerfilScreen({
   );
 }
 
-// Sin sesión: para qué sirve la cuenta y el botón para entrar. Con sesión: el email.
-function TarjetaCuenta({ onAbrirEntrar }: { onAbrirEntrar: () => void }) {
+// Sin sesión: para qué sirve la cuenta y el botón para entrar. Con sesión: el email, y lleva a Cuenta.
+function TarjetaCuenta({ onAbrirEntrar, onAbrirCuenta }: { onAbrirEntrar: () => void; onAbrirCuenta: () => void }) {
   const { lista, sesion } = useCuenta();
   if (!lista) return null;
   if (sesion) {
     return (
-      <View style={[styles.tarjeta, styles.filaEnlace]}>
+      <Pressable
+        onPress={onAbrirCuenta}
+        style={({ pressed }) => [styles.tarjeta, styles.filaEnlace, pressed && styles.presionado]}
+        accessibilityRole="button"
+        accessibilityLabel={`Cuenta: ${sesion.cuenta.email ?? 'sesión iniciada'}`}
+      >
         <Ionicons name="person-circle-outline" size={28} color={colores.texto} />
         <View style={styles.flex}>
           <Text style={styles.textoEnlace} numberOfLines={1}>
             {sesion.cuenta.email ?? 'Sesión iniciada'}
           </Text>
-          <Text style={styles.ayuda}>Sesión iniciada en este celu.</Text>
+          <Text style={styles.ayuda}>Cerrar sesión, sesiones abiertas y borrar la cuenta.</Text>
         </View>
-      </View>
+        <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
+      </Pressable>
     );
   }
   return (
@@ -463,71 +466,6 @@ function DatosFalsos({ perfil }: { perfil: PerfilUsuario }) {
       </Pressable>
       <Text style={styles.ayuda}>Quitar saca solo lo inventado y deja todo lo que cargaste vos.</Text>
     </>
-  );
-}
-
-function BorrarMisDatos() {
-  const reiniciar = useReiniciarApp();
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
-  const [borrando, setBorrando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const borrar = async () => {
-    setBorrando(true);
-    setError(null);
-    try {
-      await borrarMisDatos({
-        borrarEnServidor: () => cliente.borrarUsuario(),
-        borrarEnCelu: () =>
-          reiniciar(async () => {
-            await cancelarTodosLosAvisos();
-            await borrarTodoEnCelu();
-          }),
-      });
-    } catch (e) {
-      setError(mensajeErrorBorrado(e));
-      setBorrando(false);
-    }
-  };
-
-  const confirmarDeNuevo = () =>
-    Alert.alert('¿Seguro?', 'Se borra todo y no se puede deshacer.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sí, borrar todo', style: 'destructive', onPress: borrar },
-    ]);
-
-  const confirmar = () =>
-    Alert.alert(
-      '¿Borrar todos tus datos?',
-      'Se borran de este celu tu perfil, tus rutinas, entrenos, comidas, pasos y la charla con el coach, y del ' +
-        'servidor lo que guardamos sobre tu uso del coach. La app vuelve a empezar de cero.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        { text: 'Borrar', style: 'destructive', onPress: confirmarDeNuevo },
-      ],
-    );
-
-  return (
-    <View style={styles.tarjeta}>
-      <Text style={styles.ayuda}>
-        Casi todo lo que cargás queda solo en este celu. En el servidor guardamos únicamente cuántas veces por día
-        usás el coach y la foto.
-      </Text>
-      <Pressable
-        onPress={confirmar}
-        disabled={borrando}
-        style={({ pressed }) => [styles.botonBorrar, (pressed || borrando) && styles.presionado]}
-        accessibilityRole="button"
-        accessibilityState={{ disabled: borrando, busy: borrando }}
-      >
-        {borrando ? (
-          <ActivityIndicator color={colores.acento} />
-        ) : (
-          <Text style={styles.textoBorrar}>Borrar mis datos</Text>
-        )}
-      </Pressable>
-      {error && <Text style={styles.errorBorrar}>{error}</Text>}
-    </View>
   );
 }
 

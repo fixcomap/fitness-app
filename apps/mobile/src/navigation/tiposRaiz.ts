@@ -19,6 +19,7 @@ export type RaizParamList = {
   Perfil: undefined;
   // Crear cuenta o iniciar sesión (código por mail).
   Entrar: undefined;
+  Cuenta: undefined;
   Peso: undefined;
   Medidas: undefined;
   TuSemana: undefined;
