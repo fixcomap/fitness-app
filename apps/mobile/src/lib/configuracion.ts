@@ -8,6 +8,7 @@ import {
   type RecordatorioResumen,
 } from './recordatorioResumen';
 import { leerRecordatorioPeso, RECORDATORIO_PESO_POR_DEFECTO, type RecordatorioPeso } from './recordatorioPeso';
+import { leerModificado } from './modificado';
 
 export interface Configuracion {
   metaPasos: number;
@@ -21,6 +22,7 @@ export interface Configuracion {
   metaAdaptativa: boolean; // meta de kcal que se ajusta sola (propone, no aplica); apagada por defecto
   metaAdaptativaRespondida: string | null; // el lunes de la semana en que se aceptó o se dejó pasar la propuesta
   pesoAppleSalud: boolean; // leer y escribir el peso en Apple Salud (sólo iPhone); apagado por defecto
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
@@ -82,6 +84,7 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
     if (typeof g.metaAdaptativaRespondida === 'string' && DIA.test(g.metaAdaptativaRespondida)) {
       config.metaAdaptativaRespondida = g.metaAdaptativaRespondida;
     }
+    Object.assign(config, leerModificado(g.modificado));
   }
   return config;
 }

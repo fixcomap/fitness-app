@@ -23,6 +23,7 @@ import { leerCargasGuardadas, type CargaPasos } from './pasosManuales';
 import { leerDescartados } from './salud/pesoSalud';
 import { leerReportesGuardados, type VideoReportado } from './videosReportados';
 import { avisarCambio } from './copia/cambios';
+import { sellarLista, sellarObjeto } from './modificado';
 
 const CLAVE_CARGAS = 'pasosManuales:v1';
 const CLAVE_CONFIGURACION = 'configuracion:v1';
@@ -58,13 +59,20 @@ async function leerJson(clave: string): Promise<unknown> {
   }
 }
 
+// Lo que va a la copia en la nube se guarda con la fecha de modificación de cada registro (ver modificado.ts):
+// se compara con lo que había guardado.
+async function guardarConFechas<T extends { id: string }>(clave: string, lista: readonly T[]): Promise<void> {
+  const sellada = sellarLista(await leerJson(clave), lista, new Date().toISOString());
+  await AsyncStorage.setItem(clave, JSON.stringify(sellada));
+  avisarCambio();
+}
+
 export async function leerCargas(): Promise<CargaPasos[]> {
   return leerCargasGuardadas(await leerJson(CLAVE_CARGAS));
 }
 
 export async function guardarCargas(cargas: readonly CargaPasos[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_CARGAS, JSON.stringify(cargas));
-  avisarCambio();
+  await guardarConFechas(CLAVE_CARGAS, cargas);
 }
 
 export async function leerConfiguracionGuardada(): Promise<Configuracion> {
@@ -72,7 +80,8 @@ export async function leerConfiguracionGuardada(): Promise<Configuracion> {
 }
 
 export async function guardarConfiguracion(config: Configuracion): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_CONFIGURACION, JSON.stringify(config));
+  const sellado = sellarObjeto(await leerJson(CLAVE_CONFIGURACION), config, new Date().toISOString());
+  await AsyncStorage.setItem(CLAVE_CONFIGURACION, JSON.stringify(sellado));
   avisarCambio();
 }
 
@@ -115,8 +124,7 @@ export async function leerHistorialEntreno(): Promise<SesionGuardada[]> {
 }
 
 export async function guardarHistorialEntreno(historial: readonly SesionGuardada[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_HISTORIAL_ENTRENO, JSON.stringify(historial));
-  avisarCambio();
+  await guardarConFechas(CLAVE_HISTORIAL_ENTRENO, historial);
 }
 
 // null si todavía no hay perfil (primera vez) o el guardado no es válido.
@@ -125,7 +133,8 @@ export async function leerPerfil(): Promise<PerfilUsuario | null> {
 }
 
 export async function guardarPerfil(perfil: PerfilUsuario): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_PERFIL, JSON.stringify(perfil));
+  const sellado = sellarObjeto(await leerJson(CLAVE_PERFIL), perfil, new Date().toISOString());
+  await AsyncStorage.setItem(CLAVE_PERFIL, JSON.stringify(sellado));
   avisarCambio();
 }
 
@@ -134,8 +143,7 @@ export async function leerRutinas(): Promise<Rutina[]> {
 }
 
 export async function guardarRutinas(rutinas: readonly Rutina[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_RUTINAS, JSON.stringify(rutinas));
-  avisarCambio();
+  await guardarConFechas(CLAVE_RUTINAS, rutinas);
 }
 
 export async function leerDiarioComidas(): Promise<RegistroComida[]> {
@@ -143,8 +151,7 @@ export async function leerDiarioComidas(): Promise<RegistroComida[]> {
 }
 
 export async function guardarDiarioComidas(registros: readonly RegistroComida[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_DIARIO_COMIDAS, JSON.stringify(registros));
-  avisarCambio();
+  await guardarConFechas(CLAVE_DIARIO_COMIDAS, registros);
 }
 
 // Productos envasados ya usados (para escanearlos o buscarlos sin internet).
@@ -162,8 +169,7 @@ export async function leerAlimentosPropios(): Promise<Alimento[]> {
 }
 
 export async function guardarAlimentosPropios(propios: readonly Alimento[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_ALIMENTOS_PROPIOS, JSON.stringify(propios));
-  avisarCambio();
+  await guardarConFechas(CLAVE_ALIMENTOS_PROPIOS, propios);
 }
 
 // Alimentos marcados con la estrella, el último marcado primero.
@@ -172,8 +178,7 @@ export async function leerAlimentosFavoritos(): Promise<Alimento[]> {
 }
 
 export async function guardarAlimentosFavoritos(favoritos: readonly Alimento[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_FAVORITOS, JSON.stringify(favoritos));
-  avisarCambio();
+  await guardarConFechas(CLAVE_FAVORITOS, favoritos);
 }
 
 // ID de dispositivo para la API (X-Dispositivo): se crea la primera vez y queda guardado.
@@ -200,8 +205,7 @@ export async function leerPesos(): Promise<RegistroPeso[]> {
 }
 
 export async function guardarPesos(pesos: readonly RegistroPeso[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_PESOS, JSON.stringify(pesos));
-  avisarCambio();
+  await guardarConFechas(CLAVE_PESOS, pesos);
 }
 
 // Los ids en Apple Salud de los pesos importados que se borraron o reemplazaron en la app (no se vuelven a traer).
@@ -219,8 +223,7 @@ export async function leerMediciones(): Promise<MedicionCuerpo[]> {
 }
 
 export async function guardarMediciones(mediciones: readonly MedicionCuerpo[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_MEDICIONES, JSON.stringify(mediciones));
-  avisarCambio();
+  await guardarConFechas(CLAVE_MEDICIONES, mediciones);
 }
 
 // El agua del día, toma por toma.
@@ -229,8 +232,7 @@ export async function leerAgua(): Promise<TomaAgua[]> {
 }
 
 export async function guardarAgua(tomas: readonly TomaAgua[]): Promise<void> {
-  await AsyncStorage.setItem(CLAVE_AGUA, JSON.stringify(tomas));
-  avisarCambio();
+  await guardarConFechas(CLAVE_AGUA, tomas);
 }
 
 // "Borrar mis datos": todo lo que la app guardó en el celu, incluido el ID de dispositivo

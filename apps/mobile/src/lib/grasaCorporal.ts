@@ -35,6 +35,7 @@ export interface MedicionCuerpo extends MedidasCuerpo {
   pesoKg?: number; // la tendencia del peso al medir, o el del perfil (para Deurenberg)
   porcentaje: number; // estimado (combinado), con un decimal
   margen: number; // ± puntos del rango probable, con un decimal
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 // Datos del perfil (y el peso) que usa la fórmula de Deurenberg.
