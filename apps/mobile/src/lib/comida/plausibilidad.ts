@@ -8,7 +8,8 @@ export const RANGOS_KCAL = {
   'gaseosa-zero': { min: 0, max: 5 },
   // Levité y otras con azúcar llegan a 35–36.
   'agua-saborizada': { min: 0, max: 40 },
-  jugo: { min: 30, max: 60 },
+  // Los reducidos en azúcar, con edulcorantes (Baggio Pronto Multifruta), andan por 25.
+  jugo: { min: 20, max: 60 },
   cerveza: { min: 30, max: 60 },
   leche: { min: 30, max: 70 },
   chocolatada: { min: 55, max: 100 },

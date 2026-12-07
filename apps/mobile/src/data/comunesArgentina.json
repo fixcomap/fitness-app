@@ -71,7 +71,14 @@
     "grasas": 0,
     "liquido": true,
     "densidad": 1,
-    "porcion": null,
+    "porcion": {
+      "texto": "1 vaso (200 ml)",
+      "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de Coca-Cola Argentina: 0 kcal, 0 g de proteínas, 0 g de carbohidratos y 0 g de grasas cada 100 ml"
+    },
     "nombreOff": "SPRITE ZERO",
     "completitud": 0.575
   },
@@ -90,6 +97,10 @@
     "liquido": true,
     "densidad": 1,
     "porcion": null,
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7791813555025): 28 kcal, 0 g de proteínas, 7,5 g de carbohidratos y 0 g de grasas cada 100 ml"
+    },
     "nombreOff": "Pepsi cola",
     "completitud": 0.688
   },
@@ -110,8 +121,12 @@
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "un vaso 200 ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7791813050056): 0 kcal, 0 g de proteínas, 0 g de carbohidratos y 0 g de grasas cada 100 ml"
     },
     "nombreOff": "Pepsi Black",
     "completitud": 0.888
@@ -134,8 +149,12 @@
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "200 ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7791813423522): 40 kcal, 0 g de proteínas, 10,5 g de carbohidratos y 0 g de grasas cada 100 ml"
     },
     "nombreOff": "7up",
     "completitud": 0.888
@@ -193,15 +212,19 @@
       "levite pomelo",
       "levite"
     ],
-    "kcal": 36,
+    "kcal": 35,
     "proteinas": 0,
     "carbos": 8.5,
     "grasas": 0,
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "200ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7798062548679): 35 kcal, 0 g de proteínas, 8,5 g de carbohidratos y 0 g de grasas cada 100 ml"
     },
     "nombreOff": "Levite Pomelo",
     "completitud": 0.8
@@ -243,8 +266,12 @@
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "200ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7792170110575): 24 kcal, 0 g de proteínas, 6 g de carbohidratos y 0 g de grasas cada 100 ml"
     },
     "nombreOff": "Gatorade manzana",
     "completitud": 0.75
@@ -258,21 +285,25 @@
       "powerade",
       "powerade uva"
     ],
-    "kcal": 27,
+    "kcal": 26,
     "proteinas": 0,
     "carbos": 6.5,
     "grasas": 0,
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "1 portion (200 ml)",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de Coca-Cola Argentina: 26 kcal, 0 g de proteínas, 6,5 g de carbohidratos y 0 g de grasas cada 100 ml"
     },
     "nombreOff": "Powerade Sabor Uva",
     "completitud": 0.3
   },
   {
-    "codigo": "7790036000466",
+    "codigo": "7790036974453",
     "nombre": "Baggio Pronto Multifruta",
     "marca": "Baggio",
     "categoria": "jugo",
@@ -280,18 +311,22 @@
       "baggio",
       "baggio multifruta"
     ],
-    "kcal": 50,
-    "proteinas": 0.4,
-    "carbos": 12,
+    "kcal": 25,
+    "proteinas": 0,
+    "carbos": 6,
     "grasas": 0,
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "200 ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
     },
-    "nombreOff": "Baggio multifruta",
-    "completitud": 0.7879999999999999
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790036974453): 25 kcal, 0 g de proteínas, 6 g de carbohidratos y 0 g de grasas cada 100 ml"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "7790742357007",
@@ -310,8 +345,12 @@
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "1 vaso 200 ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "comercio online argentino (f2h.shop): 57 kcal, 3 g de proteínas, 4,5 g de carbohidratos y 3 g de grasas cada 100 ml"
     },
     "nombreOff": "Leche Larga Vida Clásica",
     "completitud": 0.888
@@ -332,8 +371,12 @@
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "200ml",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790742034915): 40 kcal, 3 g de proteínas, 4,8 g de carbohidratos y 1 g de grasas cada 100 ml"
     },
     "nombreOff": "Leche descremada",
     "completitud": 0.988
@@ -357,6 +400,10 @@
       "texto": "1 vaso (200 ml)",
       "cantidad": 200
     },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790080038217): 58 kcal, 3 g de proteínas, 4,8 g de carbohidratos y 3 g de grasas cada 100 ml"
+    },
     "nombreOff": "Leche entera",
     "completitud": 0.888
   },
@@ -376,30 +423,158 @@
     "liquido": true,
     "densidad": 1,
     "porcion": {
-      "texto": "200 ml (1 vaso)",
+      "texto": "1 vaso (200 ml)",
       "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de Cindor: 73 kcal, 3,3 g de proteínas, 12,5 g de carbohidratos y 1,1 g de grasas cada 100 ml"
     },
     "nombreOff": "Cindor 1L",
     "completitud": 0.85
   },
   {
-    "codigo": "7791337999756",
+    "codigo": "7791337006355",
+    "nombre": "Yogurísimo Natural",
+    "marca": "La Serenísima",
+    "categoria": "yogur",
+    "sinonimos": [
+      "yogurisimo natural"
+    ],
+    "kcal": 82,
+    "proteinas": 7,
+    "carbos": 6.3,
+    "grasas": 3.2,
+    "porcion": {
+      "texto": "200 g",
+      "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7791337006355): 82 kcal, 7 g de proteínas, 6,25 g de carbohidratos y 3,15 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": null,
+    "nombre": "La Serenísima Yogur Bebible Vainilla",
+    "marca": "La Serenísima",
+    "categoria": "yogur",
+    "sinonimos": [
+      "yogur bebible vainilla",
+      "bebible vainilla serenisima"
+    ],
+    "kcal": 52,
+    "proteinas": 2.6,
+    "carbos": 9,
+    "grasas": 0.6,
+    "porcion": {
+      "texto": "200 g",
+      "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de La Serenísima: 52 kcal, 2,6 g de proteínas, 9 g de carbohidratos y 0,6 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": null,
+    "nombre": "La Serenísima Yogur Bebible Vainilla Sin Lactosa",
+    "marca": "La Serenísima",
+    "categoria": "yogur",
+    "sinonimos": [
+      "yogur sin lactosa",
+      "yogur bebible sin lactosa",
+      "yogur deslactosado"
+    ],
+    "kcal": 58,
+    "proteinas": 3.4,
+    "carbos": 8.5,
+    "grasas": 1.1,
+    "porcion": {
+      "texto": "200 g",
+      "cantidad": 200
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de La Serenísima: 57,5 kcal, 3,4 g de proteínas, 8,5 g de carbohidratos y 1,1 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": null,
+    "nombre": "La Serenísima Yogur Firme Natural Sin Azúcar",
+    "marca": "La Serenísima",
+    "categoria": "yogur",
+    "sinonimos": [
+      "yogur natural sin azucar",
+      "yogur firme natural"
+    ],
+    "kcal": 62,
+    "proteinas": 5.4,
+    "carbos": 7.5,
+    "grasas": 1.1,
+    "porcion": {
+      "texto": "120 g",
+      "cantidad": 120
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de La Serenísima: 61,7 kcal, 5,4 g de proteínas, 7,5 g de carbohidratos y 1,1 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": null,
+    "nombre": "La Serenísima Yogur Cremoso Vainilla",
+    "marca": "La Serenísima",
+    "categoria": "yogur",
+    "sinonimos": [
+      "yogur cremoso vainilla",
+      "cremoso vainilla"
+    ],
+    "kcal": 73,
+    "proteinas": 4.2,
+    "carbos": 11.8,
+    "grasas": 0.9,
+    "porcion": {
+      "texto": "85 g",
+      "cantidad": 85
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de La Serenísima: 72,9 kcal, 4,2 g de proteínas, 11,8 g de carbohidratos y 0,9 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": "7791337004627",
     "nombre": "Danette Chocolate",
     "marca": "Danette",
     "categoria": "postre",
     "sinonimos": [
       "danette"
     ],
-    "kcal": 170,
-    "proteinas": 3.3,
-    "carbos": 21,
-    "grasas": 8.1,
+    "kcal": 136,
+    "proteinas": 3.7,
+    "carbos": 21.1,
+    "grasas": 4.2,
     "porcion": {
-      "texto": "100g",
-      "cantidad": 100
+      "texto": "1 pote (95 g)",
+      "cantidad": 95
     },
-    "nombreOff": "Chocolate con crema",
-    "completitud": 0.988
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7791337004627): 136 kcal, 3,7 g de proteínas, 21,1 g de carbohidratos y 4,2 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "77974594",
@@ -409,13 +584,17 @@
     "sinonimos": [
       "serenito"
     ],
-    "kcal": 98,
+    "kcal": 97,
     "proteinas": 3,
     "carbos": 15.8,
     "grasas": 2.5,
     "porcion": {
       "texto": "120 g",
       "cantidad": 120
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (77974594): 97 kcal, 3 g de proteínas, 15,8 g de carbohidratos y 2,5 g de grasas cada 100 g"
     },
     "nombreOff": "Serenito Vainilla",
     "completitud": 0.988
@@ -433,14 +612,18 @@
     "carbos": 0,
     "grasas": 82,
     "porcion": {
-      "texto": "1 cuchara 10 g",
+      "texto": "10 g",
       "cantidad": 10
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790742034526): 740 kcal, 0 g de proteínas, 0 g de carbohidratos y 82 g de grasas cada 100 g"
     },
     "nombreOff": "Manteca Clásica",
     "completitud": 0.975
   },
   {
-    "codigo": "7790742625502",
+    "codigo": "7790742625304",
     "nombre": "La Serenísima Dulce de Leche Clásico",
     "marca": "La Serenísima",
     "categoria": "dulce-leche",
@@ -449,15 +632,19 @@
       "ddl serenisima"
     ],
     "kcal": 310,
-    "proteinas": 7.5,
+    "proteinas": 5.5,
     "carbos": 55,
     "grasas": 7.5,
     "porcion": {
-      "texto": "20g",
+      "texto": "20 g",
       "cantidad": 20
     },
-    "nombreOff": "Dulce de leche",
-    "completitud": 1.087
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790742625304): 310 kcal, 5,5 g de proteínas, 55 g de carbohidratos y 7,5 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "7790080031867",
@@ -472,8 +659,12 @@
     "carbos": 55,
     "grasas": 6.5,
     "porcion": {
-      "texto": "1 cuchara 20 g",
+      "texto": "20 g",
       "cantidad": 20
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790080031867): 305 kcal, 6 g de proteínas, 55 g de carbohidratos y 6,5 g de grasas cada 100 g"
     },
     "nombreOff": "Dulce de Leche",
     "completitud": 0.775
@@ -495,6 +686,10 @@
       "texto": "30 g",
       "cantidad": 30
     },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7622300864934): 490 kcal, 5,5 g de proteínas, 65 g de carbohidratos y 23 g de grasas cada 100 g"
+    },
     "nombreOff": "Oreo",
     "completitud": 1
   },
@@ -511,8 +706,12 @@
     "carbos": 67,
     "grasas": 17,
     "porcion": {
-      "texto": "5 galletitas 33 g",
+      "texto": "5 galletitas (33 g)",
       "cantidad": 33
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790040139404): 454 kcal, 9 g de proteínas, 67 g de carbohidratos y 17 g de grasas cada 100 g"
     },
     "nombreOff": "Chocolinas Original",
     "completitud": 0.9
@@ -553,23 +752,24 @@
     "completitud": 0.675
   },
   {
-    "codigo": "7622201736033",
+    "codigo": "7622300840259",
     "nombre": "Cerealitas Clásicas",
     "marca": "Cerealitas",
     "categoria": "galletitas",
     "sinonimos": [
       "cerealitas"
     ],
-    "kcal": 433,
-    "proteinas": 10.3,
-    "carbos": 64.7,
-    "grasas": 14.1,
-    "porcion": {
-      "texto": "1 portion (34 g)",
-      "cantidad": 34
+    "kcal": 440,
+    "proteinas": 10,
+    "carbos": 63,
+    "grasas": 15,
+    "porcion": null,
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7622300840259): 440 kcal, 10 g de proteínas, 63 g de carbohidratos y 15 g de grasas cada 100 g"
     },
-    "nombreOff": "cerealitas",
-    "completitud": 0.588
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "7622300829728",
@@ -639,8 +839,12 @@
     "carbos": 70,
     "grasas": 12,
     "porcion": {
-      "texto": "2 galletitas/cookies 24 g",
+      "texto": "2 galletitas (24 g)",
       "cantidad": 24
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790040932708): 415 kcal, 7,5 g de proteínas, 70 g de carbohidratos y 12 g de grasas cada 100 g"
     },
     "nombreOff": "Merengadas",
     "completitud": 0.988
@@ -658,6 +862,10 @@
     "carbos": 67,
     "grasas": 13,
     "porcion": null,
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790040931206): 412 kcal, 7,1 g de proteínas, 67 g de carbohidratos y 13 g de grasas cada 100 g"
+    },
     "nombreOff": "Sonrisas sabor frambuesa",
     "completitud": 0.988
   },
@@ -693,8 +901,12 @@
     "carbos": 67,
     "grasas": 17,
     "porcion": {
-      "texto": "2 galletas (30 g)",
+      "texto": "2 galletitas (30 g)",
       "cantidad": 30
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790045825401): 453 kcal, 8,1 g de proteínas, 67 g de carbohidratos y 17 g de grasas cada 100 g"
     },
     "nombreOff": "Frutigran Avena, sésamo, amaranto y girasol",
     "completitud": 1.1
@@ -812,7 +1024,7 @@
     "completitud": 0.7
   },
   {
-    "codigo": "7790310983270",
+    "codigo": "7790310984437",
     "nombre": "Twistos Queso",
     "marca": "Twistos",
     "categoria": "tostadas-crackers",
@@ -820,16 +1032,20 @@
       "twistos",
       "twistos queso"
     ],
-    "kcal": 468,
-    "proteinas": 9.6,
-    "carbos": 72,
-    "grasas": 15.6,
+    "kcal": 464,
+    "proteinas": 9.2,
+    "carbos": 68,
+    "grasas": 17.2,
     "porcion": {
       "texto": "25 g",
       "cantidad": 25
     },
-    "nombreOff": "twistos  queso",
-    "completitud": 0.675
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310984437): 464 kcal, 9,2 g de proteínas, 68 g de carbohidratos y 17,2 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "7790310985465",
@@ -845,8 +1061,12 @@
     "carbos": 52,
     "grasas": 35.6,
     "porcion": {
-      "texto": "1 serving (25 g)",
+      "texto": "25 g",
       "cantidad": 25
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310985465): 552 kcal, 6 g de proteínas, 52 g de carbohidratos y 35,6 g de grasas cada 100 g"
     },
     "nombreOff": "Papas Fritas Clásicas 134f",
     "completitud": 0.46299999999999997
@@ -871,7 +1091,7 @@
     "completitud": 0.6
   },
   {
-    "codigo": "7790310983737",
+    "codigo": "7790310985649",
     "nombre": "Doritos Queso",
     "marca": "Doritos",
     "categoria": "snack",
@@ -879,37 +1099,69 @@
       "doritos"
     ],
     "kcal": 504,
-    "proteinas": 5.6,
-    "carbos": 48,
-    "grasas": 32,
+    "proteinas": 6,
+    "carbos": 64,
+    "grasas": 24.8,
     "porcion": {
       "texto": "25 g",
       "cantidad": 25
     },
-    "nombreOff": "doritos",
-    "completitud": 0.575
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310985649): 504 kcal, 6 g de proteínas, 64 g de carbohidratos y 24,8 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
-    "codigo": "7790310985670",
+    "codigo": "7790310982402",
     "nombre": "Cheetos",
     "marca": "Cheetos",
     "categoria": "snack",
     "sinonimos": [
       "cheetos"
     ],
+    "kcal": 476,
+    "proteinas": 6.8,
+    "carbos": 60,
+    "grasas": 23,
+    "porcion": {
+      "texto": "25 g",
+      "cantidad": 25
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310982402): 476 kcal, 6,8 g de proteínas, 60 g de carbohidratos y 23 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": "7790310985670",
+    "nombre": "Cheetos Ondulados Queso Crema",
+    "marca": "Cheetos",
+    "categoria": "snack",
+    "sinonimos": [
+      "cheetos ondulados",
+      "ondulados queso crema"
+    ],
     "kcal": 492,
     "proteinas": 7.2,
     "carbos": 64,
     "grasas": 23.2,
     "porcion": {
-      "texto": "25 g (1/2 taza de té)",
+      "texto": "25 g",
       "cantidad": 25
     },
-    "nombreOff": "Cheetos sabor queso crema",
-    "completitud": 0.7879999999999999
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310985670): 492 kcal, 7,2 g de proteínas, 64 g de carbohidratos y 23,2 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
-    "codigo": "7790310000328",
+    "codigo": "7790310985137",
     "nombre": "3D Queso",
     "marca": "3D",
     "categoria": "snack",
@@ -917,16 +1169,20 @@
       "3d",
       "tres d"
     ],
-    "kcal": 532,
-    "proteinas": 5.6,
+    "kcal": 516,
+    "proteinas": 5.2,
     "carbos": 56,
-    "grasas": 32,
+    "grasas": 30,
     "porcion": {
-      "texto": "25.0g",
+      "texto": "25 g",
       "cantidad": 25
     },
-    "nombreOff": "3D",
-    "completitud": 0.3
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310985137): 516 kcal, 5,2 g de proteínas, 56 g de carbohidratos y 30 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "7790310984406",
@@ -944,6 +1200,10 @@
     "porcion": {
       "texto": "25 g",
       "cantidad": 25
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790310984406): 516 kcal, 7,2 g de proteínas, 56 g de carbohidratos y 29,2 g de grasas cada 100 g"
     },
     "nombreOff": "Palitos de queso",
     "completitud": 0.363
@@ -981,8 +1241,12 @@
     "carbos": 45,
     "grasas": 34,
     "porcion": {
-      "texto": "38 g",
+      "texto": "1 barra (38 g)",
       "cantidad": 38
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (77953124): 541 kcal, 14 g de proteínas, 45 g de carbohidratos y 34 g de grasas cada 100 g"
     },
     "nombreOff": "Cofler Block",
     "completitud": 0.988
@@ -1066,7 +1330,7 @@
     "completitud": 0.988
   },
   {
-    "codigo": "7790079016103",
+    "codigo": "7790079022593",
     "nombre": "Paladini Paleta Cocida",
     "marca": "Paladini",
     "categoria": "fiambre",
@@ -1078,11 +1342,40 @@
     "carbos": 1.5,
     "grasas": 3,
     "porcion": {
-      "texto": "40.0g",
+      "texto": "1 1/2 feta (40 g)",
       "cantidad": 40
     },
-    "nombreOff": "Paleta",
-    "completitud": 0.3
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de Paladini: 100 kcal, 16,8 g de proteínas, 1,5 g de carbohidratos y 3 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
+  },
+  {
+    "codigo": "7790079018435",
+    "nombre": "Paladini Salchichón con Jamón",
+    "marca": "Paladini",
+    "categoria": "fiambre",
+    "sinonimos": [
+      "salchichon paladini",
+      "salchichon con jamon",
+      "salchichon"
+    ],
+    "kcal": 208,
+    "proteinas": 11.3,
+    "carbos": 8.8,
+    "grasas": 14.3,
+    "porcion": {
+      "texto": "40 g",
+      "cantidad": 40
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "ficha argentina de Open Food Facts (7790079018435): 208 kcal, 11,25 g de proteínas, 8,75 g de carbohidratos y 14,25 g de grasas cada 100 g"
+    },
+    "nombreOff": "(verificado a mano)",
+    "completitud": 0
   },
   {
     "codigo": "7790079022456",
@@ -1092,13 +1385,17 @@
     "sinonimos": [
       "salchichas paladini"
     ],
-    "kcal": 174,
-    "proteinas": 13.6,
-    "carbos": 7.2,
-    "grasas": 10.2,
+    "kcal": 234,
+    "proteinas": 12,
+    "carbos": 6.4,
+    "grasas": 18,
     "porcion": {
-      "texto": "50 g",
+      "texto": "1 1/2 salchicha (50 g)",
       "cantidad": 50
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de Paladini: 234 kcal, 12 g de proteínas, 6,4 g de carbohidratos y 18 g de grasas cada 100 g"
     },
     "nombreOff": "Salchichas cocidas pasteurizadas linea Permi",
     "completitud": 0.863
@@ -1114,11 +1411,15 @@
     ],
     "kcal": 266,
     "proteinas": 20,
-    "carbos": 1.6,
+    "carbos": 0,
     "grasas": 20,
     "porcion": {
-      "texto": "1 portion (80 g)",
+      "texto": "1 hamburguesa (80 g)",
       "cantidad": 80
+    },
+    "verificado": {
+      "fecha": "2026-12-07",
+      "etiqueta": "web oficial de Paty: 266 kcal, 20 g de proteínas, 0 g de carbohidratos y 20 g de grasas cada 100 g"
     },
     "nombreOff": "Paty Cajax4",
     "completitud": 0.8

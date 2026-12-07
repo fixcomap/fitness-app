@@ -139,17 +139,20 @@ describe('los verificados a mano con la etiqueta', () => {
   test('Coca-Cola Sabor Original: 30 kcal y 7,5 g de carbos cada 100 ml (60 kcal y 15 g por vaso de 200 ml)', () => {
     const coca = verificados.find((v) => v.producto === 'Coca-Cola Original')!;
     expect(coca).toMatchObject({ kcal: 30, proteinas: 0, carbos: 7.5, grasas: 0, codigo: '7790895000997' });
-    expect(coca.porcion.cantidad).toBe(200);
+    expect(coca.porcion?.cantidad).toBe(200);
   });
 });
 
 describe('la tabla de comunes de Argentina (src/data/comunesArgentina.json)', () => {
   test('sólo productos que pasan la revisión de su categoría, de la lista, con código válido y sin repetir', () => {
     expect(comunes.length).toBeGreaterThan(40);
-    expect(new Set(comunes.map((c) => c.codigo)).size).toBe(comunes.length);
+    const conCodigo = comunes.filter((c) => c.codigo !== null);
+    expect(new Set(conCodigo.map((c) => c.codigo)).size).toBe(conCodigo.length);
     expect(new Set(comunes.map((c) => c.nombre)).size).toBe(comunes.length);
     for (const c of comunes) {
-      expect(c.codigo).toMatch(/^\d{8,14}$/);
+      // Sin código sólo un verificado a mano (Open Food Facts no tiene su ficha).
+      if (c.codigo === null) expect([c.nombre, 'verificado' in c]).toEqual([c.nombre, true]);
+      else expect(c.codigo).toMatch(/^\d{8,14}$/);
       expect(esCategoriaComun(c.categoria)).toBe(true);
       if (!esCategoriaComun(c.categoria)) continue;
       expect([c.nombre, revisarValores(c, c.categoria).ok]).toEqual([c.nombre, true]);
