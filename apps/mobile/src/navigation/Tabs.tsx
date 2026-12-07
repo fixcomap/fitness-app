@@ -54,13 +54,16 @@ function InicioRuta({ navigation }: BottomTabScreenProps<TabsParamList, 'Inicio'
       onIrA={(destino) => navigation.navigate(TAB_DE_DESTINO[destino])}
       onAbrirPerfil={() => raiz.navigate('Perfil')}
       onAbrirPeso={() => raiz.navigate('Peso')}
+      onAbrirTuSemana={() => raiz.navigate('TuSemana')}
     />
   );
 }
 
 function ActividadRuta() {
   const raiz = useNavegacionRaiz();
-  return <ActividadScreen onAbrirPerfil={() => raiz.navigate('Perfil')} />;
+  return (
+    <ActividadScreen onAbrirPerfil={() => raiz.navigate('Perfil')} onAbrirTuSemana={() => raiz.navigate('TuSemana')} />
+  );
 }
 
 function ComidaRuta({ navigation }: BottomTabScreenProps<TabsParamList, 'Comida'>) {

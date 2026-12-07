@@ -125,6 +125,34 @@
       "cambio7DiasKg": -0.2,
       "cambio30DiasKg": -1
     },
+    "semana": {
+      "actual": {
+        "desde": "2026-11-16",
+        "hasta": "2026-11-22",
+        "diasConComidas": 6,
+        "kcalPromedio": 1950,
+        "proteinaPromedio": 121,
+        "entrenos": 3,
+        "pasosPromedio": 7450,
+        "aguaPromedioMl": 2100,
+        "cambioPesoKg": -0.3
+      },
+      "anterior": {
+        "desde": "2026-11-09",
+        "hasta": "2026-11-15",
+        "diasConComidas": 4,
+        "kcalPromedio": 2100,
+        "proteinaPromedio": 105,
+        "entrenos": 2,
+        "pasosPromedio": 6900
+      }
+    },
+    "metaAdaptativa": {
+      "estado": "propuesta",
+      "gastoEstimado": 2200,
+      "metaActual": 1800,
+      "metaPropuesta": 1850
+    },
     "rutinas": [
       {
         "id": "rutina-1",

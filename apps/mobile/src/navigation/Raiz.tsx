@@ -15,6 +15,7 @@ import { FotoComidaScreen } from '../screens/FotoComidaScreen';
 import { ResumenSesionScreen } from '../screens/ResumenSesionScreen';
 import { SesionArmadaScreen } from '../screens/SesionArmadaScreen';
 import { SesionEnCursoScreen } from '../screens/SesionEnCursoScreen';
+import { TuSemanaScreen } from '../screens/TuSemanaScreen';
 import { colores } from '../theme/tema';
 import { Tabs } from './Tabs';
 import type { RaizParamList } from './tiposRaiz';
@@ -138,6 +139,17 @@ function CrearAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizPar
   );
 }
 
+function TuSemanaRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'TuSemana'>) {
+  return (
+    <TuSemanaScreen
+      onVolver={() => navigation.goBack()}
+      onPreguntarCoach={(borrador) =>
+        navigation.navigate('Tabs', { screen: 'Coach', params: { borrador, pedido: Date.now() } })
+      }
+    />
+  );
+}
+
 export function Raiz() {
   return (
     <Stack.Navigator
@@ -174,6 +186,7 @@ export function Raiz() {
       <Stack.Screen name="Perfil" component={PerfilRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Peso" component={PesoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Medidas" component={MedidasRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="TuSemana" component={TuSemanaRuta} options={{ headerShown: false }} />
       <Stack.Screen name="BuscarAlimento" component={BuscarAlimentoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="FotoComida" component={FotoComidaRuta} options={{ headerShown: false }} />
       <Stack.Screen

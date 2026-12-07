@@ -72,7 +72,13 @@ const diaAbsoluto = (fecha: Date) => Math.floor(Date.UTC(fecha.getFullYear(), fe
 // Los próximos avisos después de `desde`, con su mensaje. A cada aviso le toca el mensaje por su número de
 // orden en el calendario (semanas desde 1970 × días elegidos + cuál de los días es): dos avisos seguidos nunca
 // repiten, y reprogramar no cambia qué mensaje le toca a cada uno.
-export function proximosAvisos(recordatorio: RecordatorioPeso, desde: Date, cantidad: number) {
+// `mensajes`: los que rotan (por defecto, los de pesarse; el resumen de los lunes usa los suyos).
+export function proximosAvisos(
+  recordatorio: RecordatorioPeso,
+  desde: Date,
+  cantidad: number,
+  mensajes: readonly string[] = MENSAJES_RECORDATORIO_PESO,
+) {
   if (!recordatorio.activo) return [];
   const avisos: { fecha: Date; mensaje: string }[] = [];
   const dia = new Date(desde.getFullYear(), desde.getMonth(), desde.getDate());
@@ -83,7 +89,7 @@ export function proximosAvisos(recordatorio: RecordatorioPeso, desde: Date, cant
     if (posicion < 0 || fecha <= desde) continue;
     const semana = Math.floor((diaAbsoluto(fecha) + 3) / 7); // las semanas empiezan el lunes (el 1/1/1970 fue jueves)
     const orden = semana * recordatorio.dias.length + posicion;
-    avisos.push({ fecha, mensaje: MENSAJES_RECORDATORIO_PESO[orden % MENSAJES_RECORDATORIO_PESO.length] });
+    avisos.push({ fecha, mensaje: mensajes[orden % mensajes.length] });
   }
   return avisos;
 }

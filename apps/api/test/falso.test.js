@@ -159,3 +159,39 @@ test('POST /coach con el proveedor falso', async () => {
     );
   });
 });
+
+test('POST /coach con el proveedor falso: usa la semana y la meta adaptativa si vienen', async () => {
+  const base = {
+    ...contexto,
+    perfil: {
+      sexo: 'hombre',
+      edad: 24,
+      alturaCm: 180,
+      pesoKg: 78,
+      objetivoPeso: 'bajar',
+      objetivo: 'hipertrofia',
+      diasEntrenoPorSemana: 3,
+    },
+    ultimos7Dias: [],
+  };
+  const pedir = async (extra) => {
+    let texto;
+    await conApp({ ia: crearProveedorFalso(), uso: usoEnMemoria() }, async (pedirHttp) => {
+      const r = await pedirHttp('POST', '/coach', {
+        headers: { 'X-Dispositivo': DISPOSITIVO, 'Content-Type': 'application/json' },
+        cuerpo: JSON.stringify({ mensajes: [{ rol: 'usuario', texto: '¿Cómo vengo esta semana?' }], contexto: { ...base, ...extra } }),
+      });
+      assert.strictEqual(r.status, 200);
+      texto = r.body.texto;
+    });
+    return texto;
+  };
+  const semana = {
+    actual: { desde: '2026-11-16', hasta: '2026-11-22', diasConComidas: 6, entrenos: 3, pasosPromedio: 7450 },
+  };
+  assert.strictEqual(
+    await pedir({ semana, metaAdaptativa: { estado: 'propuesta', gastoEstimado: 2450, metaActual: 2000, metaPropuesta: 2100 } }),
+    'La semana pasada entrenaste 3 veces y caminaste 7450 pasos por día. La app te propone 2100 kcal por día.',
+  );
+  assert.strictEqual(await pedir({}), 'Todavía no tengo el resumen de tu semana.');
+});

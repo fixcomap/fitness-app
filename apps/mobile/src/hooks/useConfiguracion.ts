@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 import { guardarConfiguracion, leerConfiguracionGuardada } from '../lib/almacenamiento';
 import { programarRecordatorioPeso } from '../lib/avisoPeso';
+import { programarRecordatorioResumen } from '../lib/avisoResumen';
 import { validarMetaAgua } from '../lib/agua';
 import { CONFIGURACION_POR_DEFECTO, validarMetaPasos, type Configuracion } from '../lib/configuracion';
 import type { RecordatorioPeso } from '../lib/recordatorioPeso';
@@ -18,6 +19,9 @@ export function useConfiguracion() {
       setConfig(leida);
       // Los avisos del recordatorio se programan de a tandas: al abrir la app se programan los que siguen.
       if (leida.recordatorioPeso.activo) programarRecordatorioPeso(leida.recordatorioPeso, { pedirPermiso: false });
+      if (leida.recordatorioResumen.activo) {
+        programarRecordatorioResumen(leida.recordatorioResumen, { pedirPermiso: false });
+      }
     });
     return () => {
       vigente = false;
@@ -64,6 +68,15 @@ export function useConfiguracion() {
     return meta;
   }, []);
 
+  // Cambia una parte de la configuración y la guarda (para lo que no necesita validar nada).
+  const cambiar = useCallback((parte: Partial<Configuracion>) => {
+    setConfig((actual) => {
+      const nueva = { ...actual, ...parte };
+      guardarConfiguracion(nueva).catch(() => {});
+      return nueva;
+    });
+  }, []);
+
   // Sólo lo guarda: programar los avisos lo hace quien lo cambia (avisoPeso.ts), que pide el permiso.
   const cambiarRecordatorioPeso = useCallback((recordatorioPeso: RecordatorioPeso) => {
     setConfig((actual) => {
@@ -81,7 +94,8 @@ export function useConfiguracion() {
       cambiarRecordatorioPeso,
       cambiarRegistrarAgua,
       cambiarMetaAgua,
+      cambiar,
     }),
-    [config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso, cambiarRegistrarAgua, cambiarMetaAgua],
+    [config, cambiarMetaPasos, cambiarMostrarPesoEnInicio, cambiarRecordatorioPeso, cambiarRegistrarAgua, cambiarMetaAgua, cambiar],
   );
 }

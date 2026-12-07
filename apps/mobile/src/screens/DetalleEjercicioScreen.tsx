@@ -3,6 +3,7 @@ import { useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '../components/Chip';
+import { GraficoMedida } from '../components/peso/GraficoMedida';
 import {
   TarjetaErrores,
   TarjetaMusculos,
@@ -15,7 +16,9 @@ import { NOMBRE_EQUIPO, NOMBRE_NIVEL } from '../data/nombres';
 import { useEntreno } from '../estado/Entreno';
 import { ultimasSesionesDe } from '../lib/entreno/historial';
 import { formatearKg, textoSeries } from '../lib/entreno/progresion';
+import { evolucionFuerza } from '../lib/entreno/fuerza';
 import { mejorPeso } from '../lib/entreno/resumen';
+import { claveDia } from '../lib/pasosManuales';
 import { formatearFechaCorta } from '../lib/formato';
 import { colores, espacios, radios } from '../theme/tema';
 
@@ -26,6 +29,8 @@ export function DetalleEjercicioScreen({ id }: { id: string }) {
   const { armada, historial, agregar, quitar } = useEntreno();
   const ultimas = useMemo(() => ultimasSesionesDe(historial, id, CANTIDAD_ULTIMAS), [historial, id]);
   const mejor = useMemo(() => mejorPeso(historial, id), [historial, id]);
+  const fuerza = useMemo(() => evolucionFuerza(historial, id), [historial, id]);
+  const hoy = claveDia(new Date());
   const enLaSesion = armada.ejercicios.includes(id);
 
   if (!ejercicio) {
@@ -60,6 +65,25 @@ export function DetalleEjercicioScreen({ id }: { id: string }) {
                 <Text style={styles.textoSecundario}>{textoSeries(u.series)}</Text>
               </View>
             ))}
+          </TarjetaSeccion>
+        )}
+
+        {/* Con dos días o más con peso: la evolución del 1RM estimado (Epley) */}
+        {fuerza.length >= 2 && (
+          <TarjetaSeccion
+            titulo="Tu fuerza"
+            extra={<Text style={styles.textoSecundario}>{formatearKg(fuerza[fuerza.length - 1].valor)} kg</Text>}
+          >
+            <GraficoMedida
+              puntos={fuerza.map((p) => ({ ...p, margen: 0 }))}
+              serie="fuerza"
+              desde={fuerza[0].dia}
+              hoy={hoy}
+            />
+            <Text style={styles.textoSecundario}>
+              Lo máximo que podrías levantar una vez, estimado con la fórmula de Epley a partir de tus series. Sirve
+              para ver cómo evoluciona, no para probarlo.
+            </Text>
           </TarjetaSeccion>
         )}
 

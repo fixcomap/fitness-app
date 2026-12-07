@@ -4,7 +4,15 @@ import type { Rutina } from '../entreno/rutinas';
 import type { SesionGuardada } from '../entreno/tipos';
 import type { PerfilUsuario } from '../perfil';
 import pedidoEsperado from './__fixtures__/pedido-coach.json';
-import { armarContexto, armarPedido, mensajesParaApi, pesoParaCoach, type DatosCoach, type MensajeChat } from './contexto';
+import {
+  armarContexto,
+  armarPedido,
+  mensajesParaApi,
+  metaParaCoach,
+  pesoParaCoach,
+  type DatosCoach,
+  type MensajeChat,
+} from './contexto';
 
 const empanada = ALIMENTOS_CASEROS.find((a) => a.id === 'casera:empanada-carne')!;
 const perfil: PerfilUsuario = {
@@ -69,6 +77,39 @@ const datos: DatosCoach = {
     { id: 'p2', dia: '2026-11-15', medido: '2026-11-15T08:00:00.000Z', kg: 80, origen: 'app' },
     { id: 'p3', dia: '2026-11-25', medido: '2026-11-25T08:00:00.000Z', kg: 79.6, origen: 'app' },
   ],
+  semana: {
+    actual: {
+      desde: '2026-11-16',
+      hasta: '2026-11-22',
+      diasConComidas: 6,
+      kcalPromedio: 1950,
+      proteinaPromedio: 121,
+      entrenos: 3,
+      pasosPromedio: 7450,
+      aguaPromedioMl: 2100,
+      tendenciaKg: 80.1,
+      cambioPesoKg: -0.3,
+    },
+    anterior: {
+      desde: '2026-11-09',
+      hasta: '2026-11-15',
+      diasConComidas: 4,
+      kcalPromedio: 2100,
+      proteinaPromedio: 105,
+      entrenos: 2,
+      pasosPromedio: 6900,
+      aguaPromedioMl: null,
+      tendenciaKg: 80.4,
+      cambioPesoKg: null,
+    },
+  },
+  metaAdaptativa: {
+    tipo: 'propuesta',
+    estimacion: { dias: 28, kcalPromedio: 1950, cambioKg: -0.9, gasto: 2200, actividadPromedio: 250 },
+    metaActual: 1800,
+    metaNueva: 1850,
+    texto: 'Comiste en promedio 1.950 kcal…',
+  },
 };
 const usuario = (texto: string): MensajeChat => ({ rol: 'usuario', texto });
 const coach = (texto: string): MensajeChat => ({ rol: 'coach', texto });
@@ -220,5 +261,42 @@ describe('peso', () => {
     expect(armarContexto(datos).peso).toBeDefined();
     expect(armarContexto({ ...datos, pesos: undefined })).not.toHaveProperty('peso');
     expect(armarContexto({ ...datos, pesos: [] })).not.toHaveProperty('peso');
+  });
+});
+
+describe('semana y meta adaptativa (solo el chat)', () => {
+  test('la semana: sin lo que no hay (null), con la anterior si hay', () => {
+    const c = armarContexto(datos);
+    expect(c.semana?.actual).toEqual({
+      desde: '2026-11-16',
+      hasta: '2026-11-22',
+      diasConComidas: 6,
+      kcalPromedio: 1950,
+      proteinaPromedio: 121,
+      entrenos: 3,
+      pasosPromedio: 7450,
+      aguaPromedioMl: 2100,
+      cambioPesoKg: -0.3,
+    });
+    expect(c.semana?.anterior).not.toHaveProperty('aguaPromedioMl');
+    expect(c.semana?.anterior).not.toHaveProperty('cambioPesoKg');
+    const sinAnterior = armarContexto({ ...datos, semana: { actual: datos.semana!.actual, anterior: null } });
+    expect(sinAnterior.semana).not.toHaveProperty('anterior');
+  });
+
+  test('la meta adaptativa: el estado y, si hay propuesta, los números', () => {
+    expect(armarContexto(datos).metaAdaptativa).toEqual({
+      estado: 'propuesta',
+      gastoEstimado: 2200,
+      metaActual: 1800,
+      metaPropuesta: 1850,
+    });
+    expect(metaParaCoach({ tipo: 'faltanDatos', faltan: ['3 pesajes más'] })).toEqual({ estado: 'faltanDatos' });
+  });
+
+  test('sin semana ni meta (el consejo del día, o apagada), no van', () => {
+    const c = armarContexto({ ...datos, semana: null, metaAdaptativa: undefined });
+    expect(c).not.toHaveProperty('semana');
+    expect(c).not.toHaveProperty('metaAdaptativa');
   });
 });

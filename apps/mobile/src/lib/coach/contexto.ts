@@ -15,6 +15,8 @@ import { metasNutricion, type Lugar, type Nivel, type ObjetivoEntreno, type Perf
 import type { Objetivo, Sexo } from '../calorias';
 import { totalDelDia as aguaDelDia, type TomaAgua } from '../agua';
 import { cambioTendencia, redondearKg, tendenciaPeso, type RegistroPeso } from '../peso';
+import type { ResultadoMeta } from '../analisis/metaAdaptativa';
+import type { ResumenSemana } from '../analisis/semana';
 
 // El chat guarda 40 mensajes en el celular; a la API van solo los últimos 10.
 export const MAXIMO_MENSAJES_GUARDADOS = 40;
@@ -75,6 +77,9 @@ export interface ContextoCoach {
   ultimos7Dias: DiaResumen[]; // hoy y los 6 días anteriores, del más viejo al más nuevo
   // Solo si anotó algún peso. La tendencia, no el peso de un día; los cambios, si hay pesos de antes.
   peso?: PesoCoach;
+  // Solo en el chat: la última semana terminada (y la anterior) y la meta que se ajusta sola, si está activa.
+  semana?: { actual: SemanaCoach; anterior?: SemanaCoach };
+  metaAdaptativa?: MetaAdaptativaCoach;
   rutinas: Rutina[];
 }
 
@@ -83,6 +88,48 @@ export interface PesoCoach {
   ultimoPesaje: string; // 'AAAA-MM-DD'
   cambio7DiasKg?: number;
   cambio30DiasKg?: number;
+}
+
+export interface SemanaCoach {
+  desde: string;
+  hasta: string;
+  diasConComidas: number;
+  kcalPromedio?: number;
+  proteinaPromedio?: number;
+  entrenos: number;
+  pasosPromedio: number;
+  aguaPromedioMl?: number;
+  cambioPesoKg?: number;
+}
+
+export interface MetaAdaptativaCoach {
+  estado: ResultadoMeta['tipo'];
+  gastoEstimado?: number;
+  metaActual?: number;
+  metaPropuesta?: number;
+}
+
+// Lo que acepta la API: sin los que no hay (null), dentro de sus límites.
+export function semanaParaCoach(r: ResumenSemana): SemanaCoach {
+  const acotado = (x: number, max: number) => Math.min(Math.max(0, Math.round(x)), max);
+  return {
+    desde: r.desde,
+    hasta: r.hasta,
+    diasConComidas: r.diasConComidas,
+    ...(r.kcalPromedio !== null ? { kcalPromedio: acotado(r.kcalPromedio, 20000) } : {}),
+    ...(r.proteinaPromedio !== null ? { proteinaPromedio: acotado(r.proteinaPromedio, 2000) } : {}),
+    entrenos: Math.min(r.entrenos, 50),
+    pasosPromedio: acotado(r.pasosPromedio, 200000),
+    ...(r.aguaPromedioMl !== null ? { aguaPromedioMl: acotado(r.aguaPromedioMl, 30000) } : {}),
+    ...(r.cambioPesoKg !== null && Math.abs(r.cambioPesoKg) <= 30 ? { cambioPesoKg: r.cambioPesoKg } : {}),
+  };
+}
+
+export function metaParaCoach(r: ResultadoMeta): MetaAdaptativaCoach {
+  if (r.tipo === 'faltanDatos') return { estado: r.tipo };
+  const gastoEstimado = Math.min(Math.max(0, r.estimacion.gasto), 10000);
+  if (r.tipo === 'faltanComidas') return { estado: r.tipo, gastoEstimado };
+  return { estado: r.tipo, gastoEstimado, metaActual: r.metaActual, metaPropuesta: r.metaNueva };
 }
 
 export interface PedidoCoach {
@@ -101,6 +148,9 @@ export interface DatosCoach {
   // El agua, solo si la registra ("Registrar el agua" en Perfil); si no, null o sin pasar.
   agua?: { tomas: readonly TomaAgua[]; objetivoMl: number } | null;
   pesos?: readonly RegistroPeso[]; // los anotados (solo el chat: el consejo del día no los usa)
+  // Solo el chat. null o sin pasar: no va. anterior null: no hay con qué comparar.
+  semana?: { actual: ResumenSemana; anterior: ResumenSemana | null } | null;
+  metaAdaptativa?: ResultadoMeta | null; // null: apagada
 }
 
 // Lo que acepta la API (y un peso posible).
@@ -194,6 +244,15 @@ export function armarContexto(d: DatosCoach): ContextoCoach {
     },
     ultimos7Dias: dias.map((fecha) => resumenDia(fecha, d)),
     ...(peso ? { peso } : {}),
+    ...(d.semana
+      ? {
+          semana: {
+            actual: semanaParaCoach(d.semana.actual),
+            ...(d.semana.anterior ? { anterior: semanaParaCoach(d.semana.anterior) } : {}),
+          },
+        }
+      : {}),
+    ...(d.metaAdaptativa ? { metaAdaptativa: metaParaCoach(d.metaAdaptativa) } : {}),
     rutinas: d.rutinas.slice(0, MAXIMO_RUTINAS).map((r) => ({
       id: r.id,
       nombre: recortar(r.nombre, MAXIMO_NOMBRE_RUTINA),

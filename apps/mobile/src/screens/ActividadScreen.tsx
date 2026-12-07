@@ -24,7 +24,13 @@ import { formatearNumero, nombreDia } from '../lib/formato';
 import { porcentaje } from '../lib/resumenDia';
 import { colores } from '../theme/tema';
 
-export function ActividadScreen({ onAbrirPerfil }: { onAbrirPerfil: () => void }) {
+export function ActividadScreen({
+  onAbrirPerfil,
+  onAbrirTuSemana,
+}: {
+  onAbrirPerfil: () => void;
+  onAbrirTuSemana: () => void;
+}) {
   const hoy = new Date();
   const {
     perfil,
@@ -60,6 +66,20 @@ export function ActividadScreen({ onAbrirPerfil }: { onAbrirPerfil: () => void }
         </View>
 
         <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} onAbrirAjustes={fuente.abrirAjustes} />
+
+        {/* El resumen de la semana pasada (también aparece los lunes en Inicio) */}
+        <Pressable
+          onPress={onAbrirTuSemana}
+          style={({ pressed }) => [styles.tarjeta, styles.filaTuSemana, pressed && styles.presionadaTuSemana]}
+          accessibilityRole="button"
+        >
+          <Ionicons name="calendar-outline" size={18} color={colores.texto} />
+          <View style={styles.flexTuSemana}>
+            <Text style={styles.textoTuSemana}>Tu semana</Text>
+            <Text style={styles.etiqueta}>El resumen de la semana pasada</Text>
+          </View>
+          <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
+        </Pressable>
 
         {/* Pasos de hoy y de la semana */}
         <View style={styles.tarjeta}>
@@ -195,6 +215,10 @@ const RADIO_TARJETA = 26;
 const ALTO_OMS = 12;
 
 const styles = StyleSheet.create({
+  filaTuSemana: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  flexTuSemana: { flex: 1, gap: 2 },
+  textoTuSemana: { color: colores.texto, fontSize: 16, fontWeight: '700' },
+  presionadaTuSemana: { opacity: 0.8 },
   pantalla: { flex: 1, backgroundColor: colores.fondo },
   contenido: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 24, gap: 10 },
   flex: { flex: 1 },

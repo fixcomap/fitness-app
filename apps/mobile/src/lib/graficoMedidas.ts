@@ -3,7 +3,8 @@
 import type { MedicionCuerpo } from './grasaCorporal';
 import { pasoMarcas, type EscalaGrafico } from './graficoPeso';
 
-export type SerieMedida = 'cintura' | 'grasa';
+// 'fuerza': el 1RM estimado de un ejercicio (pantalla del ejercicio), con el mismo gráfico.
+export type SerieMedida = 'cintura' | 'grasa' | 'fuerza';
 
 export interface PuntoMedida {
   dia: string;
@@ -12,7 +13,7 @@ export interface PuntoMedida {
 }
 
 // Como mínimo 4 cm o 4 puntos de alto, así un milímetro no parece un cambio.
-const ALTO_MINIMO: Record<SerieMedida, number> = { cintura: 4, grasa: 4 };
+const ALTO_MINIMO: Record<SerieMedida, number> = { cintura: 4, grasa: 4, fuerza: 5 };
 
 export function puntosMedida(mediciones: readonly MedicionCuerpo[], serie: SerieMedida): PuntoMedida[] {
   return mediciones.map((m) =>
