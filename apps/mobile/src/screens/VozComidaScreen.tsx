@@ -10,7 +10,7 @@ import { leerIdDispositivo } from '../lib/almacenamiento';
 import { crearClienteApi } from '../lib/api';
 import { DESHACER_MS } from '../lib/coach/acciones';
 import { alimentosRecientes, NOMBRE_COMIDA, type Comida, type RegistroComida } from '../lib/comida/diario';
-import { registrosConFoto, resolverItemsFoto, type ItemResultado } from '../lib/comida/fotoIa';
+import { baseDeFoto, registrosConFoto, resolverItemsFoto, type ItemResultado } from '../lib/comida/fotoIa';
 import { nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
 import { AYUDA_VOZ, errorDicho, LARGO_DICHO, limpiarDicho, SIN_COMIDA_DICHA } from '../lib/comida/vozIa';
 import { formatearNumero } from '../lib/formato';
@@ -40,7 +40,8 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
   const insets = useSafeAreaInsets();
   const { registros, propios, reemplazarRegistros } = useComidas();
   const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
-  const base = useMemo(() => ({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
+  // Como la foto: si coincide con una casera o un común verificado, los valores salen de la tabla.
+  const base = useMemo(() => baseDeFoto({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
   const [estado, setEstado] = useState<Fase>({ fase: 'decir', aviso: null, reintentar: false });
   const [texto, setTexto] = useState('');
   const [comida, setComida] = useState<Comida>(comidaInicial);
