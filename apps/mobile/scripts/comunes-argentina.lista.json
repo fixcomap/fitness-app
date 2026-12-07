@@ -1339,6 +1339,112 @@
   },
   {
     "categoria": "yogur",
+    "nombre": "Yogurísimo Natural",
+    "marca": "La Serenísima",
+    "buscar": "yogurisimo natural",
+    "debe": [
+      "yogurisimo",
+      "natural"
+    ],
+    "no": [
+      "griego",
+      "bebible",
+      "vainilla",
+      "frutilla",
+      "cero",
+      "light"
+    ],
+    "sinonimos": [
+      "yogurisimo natural"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "La Serenísima Yogur Bebible Vainilla",
+    "marca": "La Serenísima",
+    "buscar": "yogur bebible vainilla la serenisima",
+    "debe": [
+      "serenisima",
+      "bebible",
+      "vainilla"
+    ],
+    "no": [
+      "lactosa",
+      "deslactosad",
+      "yogurisimo",
+      "frutilla",
+      "durazno"
+    ],
+    "sinonimos": [
+      "yogur bebible vainilla",
+      "bebible vainilla serenisima"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "La Serenísima Yogur Bebible Vainilla Sin Lactosa",
+    "marca": "La Serenísima",
+    "buscar": "yogur bebible vainilla sin lactosa la serenisima",
+    "debe": [
+      "serenisima",
+      "bebible",
+      "vainilla",
+      "lactosa|deslactosad"
+    ],
+    "no": [
+      "yogurisimo",
+      "frutilla"
+    ],
+    "sinonimos": [
+      "yogur sin lactosa",
+      "yogur bebible sin lactosa",
+      "yogur deslactosado"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "La Serenísima Yogur Firme Natural Sin Azúcar",
+    "marca": "La Serenísima",
+    "buscar": "yogur firme natural la serenisima",
+    "debe": [
+      "serenisima",
+      "firme",
+      "natural"
+    ],
+    "no": [
+      "yogurisimo",
+      "bebible",
+      "griego",
+      "vainilla",
+      "frutilla"
+    ],
+    "sinonimos": [
+      "yogur natural sin azucar",
+      "yogur firme natural"
+    ]
+  },
+  {
+    "categoria": "yogur",
+    "nombre": "La Serenísima Yogur Cremoso Vainilla",
+    "marca": "La Serenísima",
+    "buscar": "yogur cremoso vainilla la serenisima",
+    "debe": [
+      "serenisima",
+      "cremoso",
+      "vainilla"
+    ],
+    "no": [
+      "yogurisimo",
+      "bebible",
+      "frutilla"
+    ],
+    "sinonimos": [
+      "yogur cremoso vainilla",
+      "cremoso vainilla"
+    ]
+  },
+  {
+    "categoria": "yogur",
     "nombre": "Ser Yogur Bebible Frutilla",
     "marca": "Ser",
     "buscar": "ser yogur bebible frutilla",
@@ -2272,6 +2378,20 @@
   },
   {
     "categoria": "snack",
+    "nombre": "Cheetos Ondulados Queso Crema",
+    "marca": "Cheetos",
+    "buscar": "cheetos ondulados queso crema",
+    "debe": [
+      "cheetos",
+      "ondulados"
+    ],
+    "sinonimos": [
+      "cheetos ondulados",
+      "ondulados queso crema"
+    ]
+  },
+  {
+    "categoria": "snack",
     "nombre": "3D Queso",
     "marca": "3D",
     "buscar": "3d",
@@ -2642,6 +2762,21 @@
     "sinonimos": [
       "mortadela paladini",
       "mortadela"
+    ]
+  },
+  {
+    "categoria": "fiambre",
+    "nombre": "Paladini Salchichón con Jamón",
+    "marca": "Paladini",
+    "buscar": "salchichon con jamon paladini",
+    "debe": [
+      "paladini",
+      "salchichon"
+    ],
+    "sinonimos": [
+      "salchichon paladini",
+      "salchichon con jamon",
+      "salchichon"
     ]
   },
   {

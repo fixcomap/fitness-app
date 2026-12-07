@@ -1,6 +1,6 @@
 import comunesJson from '../../data/comunesArgentina.json';
 import { buscarAlimentos, ALIMENTOS_CASEROS, leerAlimento, type Alimento } from './alimentos';
-import { ALIMENTOS_COMUNES, alimentoComun, fuenteComun } from './comunes';
+import { ALIMENTOS_COMUNES, alimentoComun, fuenteComun, idComun } from './comunes';
 import {
   armarResultados,
   BUSQUEDA_VACIA,
@@ -25,7 +25,21 @@ describe('los comunes de Argentina como alimentos', () => {
     const coca = comun('Coca-Cola Sabor Original');
     expect(coca).toMatchObject({ id: 'off:7790895000997', origen: 'envasado', marca: 'Coca-Cola', codigo: '7790895000997' });
     expect(coca.fuente).toMatch(/^Etiqueta verificada a mano/);
-    expect(comun('Oreo').fuente).toBe('Open Food Facts (licencia ODbL), revisado: producto 7622300864934');
+    const traviata = comunesJson.find((c) => c.nombre === 'Traviata')!;
+    expect(traviata.verificado).toBeUndefined();
+    expect(comun('Traviata').fuente).toBe(`Open Food Facts (licencia ODbL), revisado: producto ${traviata.codigo}`);
+    expect(comun('Oreo').fuente).toBe(
+      'Etiqueta verificada a mano (ficha argentina de Open Food Facts (7622300864934): 490 kcal, 5,5 g de proteínas, 65 g de carbohidratos y 23 g de grasas cada 100 g; 2026-12-07)',
+    );
+  });
+
+  test('un verificado sin código de barras entra igual, con id por nombre (se busca por nombre)', () => {
+    const yogur = comun('La Serenísima Yogur Cremoso Vainilla');
+    expect(yogur).toMatchObject({ id: 'comun:la-serenisima-yogur-cremoso-vainilla', codigo: null, origen: 'envasado' });
+    expect(yogur.fuente).toMatch(/^Etiqueta verificada a mano \(web oficial de La Serenísima/);
+    expect(nombres(locales('yogur cremoso vainilla'))).toContain('La Serenísima Yogur Cremoso Vainilla');
+    expect(idComun({ codigo: null, nombre: 'Ñandú Ácido Ü' })).toBe('comun:nandu-acido-u');
+    expect(idComun({ codigo: '7790895000997', nombre: 'Coca-Cola' })).toBe('off:7790895000997');
   });
 
   test('las bebidas son líquidas con densidad 1 (los valores son cada 100 ml) y arrancan en ml', () => {

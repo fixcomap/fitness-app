@@ -6,7 +6,7 @@ import type { Alimento } from './alimentos';
 import { leerPorcionOff } from './openFoodFacts';
 
 interface ComunJson {
-  codigo: string;
+  codigo: string | null; // null: un verificado a mano sin ficha en Open Food Facts (se busca por nombre)
   nombre: string;
   marca: string;
   categoria: string;
@@ -30,11 +30,21 @@ export function fuenteComun(c: Pick<ComunJson, 'codigo' | 'verificado'>): string
 }
 
 // Como un envasado de Open Food Facts (mismo id): si el mismo producto aparece en la búsqueda en vivo, se
-// queda esta versión revisada.
+// queda esta versión revisada. Sin código, el id sale del nombre.
+export const idComun = (c: Pick<ComunJson, 'codigo' | 'nombre'>): string =>
+  c.codigo
+    ? `off:${c.codigo}`
+    : `comun:${c.nombre
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')}`;
+
 export function alimentoComun(c: ComunJson): Alimento {
   const porcion = c.porcion ? leerPorcionOff(c.porcion.texto, c.porcion.cantidad) : null;
   return {
-    id: `off:${c.codigo}`,
+    id: idComun(c),
     nombre: c.nombre,
     origen: 'envasado',
     marca: c.marca,

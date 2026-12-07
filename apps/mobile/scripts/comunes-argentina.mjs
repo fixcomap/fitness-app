@@ -15,12 +15,14 @@
 //
 // Verificados a mano (comunes-argentina.verificados.json): valores leídos de la etiqueta, que ganan siempre
 // sobre lo que traiga Open Food Facts. Cada uno nombra en `producto` un producto de la lista; puede cambiarle
-// el nombre y fijar el código y la porción. Si Open Food Facts no trae ninguna ficha buena, entra igual.
+// el nombre y fijar el código y la porción. Si Open Food Facts no trae ninguna ficha buena, entra igual, aunque
+// no tenga código de barras (en la app se busca por nombre).
 // Para sumar uno: copiar el de la Coca-Cola, con los valores cada 100 g o 100 ml y lo que dice la etiqueta.
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 
 import { esCategoriaComun, revisarValores } from '../src/lib/comida/plausibilidad.ts';
+import { aplicarVerificado, entraEnLaTabla } from '../src/lib/comida/verificadoComun.ts';
 
 const USER_AGENT = 'UnaMas/0.1 (elias@fixcomap.com)';
 // La búsqueda admite pocos pedidos por minuto; las fichas, más.
@@ -231,16 +233,9 @@ for (const [i, p] of productos.entries()) {
   if (verificado) {
     const revision = revisarValores(verificado, p.categoria);
     if (!revision.ok) avisosVerificados.push(`${p.nombre}: ${revision.motivo}`);
-    const deOff = mejor?.f.code === verificado.codigo || !verificado.codigo ? mejor : null;
-    mejor = {
-      f: { ...(deOff?.f ?? {}), code: verificado.codigo ?? mejor?.f.code },
-      v: verificado,
-      revision: { ok: true },
-      nombre: deOff?.nombre ?? '(verificado a mano)',
-      verificado,
-    };
   }
-  if (!mejor?.f.code) {
+  mejor = aplicarVerificado(mejor, verificado);
+  if (!entraEnLaTabla(mejor)) {
     console.log('afuera');
     // El motivo del producto: el rango (a revisar), sin resultados, fichas sin valores u otros.
     const grupo = porRango.length
@@ -253,12 +248,12 @@ for (const [i, p] of productos.entries()) {
     afuera.push({ p, motivos, porRango, grupo });
     continue;
   }
-  console.log(`${mejor.f.code} (${redondear1(mejor.v.kcal)} kcal)`);
+  console.log(`${mejor.f.code ?? 'sin código'} (${redondear1(mejor.v.kcal)} kcal)`);
   const { f, v, revision } = mejor;
   const liquido = CATEGORIAS_LIQUIDAS.has(p.categoria) || p.liquido === true;
   const { verificado: aMano } = mejor;
   elegidos.push({
-    codigo: f.code,
+    codigo: f.code ?? null,
     nombre: aMano?.nombre ?? p.nombre,
     marca: p.marca,
     categoria: p.categoria,
@@ -279,12 +274,12 @@ for (const [i, p] of productos.entries()) {
 
 // Un mismo código elegido para dos productos: es un error de la lista.
 const porCodigo = new Map();
-for (const e of elegidos) porCodigo.set(e.codigo, [...(porCodigo.get(e.codigo) ?? []), e.nombre]);
+for (const e of elegidos) if (e.codigo) porCodigo.set(e.codigo, [...(porCodigo.get(e.codigo) ?? []), e.nombre]);
 const repetidos = [...porCodigo].filter(([, nombres]) => nombres.length > 1);
 
 writeFileSync(salida, `${JSON.stringify(elegidos, null, 2)}\n`);
 const fila = (e) =>
-  `| ${e.verificado ? '✔ ' : ''}${e.nombre} | ${e.marca} | ${e.categoria} | ${e.kcal}${e.liquido ? ' /100 ml' : ''} | ${e.proteinas} | ${e.carbos} | ${e.grasas} | ${e.codigo} | ${e.nombreOff}${e.alcoholInferido ? ` (alcohol inferido ${e.alcoholInferido} %)` : ''} |`;
+  `| ${e.verificado ? '✔ ' : ''}${e.nombre} | ${e.marca} | ${e.categoria} | ${e.kcal}${e.liquido ? ' /100 ml' : ''} | ${e.proteinas} | ${e.carbos} | ${e.grasas} | ${e.codigo ?? '—'} | ${e.nombreOff}${e.alcoholInferido ? ` (alcohol inferido ${e.alcoholInferido} %)` : ''} |`;
 writeFileSync(
   informe,
   [
