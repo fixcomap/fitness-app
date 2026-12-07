@@ -55,7 +55,8 @@
     "lint": "eslint . && tsc --noEmit",
     "test": "jest",
     "verificar-videos": "node scripts/verificar-videos.mjs",
-    "comunes-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/comunes-argentina.mjs"
+    "comunes-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/comunes-argentina.mjs",
+    "off-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/off-argentina.mjs"
   },
   "private": true,
   "jest": {
