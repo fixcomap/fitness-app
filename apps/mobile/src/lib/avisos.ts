@@ -21,6 +21,16 @@ export async function cancelarAvisos(prefijo: string): Promise<void> {
   }
 }
 
+// "Borrar mis datos": todas las notificaciones que programó la app (el fin del descanso, el recordatorio de
+// pesarse, el aviso de los lunes y las que se sumen), para que no sigan llegando sin datos.
+export async function cancelarTodosLosAvisos(): Promise<void> {
+  try {
+    await Notifications.cancelAllScheduledNotificationsAsync();
+  } catch {
+    // Nada que cancelar.
+  }
+}
+
 async function hayPermiso(pedir: boolean): Promise<boolean> {
   const { granted, canAskAgain } = await Notifications.getPermissionsAsync();
   if (granted) return true;
