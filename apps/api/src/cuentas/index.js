@@ -1,6 +1,7 @@
 // Arma las cuentas a partir de su configuración (config.js), o null si están apagadas.
 const { crearCodigos } = require('./codigos');
 const { crearCuentas } = require('./cuentas');
+const { crearClavesGoogle, verificarTokenGoogle } = require('./google');
 const { crearMailer } = require('./mail');
 const { crearSesiones } = require('./sesiones');
 
@@ -11,6 +12,18 @@ function crearAuth(pool, config, opciones = {}) {
     mailer: crearMailer(config.mail, opciones),
     sesiones: crearSesiones(pool),
     cuentas: crearCuentas(pool),
+    // Entrar con Google: null si GOOGLE_CLIENT_IDS no está configurado.
+    google: crearGoogle(config.google, opciones),
+  };
+}
+
+function crearGoogle(config, { clavesGoogle } = {}) {
+  const clientes = config?.clientes;
+  if (!clientes) return null;
+  const clave = clavesGoogle ?? crearClavesGoogle();
+  return {
+    clienteWeb: clientes[0],
+    verificar: (token) => verificarTokenGoogle(token, { clientes, clave }),
   };
 }
 

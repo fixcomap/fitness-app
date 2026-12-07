@@ -5,6 +5,7 @@
 const express = require('express');
 const { crearLimitador } = require('./limites');
 const { normalizarEmail, leerCodigo } = require('./cuentas/codigos');
+const { ErrorTokenGoogle } = require('./cuentas/google');
 const { ErrorMail } = require('./cuentas/mail');
 const { exigirSesion, NO_AUTORIZADO } = require('./cuentas/sesiones');
 
@@ -18,6 +19,9 @@ const MENSAJES = {
   incorrecto: (quedan) => `El código no es correcto. Te ${quedan === 1 ? 'queda 1 intento' : `quedan ${quedan} intentos`}.`,
   agotado: 'Te equivocaste demasiadas veces. Pedí un código nuevo.',
   vencido: 'El código venció o ya se usó. Pedí uno nuevo.',
+  sinGoogle: 'Entrar con Google no está disponible en este momento. Podés entrar con tu email.',
+  googleInvalido: 'No pudimos verificar tu cuenta de Google. Probá de nuevo.',
+  googleSinEmail: 'Tu cuenta de Google no tiene un email verificado. Entrá con tu email.',
 };
 
 function crearRutasCuentas({ auth, limites }) {
@@ -31,6 +35,30 @@ function crearRutasCuentas({ auth, limites }) {
   router.use('/auth', limitador, prendidas);
   router.use('/cuenta', prendidas);
   const conSesion = (req, res, next) => exigirSesion(auth.sesiones)(req, res, next);
+
+  // Cómo se puede entrar: la app muestra "Entrar con Google" solo si está, con el client ID web que le pide a
+  // Google para el ID token (no es secreto).
+  router.get('/auth/metodos', (_req, res) => {
+    res.json({ email: !!auth.mailer, google: auth.google ? { clienteWeb: auth.google.clienteWeb } : null });
+  });
+
+  // Entra con el ID token de Google: crea la cuenta si no existía (o suma Google a la del mismo email) y abre
+  // una sesión, como entrar con el código.
+  router.post('/auth/google', async (req, res) => {
+    if (!auth.google) return res.status(503).json({ error: MENSAJES.sinGoogle, motivo: 'google' });
+    let usuario;
+    try {
+      usuario = await auth.google.verificar(req.body?.idToken);
+    } catch (error) {
+      if (!(error instanceof ErrorTokenGoogle)) throw error;
+      return res.status(401).json({ error: MENSAJES.googleInvalido, motivo: 'token' });
+    }
+    if (!usuario.email) return res.status(400).json({ error: MENSAJES.googleSinEmail, motivo: 'email' });
+
+    const cuenta = await auth.cuentas.entrarConGoogle(usuario);
+    const sesion = await auth.sesiones.abrir(cuenta.id, req.body?.nombreCelu);
+    res.json({ sesion: sesion.token, vence: sesion.vence, cuenta });
+  });
 
   // Pide un código. 204 si se mandó (exista o no la cuenta).
   router.post('/auth/email/codigo', async (req, res) => {
