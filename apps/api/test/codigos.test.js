@@ -1,0 +1,208 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const { poolDePrueba } = require('./base');
+const { leerConfigCuentas, TOPE_DIA_POR_DEFECTO } = require('../src/cuentas/config');
+const { URL_RESEND, ErrorMail, textoMail, crearMailer } = require('../src/cuentas/mail');
+const {
+  LIMITES_CODIGOS,
+  normalizarEmail,
+  generarCodigo,
+  leerCodigo,
+  hmac,
+  crearCodigos,
+} = require('../src/cuentas/codigos');
+
+const SECRETO = 'x'.repeat(32);
+const ANA = 'ana@mail.com';
+
+async function conCodigos({ topeDia = 90 } = {}) {
+  const { db, pool } = await poolDePrueba();
+  return { db, codigos: crearCodigos(pool, { secreto: SECRETO, topeDia }) };
+}
+
+// ── Configuración ──
+
+test('config: sin AUTH_SECRETO las cuentas quedan apagadas, sin romper la API', () => {
+  assert.deepStrictEqual(leerConfigCuentas({}), { activas: false, motivo: 'falta AUTH_SECRETO' });
+  assert.deepStrictEqual(leerConfigCuentas({}, { esProduccion: true }), { activas: false, motivo: 'falta AUTH_SECRETO' });
+  assert.throws(() => leerConfigCuentas({ AUTH_SECRETO: 'corto' }), /al menos 32/);
+});
+
+test('config: resend con clave y remitente; consola solo en desarrollo', () => {
+  const base = { AUTH_SECRETO: SECRETO };
+  assert.deepStrictEqual(leerConfigCuentas(base).mail, { proveedor: null, motivo: 'MAIL_PROVEEDOR vacío', topeDia: 90 });
+  assert.deepStrictEqual(leerConfigCuentas({ ...base, MAIL_PROVEEDOR: 'consola' }).mail, { proveedor: 'consola', topeDia: 90 });
+  assert.throws(() => leerConfigCuentas({ ...base, MAIL_PROVEEDOR: 'consola' }, { esProduccion: true }), /solo para desarrollo/);
+  assert.throws(() => leerConfigCuentas({ ...base, MAIL_PROVEEDOR: 'sendgrid' }), /inválido/);
+
+  const resend = { ...base, MAIL_PROVEEDOR: 'resend', RESEND_API_KEY: 're_123', MAIL_REMITENTE: 'UnaMás <c@m.com>' };
+  assert.deepStrictEqual(leerConfigCuentas({ ...resend, MAIL_TOPE_DIA: '50' }).mail, {
+    proveedor: 'resend',
+    clave: 're_123',
+    remitente: 'UnaMás <c@m.com>',
+    topeDia: 50,
+  });
+  // Sin clave: en desarrollo queda apagado; en producción no arranca. El error no muestra valores.
+  assert.strictEqual(leerConfigCuentas({ ...resend, RESEND_API_KEY: '' }).mail.proveedor, null);
+  assert.throws(() => leerConfigCuentas({ ...resend, RESEND_API_KEY: '' }, { esProduccion: true }), /Falta RESEND_API_KEY/);
+  assert.throws(() => leerConfigCuentas({ ...resend, MAIL_REMITENTE: '' }), /Falta MAIL_REMITENTE/);
+  assert.throws(() => leerConfigCuentas({ ...resend, MAIL_TOPE_DIA: '0' }), /MAIL_TOPE_DIA/);
+  assert.strictEqual(TOPE_DIA_POR_DEFECTO, 90);
+});
+
+// ── Mail ──
+
+test('mail: el texto lleva el código, cuánto dura y qué hacer si no lo pediste', () => {
+  const { asunto, texto, html } = textoMail('012345', 10);
+  assert.strictEqual(asunto, 'Tu código de UnaMás: 012345');
+  assert.match(texto, /012345[\s\S]*Vence en 10 minutos[\s\S]*Si no lo pediste/);
+  assert.match(html, /012345/);
+});
+
+test('mail con Resend: un POST con la clave en el header y sin SDK', async () => {
+  const pedidos = [];
+  const mailer = crearMailer(
+    { proveedor: 'resend', clave: 're_123', remitente: 'UnaMás <c@m.com>' },
+    { fetch: async (url, opciones) => (pedidos.push({ url, opciones }), { ok: true, status: 200 }) },
+  );
+  await mailer.enviarCodigo(ANA, '123456');
+  const [{ url, opciones }] = pedidos;
+  assert.strictEqual(url, URL_RESEND);
+  assert.strictEqual(opciones.method, 'POST');
+  assert.strictEqual(opciones.headers.Authorization, 'Bearer re_123');
+  const cuerpo = JSON.parse(opciones.body);
+  assert.deepStrictEqual([cuerpo.from, cuerpo.to, cuerpo.subject], ['UnaMás <c@m.com>', [ANA], 'Tu código de UnaMás: 123456']);
+});
+
+test('mail con Resend: sin cupo (429) o cualquier otra falla, con su tipo', async () => {
+  const con = (respuesta) =>
+    crearMailer({ proveedor: 'resend', clave: 'k', remitente: 'r' }, { fetch: async () => respuesta() }).enviarCodigo(ANA, '1');
+  await assert.rejects(con(() => ({ ok: false, status: 429 })), (e) => e instanceof ErrorMail && e.tipo === 'sinCupo');
+  await assert.rejects(con(() => ({ ok: false, status: 500 })), (e) => e.tipo === 'falla');
+  await assert.rejects(
+    con(() => Promise.reject(new Error('sin red'))),
+    (e) => e.tipo === 'falla' && !e.message.includes(ANA),
+  );
+});
+
+test('mail por consola (desarrollo): lo muestra en la terminal; sin proveedor no hay mailer', async () => {
+  const lineas = [];
+  await crearMailer({ proveedor: 'consola' }, { log: (l) => lineas.push(l) }).enviarCodigo(ANA, '123456');
+  assert.match(lineas[0], /ana@mail\.com: 123456/);
+  assert.strictEqual(crearMailer({ proveedor: null }), null);
+});
+
+// ── Formatos ──
+
+test('el email se normaliza y se valida', () => {
+  assert.strictEqual(normalizarEmail('  Ana@Mail.COM '), ANA);
+  assert.strictEqual(normalizarEmail('ana'), null);
+  assert.strictEqual(normalizarEmail('ana@'), null);
+  assert.strictEqual(normalizarEmail(`${'a'.repeat(250)}@m.com`), null);
+  assert.strictEqual(normalizarEmail(42), null);
+});
+
+test('el código: 6 dígitos al azar; se acepta pegado con espacios', () => {
+  for (let i = 0; i < 50; i++) assert.match(generarCodigo(), /^\d{6}$/);
+  assert.strictEqual(leerCodigo('012345'), '012345');
+  assert.strictEqual(leerCodigo(' 012 345 '), '012345');
+  assert.strictEqual(leerCodigo('12345'), null);
+  assert.strictEqual(leerCodigo('12345a'), null);
+  assert.strictEqual(leerCodigo(12345), null);
+});
+
+// ── Pedir y verificar ──
+
+test('vence a los 10 minutos, 5 intentos, 3 mails cada 15 minutos y 10 por día', () => {
+  assert.deepStrictEqual(LIMITES_CODIGOS, { vigenciaMinutos: 10, intentos: 5, porEmailCada15Min: 3, porEmailPorDia: 10 });
+});
+
+test('pedir: en la base no quedan ni el email ni el código en claro', async () => {
+  const { db, codigos } = await conCodigos();
+  const { permitido, codigo } = await codigos.pedir(ANA);
+  assert.ok(permitido);
+  const filas = JSON.stringify([
+    ...(await db.query('SELECT * FROM codigos_email')).rows,
+    ...(await db.query('SELECT * FROM envios_email')).rows,
+  ]);
+  assert.ok(!filas.includes(ANA) && !filas.includes(codigo));
+  const [fila] = (await db.query('SELECT email_hmac, vence FROM codigos_email')).rows;
+  assert.deepStrictEqual(Buffer.from(fila.email_hmac), hmac(SECRETO, `email:${ANA}`));
+  assert.strictEqual(Math.round((fila.vence - Date.now()) / 60_000), 10);
+});
+
+test('verificar: el código correcto entra una sola vez', async () => {
+  const { codigos } = await conCodigos();
+  const { codigo } = await codigos.pedir(ANA);
+  assert.deepStrictEqual(await codigos.verificar(ANA, codigo), { resultado: 'ok' });
+  assert.deepStrictEqual(await codigos.verificar(ANA, codigo), { resultado: 'vencido' });
+});
+
+test('verificar: el código es de ese email y no de otro', async () => {
+  const { codigos } = await conCodigos();
+  const { codigo } = await codigos.pedir(ANA);
+  assert.deepStrictEqual(await codigos.verificar('beto@mail.com', codigo), { resultado: 'vencido' });
+  await codigos.pedir('beto@mail.com');
+  assert.strictEqual((await codigos.verificar('beto@mail.com', codigo)).resultado, 'incorrecto');
+});
+
+test('verificar: vencido no sirve', async () => {
+  const { db, codigos } = await conCodigos();
+  const { codigo } = await codigos.pedir(ANA);
+  await db.query(`UPDATE codigos_email SET vence = now() - interval '1 second'`);
+  assert.deepStrictEqual(await codigos.verificar(ANA, codigo), { resultado: 'vencido' });
+});
+
+test('verificar: con 5 errores se borra y ni el correcto sirve después', async () => {
+  const { codigos } = await conCodigos();
+  const { codigo } = await codigos.pedir(ANA);
+  const otro = codigo === '000000' ? '000001' : '000000';
+  for (let quedan = 4; quedan >= 1; quedan--) {
+    assert.deepStrictEqual(await codigos.verificar(ANA, otro), { resultado: 'incorrecto', quedan });
+  }
+  assert.deepStrictEqual(await codigos.verificar(ANA, otro), { resultado: 'agotado' });
+  assert.deepStrictEqual(await codigos.verificar(ANA, codigo), { resultado: 'vencido' });
+});
+
+test('verificar: intentos a la vez no se saltean el límite', async () => {
+  const { codigos } = await conCodigos();
+  const { codigo } = await codigos.pedir(ANA);
+  const otro = codigo === '000000' ? '000001' : '000000';
+  const resultados = await Promise.all(Array.from({ length: 8 }, () => codigos.verificar(ANA, otro)));
+  assert.strictEqual(resultados.filter((r) => r.resultado !== 'vencido').length, 5);
+  assert.deepStrictEqual(await codigos.verificar(ANA, codigo), { resultado: 'vencido' });
+});
+
+test('pedir otro reemplaza al anterior y reinicia los intentos', async () => {
+  const { codigos } = await conCodigos();
+  const primero = await codigos.pedir(ANA);
+  let segundo = await codigos.pedir(ANA);
+  while (segundo.codigo === primero.codigo) segundo = await codigos.pedir(ANA);
+  assert.strictEqual((await codigos.verificar(ANA, primero.codigo)).resultado, 'incorrecto');
+  assert.deepStrictEqual(await codigos.verificar(ANA, segundo.codigo), { resultado: 'ok' });
+});
+
+test('límite por email: 3 cada 15 minutos y 10 en el día; no afecta a otros emails', async () => {
+  const { db, codigos } = await conCodigos();
+  for (let i = 0; i < 3; i++) assert.ok((await codigos.pedir(ANA)).permitido);
+  assert.deepStrictEqual(await codigos.pedir(ANA), { permitido: false, motivo: 'email' });
+  assert.ok((await codigos.pedir('beto@mail.com')).permitido);
+
+  // Pasados los 15 minutos se puede de nuevo, hasta llegar a 10 en el día.
+  await db.query(`UPDATE envios_email SET enviado = now() - interval '20 minutes'`);
+  await db.query(
+    `INSERT INTO envios_email (email_hmac, enviado) SELECT $1, now() - interval '2 hours' FROM generate_series(1, 7)`,
+    [hmac(SECRETO, `email:${ANA}`)],
+  );
+  assert.deepStrictEqual(await codigos.pedir(ANA), { permitido: false, motivo: 'email' });
+
+  // Lo de hace más de un día ya no cuenta.
+  await db.query(`UPDATE envios_email SET enviado = now() - interval '25 hours'`);
+  assert.ok((await codigos.pedir(ANA)).permitido);
+});
+
+test('tope diario entre todos: al llegar, nadie más recibe mails', async () => {
+  const { codigos } = await conCodigos({ topeDia: 3 });
+  for (const email of ['a@m.com', 'b@m.com', 'c@m.com']) assert.ok((await codigos.pedir(email)).permitido);
+  assert.deepStrictEqual(await codigos.pedir('d@m.com'), { permitido: false, motivo: 'total' });
+});
