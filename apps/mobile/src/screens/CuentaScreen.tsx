@@ -10,6 +10,7 @@ import { useCopia } from '../estado/Copia';
 import { useCuenta } from '../estado/Cuenta';
 import type { DatosCuenta } from '../lib/cuenta/apiCuenta';
 import { textoUltimaCopia } from '../lib/copia/textos';
+import { TEXTOS_TRAER } from '../lib/copia/traer';
 import { cerrarSesion, esSesionVencida, mensajeErrorCuenta, textoMetodos, textoSesiones } from '../lib/cuenta/salir';
 import { colores, espacios, radios } from '../theme/tema';
 
@@ -140,7 +141,17 @@ export function CuentaScreen({ onVolver }: { onVolver: () => void }) {
 
 // La copia en la nube: cuándo fue la última y "Copiar ahora". Se hace sola después de cada cambio.
 function TarjetaCopia() {
-  const { copiando, ultima, error, copiarAhora } = useCopia();
+  const { copiando, ultima, error, preguntar, copiarAhora, abrirPregunta } = useCopia();
+  // La nube ya tenía datos y se eligió "Ahora no": hasta elegir, no se copia nada.
+  if (preguntar) {
+    return (
+      <View style={styles.tarjeta}>
+        <Text style={styles.etiqueta}>Copia en la nube</Text>
+        <Text style={[styles.ayuda, styles.separado]}>{TEXTOS_TRAER.pendiente}</Text>
+        <Boton texto={TEXTOS_TRAER.elegir} onPress={abrirPregunta} ocupado={copiando} />
+      </View>
+    );
+  }
   const estado = copiando ? 'Copiando…' : ultima ? `Última copia: ${textoUltimaCopia(ultima, new Date())}` : 'Todavía no hay copia.';
   return (
     <View style={styles.tarjeta}>

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
+import { TraerDatos } from './src/components/cuenta/TraerDatos';
 import { ProveedorAgua } from './src/estado/Agua';
 import { ProveedorComidas } from './src/estado/Comidas';
 import { ProveedorCopia } from './src/estado/Copia';
@@ -69,6 +70,8 @@ export default function App() {
               <ProveedorPerfil>
                 <Puerta />
               </ProveedorPerfil>
+              {/* Al entrar con una cuenta que ya tiene copia en la nube. */}
+              <TraerDatos />
             </ProveedorCopia>
           </ProveedorCuenta>
         </ProveedorReinicio>

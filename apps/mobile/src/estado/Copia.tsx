@@ -16,6 +16,7 @@ import { leerEstadoCopia } from '../lib/copia/estado';
 import { guardarDatosCopiables, leerDatosCopiables } from '../lib/copia/local';
 import { sincronizar, type Dependencias, type Opciones } from '../lib/copia/sincronizar';
 import { mensajeErrorCopia } from '../lib/copia/textos';
+import type { Decision } from '../lib/copia/traer';
 import { leerToken } from '../lib/cuenta/almacenSesion';
 import { claveDia } from '../lib/pasosManuales';
 import { useCuenta } from './Cuenta';
@@ -24,8 +25,6 @@ import { useReiniciarApp } from './Reinicio';
 const ESPERA_CAMBIOS_MS = 30_000;
 const COMPLETA_CADA_MS = 5 * 60_000;
 
-export type Decision = 'juntar' | 'reemplazar';
-
 export interface CopiaValor {
   activa: boolean; // hay sesión
   copiando: boolean;
@@ -33,8 +32,12 @@ export interface CopiaValor {
   error: string | null;
   // La nube ya tenía datos de la cuenta y falta elegir qué hacer con los de este celu.
   preguntar: boolean;
+  // Si se muestra "¿Traer tus datos?" (no, después de "Ahora no", hasta que se vuelva a abrir desde Cuenta).
+  mostrarPregunta: boolean;
   copiarAhora: () => Promise<void>;
   decidir: (decision: Decision) => Promise<void>;
+  posponer: () => void;
+  abrirPregunta: () => void;
 }
 
 const Contexto = createContext<CopiaValor | null>(null);
@@ -51,6 +54,7 @@ export function ProveedorCopia({ children }: { children: ReactNode }) {
   const [ultima, setUltima] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preguntar, setPreguntar] = useState(false);
+  const [pospuesto, setPospuesto] = useState(false);
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const deps = useMemo<Dependencias>(
@@ -155,9 +159,23 @@ export function ProveedorCopia({ children }: { children: ReactNode }) {
   const copiarAhora = useCallback(() => correr({ completa: true, esperar: true }), [correr]);
   const decidir = useCallback((decision: Decision) => correr({ completa: true, modo: decision, esperar: true }), [correr]);
 
+  const posponer = useCallback(() => setPospuesto(true), []);
+  const abrirPregunta = useCallback(() => setPospuesto(false), []);
+
   const valor = useMemo<CopiaValor>(
-    () => ({ activa: !!cuenta, copiando, ultima, error, preguntar, copiarAhora, decidir }),
-    [cuenta, copiando, ultima, error, preguntar, copiarAhora, decidir],
+    () => ({
+      activa: !!cuenta,
+      copiando,
+      ultima,
+      error,
+      preguntar,
+      mostrarPregunta: !!cuenta && preguntar && !pospuesto,
+      copiarAhora,
+      decidir,
+      posponer,
+      abrirPregunta,
+    }),
+    [cuenta, copiando, ultima, error, preguntar, pospuesto, copiarAhora, decidir, posponer, abrirPregunta],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }
