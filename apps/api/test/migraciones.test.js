@@ -1,21 +1,10 @@
 // Las migraciones de db/migrations, aplicadas en orden sobre un Postgres en memoria (PGlite), sin Docker.
 const test = require('node:test');
 const assert = require('node:assert');
-const fs = require('node:fs');
-const path = require('node:path');
-const { PGlite } = require('@electric-sql/pglite');
+const { baseMigrada } = require('./base');
 
-const CARPETA = path.resolve(__dirname, '../../../db/migrations');
 const CUENTA = '11111111-1111-4111-8111-111111111111';
 const OTRA = '22222222-2222-4222-8222-222222222222';
-
-async function baseMigrada() {
-  const db = new PGlite();
-  for (const archivo of fs.readdirSync(CARPETA).filter((f) => f.endsWith('.sql')).sort()) {
-    await db.exec(fs.readFileSync(path.join(CARPETA, archivo), 'utf8'));
-  }
-  return db;
-}
 
 const falla = (db, sql, params, patron) => assert.rejects(db.query(sql, params), patron);
 
