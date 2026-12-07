@@ -3,16 +3,17 @@
 // IA_PROVEEDOR (si se agrega otro proveedor, actualizar docs/privacidad.md):
 //   gemini         Gemini API con GEMINI_API_KEY (la key gratis de AI Studio: solo desarrollo local)
 //   claude         API de Anthropic directa con ANTHROPIC_API_KEY (desarrollo y producción)
-//   vertex-gemini  Gemini en Vertex AI (cuenta de servicio de Cloud Run, sin claves)
+//   vertex-gemini  Gemini en Vertex AI (solo desarrollo: la política de privacidad solo cubre Claude)
 //   vertex-claude  Claude en Vertex AI (ídem)
 //   falso          respuestas fijas, sin red ni costo, para probar la app (solo desarrollo, ver falso.js)
 //   vacío          IA apagada: las rutas de IA responden 503
-// En producción se aceptan claude, vertex-claude y vertex-gemini: para pasar de uno a otro alcanza con
-// cambiar IA_PROVEEDOR. Con claude en producción, ANTHROPIC_API_KEY es obligatoria (si falta, la API no
+// En producción se aceptan solo claude y vertex-claude, los dos que describe docs/privacidad.md: para pasar de
+// uno a otro alcanza con cambiar IA_PROVEEDOR. Producción es NODE_ENV=production, que la imagen pone en los
+// dos servicios de Cloud Run (fitness y fitness-dev): los proveedores de solo desarrollo son para la API local. Con claude en producción, ANTHROPIC_API_KEY es obligatoria (si falta, la API no
 // arranca); en desarrollo, sin la clave el proveedor queda apagado.
 
 const PROVEEDORES = ['gemini', 'claude', 'vertex-gemini', 'vertex-claude', 'falso'];
-const SOLO_DESARROLLO = ['gemini', 'falso'];
+const SOLO_DESARROLLO = ['gemini', 'vertex-gemini', 'falso'];
 const CON_CLAVE = { gemini: 'GEMINI_API_KEY', claude: 'ANTHROPIC_API_KEY' };
 
 // Modelos por defecto si no se indican IA_MODELO_FOTO / IA_MODELO_COACH.
@@ -89,7 +90,7 @@ function leerConfigIa(env, { esProduccion = false } = {}) {
   const variableClave = CON_CLAVE[proveedor];
   if (SOLO_DESARROLLO.includes(proveedor) && esProduccion) {
     throw new Error(
-      `IA_PROVEEDOR=${proveedor} es solo para desarrollo: en producción se usa claude, vertex-claude o vertex-gemini`,
+      `IA_PROVEEDOR=${proveedor} es solo para desarrollo: en producción se usa claude o vertex-claude`,
     );
   }
   if (variableClave && !env[variableClave]) {

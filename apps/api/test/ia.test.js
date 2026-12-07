@@ -107,13 +107,20 @@ test('Vertex: sin claves, con proyecto obligatorio y región global por defecto'
   assert.strictEqual(c.clave, null);
 });
 
-test('producción: claude, vertex-claude y vertex-gemini sí; gemini y falso no', () => {
+test('producción: solo claude y vertex-claude (los de la política de privacidad); gemini, vertex-gemini y falso no', () => {
   const prod = (env) => leerConfigIa({ IA_VERTEX_PROYECTO: 'fixcomap-core', ...env }, { esProduccion: true });
   assert.strictEqual(prod({ IA_PROVEEDOR: 'claude', ANTHROPIC_API_KEY: 'x' }).proveedor, 'claude');
   assert.strictEqual(prod({ IA_PROVEEDOR: 'vertex-claude' }).proveedor, 'vertex-claude');
-  assert.strictEqual(prod({ IA_PROVEEDOR: 'vertex-gemini' }).proveedor, 'vertex-gemini');
-  assert.throws(() => prod({ IA_PROVEEDOR: 'gemini', GEMINI_API_KEY: 'x' }), /solo para desarrollo/);
-  assert.throws(() => prod({ IA_PROVEEDOR: 'falso' }), /solo para desarrollo/);
+  for (const env of [{ IA_PROVEEDOR: 'vertex-gemini' }, { IA_PROVEEDOR: 'gemini', GEMINI_API_KEY: 'x' }, { IA_PROVEEDOR: 'falso' }]) {
+    assert.throws(() => prod(env), /solo para desarrollo: en producción se usa claude o vertex-claude$/);
+  }
+});
+
+test('vertex-gemini sigue sirviendo en desarrollo', () => {
+  const c = leerConfigIa({ IA_PROVEEDOR: 'vertex-gemini', IA_VERTEX_PROYECTO: 'fixcomap-core' });
+  assert.strictEqual(c.proveedor, 'vertex-gemini');
+  assert.strictEqual(c.familia, 'gemini');
+  assert.deepStrictEqual(c.vertex, { proyecto: 'fixcomap-core', region: 'global' });
 });
 
 test('vertex-claude: la configuración de producción, sin clave aunque haya ANTHROPIC_API_KEY', () => {
