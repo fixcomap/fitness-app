@@ -32,7 +32,7 @@ import {
   URL_TERMINOS,
 } from '../lib/cuenta/entrar';
 import type { Metodos } from '../lib/cuenta/apiCuenta';
-import { MENSAJES_GOOGLE, moduloGoogle, mostrarGoogle, pedirTokenGoogle } from '../lib/cuenta/google';
+import { MENSAJES_GOOGLE, googleDisponible, pedirTokenGoogle } from '../lib/cuenta/google';
 import { colores, espacios, radios } from '../theme/tema';
 
 type Paso = 'email' | 'codigo';
@@ -50,7 +50,7 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
   const enviando = useRef(false);
   // Cómo se puede entrar (GET /auth/metodos). Si no responde, solo con el email.
   const [metodos, setMetodos] = useState<Metodos | null>(null);
-  const conGoogle = mostrarGoogle(Platform.OS, metodos, moduloGoogle() !== null);
+  const conGoogle = googleDisponible(Platform.OS, metodos) !== null;
 
   useEffect(() => {
     const control = new AbortController();
@@ -106,7 +106,7 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
   };
 
   const entrarConGoogle = async () => {
-    const modulo = moduloGoogle();
+    const modulo = googleDisponible(Platform.OS, metodos);
     if (enviando.current || !modulo || !metodos?.google) return;
     enviando.current = true;
     setOcupado(true);
