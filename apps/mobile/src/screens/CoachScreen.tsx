@@ -32,13 +32,13 @@ const MAXIMO_TEXTO = 2000;
 // borrador: un mensaje que otra pantalla deja escrito (Comida: "¿qué como con lo que queda?"). No se envía:
 // queda en el campo para cambiarlo o mandarlo. Se pone de nuevo cada vez que cambia `pedido`.
 export function CoachScreen({ borrador, pedido }: { borrador?: string; pedido?: number }) {
-  const { habilitado, desbloquearDev } = useCoachHabilitado();
+  const { habilitado, desbloquearDev, verPlanes } = useCoachHabilitado();
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
       <View style={styles.encabezado}>
         <TituloPantalla estiloLimpio={styles.titulo}>Coach</TituloPantalla>
       </View>
-      {habilitado ? <Chat borrador={borrador} pedido={pedido} /> : <Bloqueado onDesbloquearDev={desbloquearDev} />}
+      {habilitado ? <Chat borrador={borrador} pedido={pedido} /> : <Bloqueado onDesbloquearDev={desbloquearDev} onVerPlanes={verPlanes} />}
     </SafeAreaView>
   );
 }
@@ -250,7 +250,13 @@ function Bienvenida() {
   );
 }
 
-function Bloqueado({ onDesbloquearDev }: { onDesbloquearDev: (() => void) | null }) {
+function Bloqueado({
+  onDesbloquearDev,
+  onVerPlanes,
+}: {
+  onDesbloquearDev: (() => void) | null;
+  onVerPlanes: (() => void) | null;
+}) {
   return (
     <View style={styles.bienvenida}>
       <View style={[styles.avatar, styles.avatarCandado]}>
@@ -260,10 +266,16 @@ function Bloqueado({ onDesbloquearDev }: { onDesbloquearDev: (() => void) | null
       <Text style={styles.textoBienvenida}>
         Te arma rutinas, te ayuda con las comidas y carga lo que le contás, siempre con tu ok.
       </Text>
-      {/* Todavía sin funcionalidad, como en Perfil. */}
-      <Pressable style={({ pressed }) => [styles.botonOro, pressed && styles.presionado]} accessibilityRole="button">
-        <Text style={styles.textoBotonOro}>Probar 7 días gratis</Text>
-      </Pressable>
+      {/* El paywall de RevenueCat. Sin compras en este build (sin key), no hay botón. */}
+      {onVerPlanes && (
+        <Pressable
+          onPress={onVerPlanes}
+          style={({ pressed }) => [styles.botonOro, pressed && styles.presionado]}
+          accessibilityRole="button"
+        >
+          <Text style={styles.textoBotonOro}>Probar 7 días gratis</Text>
+        </Pressable>
+      )}
       {onDesbloquearDev && (
         <Pressable onPress={onDesbloquearDev} hitSlop={8} accessibilityRole="button">
           <Text style={styles.desbloquearDev}>Desbloquear para probar (solo desarrollo)</Text>

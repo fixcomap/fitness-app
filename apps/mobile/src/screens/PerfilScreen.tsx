@@ -23,6 +23,7 @@ import { MetaAgua } from '../components/perfil/MetaAgua';
 import { MetaPasos } from '../components/perfil/MetaPasos';
 import { RecordatorioPeso } from '../components/perfil/RecordatorioPeso';
 import { ResumenMetas } from '../components/perfil/ResumenMetas';
+import { Suscripcion } from '../components/perfil/Suscripcion';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import { useMetaAdaptativa } from '../hooks/useMetaAdaptativa';
 import { programarRecordatorioResumen } from '../lib/avisoResumen';
@@ -233,17 +234,7 @@ export function PerfilScreen({
         </Seccion>
 
         <Seccion titulo="Suscripción">
-          <View style={[styles.tarjeta, styles.filaPlan]}>
-            <Text style={styles.textoPlan}>
-              Plan: <Text style={styles.negrita}>{perfil.esPremium ? 'Premium' : 'Gratis'}</Text>
-            </Text>
-            {!perfil.esPremium && (
-              // Todavía sin funcionalidad.
-              <Pressable style={styles.botonProbar} accessibilityRole="button">
-                <Text style={styles.textoProbar}>Probar 7 días gratis</Text>
-              </Pressable>
-            )}
-          </View>
+          <Suscripcion />
         </Seccion>
 
         <Seccion titulo="Tus datos">
@@ -689,19 +680,7 @@ const styles = StyleSheet.create({
   separador: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colores.borde },
   nombreVideo: { color: colores.texto, fontSize: 15, fontWeight: '700' },
   quitar: { color: colores.acento, fontSize: 15, fontWeight: '700' },
-  filaPlan: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: espacios.s },
-  textoPlan: { color: colores.textoSecundario, fontSize: 16 },
   negrita: { color: colores.texto, fontWeight: '800' },
-  botonProbar: {
-    paddingHorizontal: espacios.m,
-    height: 40,
-    borderRadius: radios.pill,
-    backgroundColor: colores.oroFondo,
-    borderWidth: 1,
-    borderColor: colores.oroBorde,
-    justifyContent: 'center',
-  },
-  textoProbar: { color: colores.oro, fontSize: 14, fontWeight: '800' },
   acercaDe: { gap: espacios.s },
   filaDesplegable: { flexDirection: 'row', alignItems: 'center', gap: espacios.s },
   subtitulo: { color: colores.texto, fontSize: 16, fontWeight: '800' },

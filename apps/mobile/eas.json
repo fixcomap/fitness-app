@@ -4,6 +4,7 @@
   },
   "build": {
     "development": {
+      "environment": "development",
       "developmentClient": true,
       "distribution": "internal",
       "env": {
@@ -11,6 +12,7 @@
       }
     },
     "preview": {
+      "environment": "preview",
       "distribution": "internal",
       "android": {
         "buildType": "apk"
@@ -20,6 +22,8 @@
         "EXPO_PUBLIC_PREMIUM_PRUEBA": "1"
       }
     },
-    "production": {}
+    "production": {
+      "environment": "production"
+    }
   }
 }

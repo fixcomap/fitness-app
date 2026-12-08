@@ -134,7 +134,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onVoz, onFotoTabla,
   const { perfil, config, totalDelDia } = useDatosDelDia();
   const { historial } = useEntreno();
   // La foto con IA es premium, con el mismo desbloqueo de desarrollo que el coach.
-  const { habilitado: fotoHabilitada, desbloquearDev } = useCoachHabilitado();
+  const { habilitado: fotoHabilitada, desbloquearDev, verPlanes } = useCoachHabilitado();
 
   const delDia = useMemo(() => diaComidas(registros, dia), [registros, dia]);
   const conComidas = useMemo(() => diasConComidas(registros), [registros]);
@@ -342,6 +342,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onVoz, onFotoTabla,
         onManual={(c) => (Platform.OS === 'ios' ? setManualPendiente(c) : setManual({ comida: c }))}
         fotoHabilitada={fotoHabilitada}
         onDesbloquearDev={desbloquearDev}
+        onVerPlanes={verPlanes}
         onCerrar={() => setMenu(null)}
         onCerrado={() => {
           if (manualPendiente) setManual({ comida: manualPendiente });
