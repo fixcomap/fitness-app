@@ -1,4 +1,4 @@
-// Premium: sale del entitlement "premium" de RevenueCat (ver lib/compras/compras.ts). Sin key o sin el módulo,
+// Premium: sale del entitlement "Premium" de RevenueCat (ver lib/compras/compras.ts). Sin key o sin el módulo,
 // no hay compras: esPremium queda en false y la app funciona como antes (el Premium de prueba de preview y
 // development se suma aparte, en coach/chat.ts). Va dentro de Cuenta: con sesión, la compra se ata a la cuenta.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
