@@ -11,7 +11,7 @@ interface MenuAgregarProps {
   onBuscar: (comida: Comida) => void;
   onEscanear: (comida: Comida) => void;
   onFoto: (comida: Comida) => void;
-  onVoz: (comida: Comida) => void; // decir lo que comió (dictado del teclado), premium como la foto
+  onVoz: (comida: Comida) => void; // decir lo que comió (con el micrófono de la app o el del teclado), premium como la foto
   onManual: (comida: Comida) => void;
   // Foto con IA: premium, con el mismo desbloqueo de desarrollo que el coach (useCoachHabilitado).
   fotoHabilitada: boolean;

@@ -36,7 +36,7 @@ Esto no sale de las fuentes del manual: es lo que hace la app, para que puedas c
 
 - En Comida, el "+" de cada comida: agregar manual, buscar (comidas caseras y productos), escanear el código de barras y, con Premium, la foto del plato y decir lo que comió.
 - **Foto del plato** (Premium): la IA estima qué hay y cuánto, y el usuario revisa y corrige antes de agregarlo. Si un alimento coincide con una comida casera o con un producto común verificado de la base de la app, se usan los valores de la tabla y se marca "De la tabla"; lo demás queda como estimado por la IA.
-- **Decilo con IA** (Premium): el usuario escribe o dicta con el micrófono del teclado lo que comió ("dos empanadas de carne y una manzana"), la IA lo interpreta y lo revisa igual que la foto. Comparte el límite diario de la foto.
+- **Decilo con IA** (Premium): el usuario toca el micrófono de la pantalla y dice lo que comió (o lo escribe, o dicta con el teclado si no dio el permiso del micrófono) ("dos empanadas de carne y una manzana"), la IA lo interpreta y lo revisa igual que la foto. Comparte el límite diario de la foto.
 - Ni la foto ni lo dicho se guardan en un servidor: se analizan y se descartan.
 
 ## Sin TACC

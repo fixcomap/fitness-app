@@ -111,7 +111,7 @@ export interface ClienteApi {
   // La foto ya en JPEG. comida: una pista para la IA (de qué comida del día es). Una lista vacía es que
   // no encontró comida en la foto.
   fotoComida: (foto: Blob, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
-  // Comida por voz: lo dictado con el teclado. Misma respuesta que la foto.
+  // Comida por voz: lo dictado o escrito. Misma respuesta que la foto.
   comidaDicha: (texto: string, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
   // La foto de la tabla nutricional, ya en JPEG: los valores cada 100 g o 100 ml. null si no se pudo leer.
   tablaNutricional: (foto: Blob, senal?: AbortSignal) => Promise<TablaFoto | null>;

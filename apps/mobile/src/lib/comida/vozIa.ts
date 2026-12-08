@@ -1,5 +1,6 @@
-// Comida por voz (POST /comida/texto): el usuario dicta con el micrófono del teclado (sin módulos nativos), la
-// IA lo interpreta como a la foto y el resultado se revisa igual, con la misma pantalla de "Lo que encontré".
+// Comida por voz (POST /comida/texto): el usuario dicta con el botón del micrófono (ver dictado) o, si este build
+// no lo tiene o no dio el permiso, con el del teclado. La IA lo interpreta como a la foto y el resultado se revisa
+// igual, con la misma pantalla de "Lo que encontré".
 import { ErrorApi } from '../api';
 
 export const LARGO_DICHO = 500; // el máximo que acepta la API
@@ -34,3 +35,5 @@ export function errorDicho(error: unknown): { mensaje: string; reintentar: boole
 
 export const AYUDA_VOZ =
   'Tocá el micrófono del teclado y decí qué comiste y cuánto. Por ejemplo: "dos empanadas de carne y una manzana".';
+export const AYUDA_VOZ_BOTON =
+  'Tocá el micrófono y decí qué comiste y cuánto. Por ejemplo: "dos empanadas de carne y una manzana". Después lo podés corregir.';
