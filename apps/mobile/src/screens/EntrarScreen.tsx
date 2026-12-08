@@ -29,6 +29,7 @@ import {
   pareceEmail,
   SEGUNDOS_REENVIO,
   URL_PRIVACIDAD,
+  URL_TERMINOS,
 } from '../lib/cuenta/entrar';
 import type { Metodos } from '../lib/cuenta/apiCuenta';
 import { MENSAJES_GOOGLE, moduloGoogle, mostrarGoogle, pedirTokenGoogle } from '../lib/cuenta/google';
@@ -201,7 +202,15 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
             />
             <Boton texto="Mandarme un código" onPress={pedirCodigo} desactivado={!emailValido} ocupado={ocupado} />
             <Text style={styles.ayuda}>
-              Al continuar aceptás la{' '}
+              Al continuar aceptás los{' '}
+              <Text
+                style={styles.enlace}
+                onPress={() => Linking.openURL(URL_TERMINOS).catch(() => {})}
+                accessibilityRole="link"
+              >
+                términos
+              </Text>{' '}
+              y la{' '}
               <Text
                 style={styles.enlace}
                 onPress={() => Linking.openURL(URL_PRIVACIDAD).catch(() => {})}

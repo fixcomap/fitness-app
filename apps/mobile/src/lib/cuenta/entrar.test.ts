@@ -10,6 +10,7 @@ import {
   pareceEmail,
   SEGUNDOS_REENVIO,
   URL_PRIVACIDAD,
+  URL_TERMINOS,
 } from './entrar';
 
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn() }));
@@ -34,8 +35,9 @@ describe('los datos que escribe el usuario', () => {
     expect(nombreDelCelu('web')).toBeNull();
   });
 
-  test('el link a la política de privacidad', () => {
+  test('los links a la política de privacidad y a los términos', () => {
     expect(URL_PRIVACIDAD).toBe('https://fixcomap.com/unamas/privacidad/');
+    expect(URL_TERMINOS).toBe('https://fixcomap.com/unamas/terminos/');
   });
 
   test('se puede pedir otro código al minuto', () => {
