@@ -6,6 +6,9 @@ import {
   opcionesDictado,
   puedeDictar,
   reintentarSinDispositivo,
+  SILENCIO_MS,
+  soportaContinuo,
+  sumarTramo,
   unirDictado,
   type EventoDictado,
   type Reconocedor,
@@ -38,10 +41,10 @@ function falso({ permiso = true, enDispositivo = true, disponible = true, pregun
   return { rec, reconocedor: rec as unknown as Reconocedor, disparar, decir, oyentes };
 }
 
-function armar(opciones?: Parameters<typeof falso>[0]) {
+function armar(opciones?: Parameters<typeof falso>[0], continuo = false) {
   const f = falso(opciones);
   const eventos: EventoDictado[] = [];
-  const dictado = crearDictado(f.reconocedor, (e) => eventos.push(e));
+  const dictado = crearDictado(f.reconocedor, (e) => eventos.push(e), { continuo });
   return { ...f, eventos, dictado };
 }
 
@@ -175,4 +178,77 @@ test('destruir: corta si estaba escuchando y saca los oyentes', async () => {
   dictado.destruir();
   expect(rec.abort).toHaveBeenCalled();
   expect([...oyentes.values()].every((s) => s.size === 0)).toBe(true);
+});
+
+describe('modo continuo y pausas', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  test('soportaContinuo: iPhone y Android 13 o más; Android 12 o menos, no', () => {
+    expect(soportaContinuo('ios', '17.0')).toBe(true);
+    expect(soportaContinuo('android', 33)).toBe(true);
+    expect(soportaContinuo('android', 34)).toBe(true);
+    expect(soportaContinuo('android', 32)).toBe(false);
+    expect(soportaContinuo('web', 0)).toBe(false);
+  });
+
+  test('sumarTramo: suma el tramo nuevo, o lo reemplaza si ya trae todo lo dicho', () => {
+    expect(sumarTramo('', ' dos empanadas ')).toBe('dos empanadas');
+    expect(sumarTramo('dos empanadas', 'y una coca')).toBe('dos empanadas y una coca');
+    expect(sumarTramo('dos empanadas', 'Dos empanadas y una coca')).toBe('Dos empanadas y una coca');
+    expect(sumarTramo('dos empanadas', '')).toBe('dos empanadas');
+  });
+
+  test('con modo continuo, pide continuous y no corta en una pausa: junta los tramos hasta tocar el botón', async () => {
+    const { rec, eventos, dictado, decir, disparar } = armar(undefined, true);
+    await dictado.iniciar('');
+    expect(rec.start).toHaveBeenCalledWith(expect.objectContaining({ continuous: true }));
+    decir('dos empanadas', true);
+    jest.advanceTimersByTime(5000); // una pausa para pensar
+    expect(rec.stop).not.toHaveBeenCalled();
+    decir('y una');
+    decir('y una coca', true);
+    dictado.detener();
+    expect(rec.stop).toHaveBeenCalledTimes(1);
+    disparar('end');
+    expect(eventos.filter((e) => e.tipo === 'texto').at(-1)).toEqual({
+      tipo: 'texto',
+      texto: 'dos empanadas y una coca',
+    });
+    expect(eventos.at(-1)).toEqual({ tipo: 'fin', aviso: null });
+  });
+
+  test('si no se oye nada durante 8 segundos, para solo; cada cosa que se oye vuelve a contar', async () => {
+    const { rec, dictado, decir } = armar(undefined, true);
+    await dictado.iniciar('');
+    jest.advanceTimersByTime(SILENCIO_MS - 1000);
+    decir('una milanesa');
+    jest.advanceTimersByTime(SILENCIO_MS - 1000);
+    expect(rec.stop).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(1000);
+    expect(rec.stop).toHaveBeenCalledTimes(1);
+  });
+
+  test('al terminar o cancelar, el contador de silencio no dispara después', async () => {
+    const { rec, dictado, disparar } = armar(undefined, true);
+    await dictado.iniciar('');
+    disparar('end');
+    dictado.cancelar();
+    jest.advanceTimersByTime(SILENCIO_MS * 2);
+    expect(rec.stop).not.toHaveBeenCalled();
+  });
+
+  test('sin modo continuo: al tocar de nuevo, lo nuevo se suma a lo que ya había', async () => {
+    const { rec, eventos, dictado, decir, disparar } = armar(undefined, false);
+    await dictado.iniciar('');
+    expect(rec.start).toHaveBeenCalledWith(expect.objectContaining({ continuous: false }));
+    decir('dos empanadas', true);
+    disparar('end');
+    const primero = eventos.filter((e) => e.tipo === 'texto').at(-1);
+    expect(primero).toEqual({ tipo: 'texto', texto: 'dos empanadas' });
+    await dictado.iniciar('dos empanadas');
+    decir('y una coca', true);
+    disparar('end');
+    expect(eventos.filter((e) => e.tipo === 'texto').at(-1)).toEqual({ tipo: 'texto', texto: 'dos empanadas y una coca' });
+  });
 });

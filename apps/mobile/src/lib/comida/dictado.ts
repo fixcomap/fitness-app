@@ -40,11 +40,20 @@ export async function puedeDictar(reconocedor: Reconocedor | null): Promise<bool
   }
 }
 
-export function opcionesDictado(enDispositivo: boolean): ExpoSpeechRecognitionOptions {
+// Sin oír nada durante este tiempo, el dictado para solo.
+export const SILENCIO_MS = 8000;
+
+// El modo continuo (sigue escuchando en las pausas) anda en iPhone y en Android 13 o más nuevo.
+export function soportaContinuo(plataforma: string, version: number | string): boolean {
+  if (plataforma === 'ios') return true;
+  return plataforma === 'android' && Number(version) >= 33;
+}
+
+export function opcionesDictado(enDispositivo: boolean, continuo = false): ExpoSpeechRecognitionOptions {
   return {
     lang: IDIOMA_DICTADO,
     interimResults: true, // el texto aparece mientras se habla
-    continuous: false, // con un silencio, para solo
+    continuous: continuo, // continuo: sigue en las pausas y para al tocar (o tras SILENCIO_MS); si no, con un silencio
     maxAlternatives: 1,
     requiresOnDeviceRecognition: enDispositivo,
     addsPunctuation: false,
@@ -55,6 +64,16 @@ export function opcionesDictado(enDispositivo: boolean): ExpoSpeechRecognitionOp
 // Lo que había en el cuadro más lo dictado, separado por un espacio y sin pasar el máximo.
 export function unirDictado(antes: string, dicho: string): string {
   return [antes.trimEnd(), dicho.trim()].filter(Boolean).join(' ').slice(0, LARGO_DICHO);
+}
+
+// Lo dicho en esta vez: los tramos ya cerrados más el que se está diciendo. Según el celu, cada resultado trae solo
+// el tramo nuevo (se suma) o todo lo dicho desde que empezó (lo reemplaza).
+export function sumarTramo(confirmado: string, tramo: string): string {
+  const nuevo = tramo.trim();
+  if (!confirmado) return nuevo;
+  if (!nuevo) return confirmado;
+  if (nuevo.toLowerCase().startsWith(confirmado.toLowerCase())) return nuevo;
+  return `${confirmado} ${nuevo}`;
 }
 
 // Sin permiso o sin reconocedor: se saca el botón y queda el teclado.
@@ -108,26 +127,55 @@ export interface Dictado {
   destruir: () => void;
 }
 
-export function crearDictado(reconocedor: Reconocedor, avisar: (evento: EventoDictado) => void): Dictado {
+export interface OpcionesCrearDictado {
+  continuo?: boolean; // ver soportaContinuo
+  silencioMs?: number;
+}
+
+export function crearDictado(
+  reconocedor: Reconocedor,
+  avisar: (evento: EventoDictado) => void,
+  { continuo = false, silencioMs = SILENCIO_MS }: OpcionesCrearDictado = {},
+): Dictado {
   let activo = false;
   let antes = '';
+  let confirmado = ''; // los tramos cerrados (isFinal) de esta vez
+  let silencio: ReturnType<typeof setTimeout> | null = null;
   let enDispositivo = false;
   let huboTexto = false;
   let reintentar = false;
   let aviso: string | null = null;
   let sinDictado = false;
 
+  const cortarSilencio = () => {
+    if (silencio) clearTimeout(silencio);
+    silencio = null;
+  };
+  // Cada vez que se oye algo, vuelve a contar; si no se oye nada en silencioMs, para (como tocar el botón).
+  const contarSilencio = () => {
+    cortarSilencio();
+    silencio = setTimeout(() => {
+      silencio = null;
+      if (activo) reconocedor.stop();
+    }, silencioMs);
+  };
+
   const empezar = (dispositivo: boolean) => {
     enDispositivo = dispositivo;
-    reconocedor.start(opcionesDictado(dispositivo));
+    confirmado = '';
+    reconocedor.start(opcionesDictado(dispositivo, continuo));
+    contarSilencio();
   };
 
   const suscripciones = [
     reconocedor.addListener('result', (evento) => {
       if (!activo) return;
-      const dicho = evento.results[0]?.transcript ?? '';
-      if (!dicho.trim()) return;
+      contarSilencio();
+      const tramo = evento.results[0]?.transcript ?? '';
+      if (!tramo.trim()) return;
       huboTexto = true;
+      const dicho = sumarTramo(confirmado, tramo);
+      if (evento.isFinal) confirmado = dicho;
       avisar({ tipo: 'texto', texto: unirDictado(antes, dicho) });
     }),
     reconocedor.addListener('error', (evento) => {
@@ -151,6 +199,7 @@ export function crearDictado(reconocedor: Reconocedor, avisar: (evento: EventoDi
         }
       }
       activo = false;
+      cortarSilencio();
       avisar(sinDictado ? { tipo: 'sin-dictado' } : { tipo: 'fin', aviso });
     }),
   ];
@@ -179,6 +228,7 @@ export function crearDictado(reconocedor: Reconocedor, avisar: (evento: EventoDi
         empezar(reconocedor.supportsOnDeviceRecognition());
       } catch {
         activo = false;
+        cortarSilencio();
         avisar({ tipo: 'fin', aviso: avisoDictado('unknown') });
       }
     },
@@ -188,11 +238,13 @@ export function crearDictado(reconocedor: Reconocedor, avisar: (evento: EventoDi
     cancelar() {
       if (!activo) return;
       activo = false;
+      cortarSilencio();
       reconocedor.abort();
       avisar({ tipo: 'fin', aviso: null });
     },
     activo: () => activo,
     destruir() {
+      cortarSilencio();
       if (activo) {
         activo = false;
         reconocedor.abort();
