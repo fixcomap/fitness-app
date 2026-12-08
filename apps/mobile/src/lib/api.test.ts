@@ -174,6 +174,12 @@ describe('cliente', () => {
     expect(await errorDe(cliente(raro200.falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({ tipo: 'respuesta' });
     const rara = fetchFalso(200, { grasa: { desde: 30, hasta: 10 } });
     expect(await errorDe(cliente(rara.falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({ tipo: 'respuesta' });
+    // El tope de intentos rechazados del mes: 429 con el mensaje de la API.
+    const maximo = { error: 'Llegaste al máximo de intentos de este mes', limite: 6, quedanMes: 0 };
+    expect(await errorDe(cliente(fetchFalso(429, maximo).falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({
+      tipo: 'limite',
+      message: maximo.error,
+    });
   });
 
   test('foto: 429 con el mensaje de la API, 422 y una respuesta sin lista', async () => {

@@ -17,8 +17,14 @@ const MENSAJES_SIN_ESTIMAR = {
   'no-se-ve': 'No se te ve bien en las fotos. Probá con buena luz, ropa ajustada y el torso entero en la foto.',
 };
 
-// La IA miró las fotos y no estima. tipo 'rechazo' (422) con el mensaje para el usuario. El intento cuenta para el
-// límite del mes (la IA ya las revisó): ver rutasIa.js.
+// Los rechazos por fotos que no sirven (no hay una persona, no se ve bien o no se ve el torso) no cuentan para el
+// límite de estimaciones del mes: es un error al sacarlas. La desnudez, alguien que parece menor y la negativa del
+// modelo sí cuentan. Todos los rechazos, de cualquier tipo, tienen además un tope propio por mes.
+const MOTIVOS_SIN_CONTAR = ['sin-persona', 'no-se-ve'];
+const LIMITE_RECHAZOS_GRASA_MES = 6;
+const MENSAJE_MAXIMO_INTENTOS = 'Llegaste al máximo de intentos de este mes';
+
+// La IA miró las fotos y no estima. tipo 'rechazo' (422) con el mensaje para el usuario (ver rutasIa.js).
 class SinEstimar extends ErrorIa {
   constructor(motivo) {
     super('rechazo', `La IA no estimó la grasa (${motivo})`);
@@ -56,4 +62,17 @@ function leerResultadoGrasa(datos) {
   };
 }
 
-module.exports = { ANCHO, GRASA_POSIBLE, MENSAJES_SIN_ESTIMAR, SinEstimar, leerResultadoGrasa };
+// Si un rechazo (ErrorIa 'rechazo': SinEstimar o la negativa del modelo) cuenta para el límite de estimaciones.
+const rechazoCuentaParaElLimite = (error) => !MOTIVOS_SIN_CONTAR.includes(error?.motivo);
+
+module.exports = {
+  ANCHO,
+  GRASA_POSIBLE,
+  LIMITE_RECHAZOS_GRASA_MES,
+  MENSAJE_MAXIMO_INTENTOS,
+  MENSAJES_SIN_ESTIMAR,
+  MOTIVOS_SIN_CONTAR,
+  SinEstimar,
+  leerResultadoGrasa,
+  rechazoCuentaParaElLimite,
+};

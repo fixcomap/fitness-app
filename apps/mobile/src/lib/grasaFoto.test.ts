@@ -96,6 +96,8 @@ test('errorGrasaFoto: el motivo de la API (422) y el límite del mes, tal cual; 
   expect(errorGrasaFoto(menor)).toBe(menor.message);
   const limite = new ErrorApi('limite', 'Llegaste al límite de 2 estimaciones de grasa con foto por mes.', 429);
   expect(errorGrasaFoto(limite)).toBe(limite.message);
+  const intentos = new ErrorApi('limite', 'Llegaste al máximo de intentos de este mes', 429);
+  expect(errorGrasaFoto(intentos)).toBe('Llegaste al máximo de intentos de este mes');
   expect(errorGrasaFoto(new ErrorApi('red', 'x'))).toMatch(/conexión/);
   expect(errorGrasaFoto(new ErrorApi('pedido', 'x', 400))).toMatch(/sacarlas de nuevo/);
   expect(errorGrasaFoto(new Error('x'))).toMatch(/No pudimos estimar/);

@@ -6,7 +6,12 @@ const { crearLimitador } = require('./limites');
 const { exigirDispositivo, respuestaLimiteDiario } = require('./uso');
 const { COMIDAS, leerResultadoFoto } = require('./ia/foto');
 const { leerResultadoTabla } = require('./ia/tabla');
-const { leerResultadoGrasa } = require('./ia/grasa');
+const {
+  LIMITE_RECHAZOS_GRASA_MES,
+  MENSAJE_MAXIMO_INTENTOS,
+  leerResultadoGrasa,
+  rechazoCuentaParaElLimite,
+} = require('./ia/grasa');
 const { ErrorImagen, prepararJpeg, tipoImagen } = require('./imagen');
 const { esquemaPedidoCoach, esquemaPedidoConsejo, erroresPedido, mensajesParaIa } = require('./ia/coach');
 const { leerConsejo } = require('./ia/consejo');
@@ -52,9 +57,8 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
     next();
   }
 
-  // Suma un uso del día y corre `pedido`. Si la IA falla, el uso se devuelve. Con contarRechazos, si la IA miró y
-  // no quiso (422), el uso queda contado: es un intento (la grasa con fotos que no se pueden usar).
-  async function conUsoDiario(req, res, tipo, pedido, mensajeError, { contarRechazos = false } = {}) {
+  // Suma un uso del día y corre `pedido`. Si la IA falla o no quiso (422), el uso se devuelve.
+  async function conUsoDiario(req, res, tipo, pedido, mensajeError) {
     const limite = limitesDiarios[tipo];
     const { permitido } = await uso.consumir(req.usuario, tipo, limite);
     if (!permitido) return res.status(429).json(respuestaLimiteDiario(tipo, limite));
@@ -62,12 +66,47 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       res.json(await pedido());
     } catch (error) {
       const rechazo = error instanceof ErrorIa && error.tipo === 'rechazo';
-      if (!(rechazo && contarRechazos)) await uso.devolver(req.usuario, tipo).catch(() => {});
+      await uso.devolver(req.usuario, tipo).catch(() => {});
       console.error(`IA (${ia.nombre}, ${tipo}): ${error.message}`);
-      // mensajeUsuario: la IA miró y explicó por qué no (por ejemplo, la grasa con fotos que no se pueden usar).
-      const mensaje = rechazo ? (error.mensajeUsuario ?? mensajeError.rechazo) : mensajeError.otro;
-      res.status(rechazo ? 422 : 502).json({ error: mensaje });
+      res.status(rechazo ? 422 : 502).json({ error: rechazo ? mensajeError.rechazo : mensajeError.otro });
     }
+  }
+
+  // La grasa con foto tiene dos contadores por mes: las estimaciones (límite de IA_LIMITE_GRASA_MES) y los intentos
+  // rechazados (tope de LIMITE_RECHAZOS_GRASA_MES, de cualquier tipo). Se reservan los dos antes de llamar a la IA
+  // y después se devuelve lo que no corresponde:
+  // - estima: cuenta la estimación, no el rechazo;
+  // - desnudez, parece menor o el modelo se niega: cuentan los dos;
+  // - no hay una persona o no se ve bien: cuenta el rechazo, no la estimación;
+  // - falla la IA (502): no cuenta ninguno.
+  async function conUsoGrasa(req, res, pedido) {
+    const usuario = req.usuario;
+    const limite = limitesDiarios.grasa;
+    if (!(await uso.consumir(usuario, 'grasa', limite)).permitido) {
+      return res.status(429).json(respuestaLimiteDiario('grasa', limite));
+    }
+    if (!(await uso.consumir(usuario, 'grasaRechazos', LIMITE_RECHAZOS_GRASA_MES)).permitido) {
+      await uso.devolver(usuario, 'grasa').catch(() => {});
+      return res.status(429).json({ error: MENSAJE_MAXIMO_INTENTOS, limite: LIMITE_RECHAZOS_GRASA_MES, quedanMes: 0 });
+    }
+    const devolver = (tipo) => uso.devolver(usuario, tipo).catch(() => {});
+    let resultado;
+    try {
+      resultado = await pedido();
+    } catch (error) {
+      const rechazo = error instanceof ErrorIa && error.tipo === 'rechazo';
+      console.error(`IA (${ia.nombre}, grasa): ${error.message}`);
+      if (!rechazo) {
+        await devolver('grasa');
+        await devolver('grasaRechazos');
+        return res.status(502).json({ error: MENSAJES_ERROR.grasa });
+      }
+      if (!rechazoCuentaParaElLimite(error)) await devolver('grasa');
+      // mensajeUsuario: la IA miró y explicó por qué no. Nunca va el rango, aunque la IA lo haya mandado.
+      return res.status(422).json({ error: error.mensajeUsuario ?? MENSAJES_ERROR.rechazoGrasa });
+    }
+    await devolver('grasaRechazos');
+    res.json(resultado);
   }
 
   // Deja en req.foto la foto del cuerpo, siempre en JPEG. Si no es una foto que se pueda usar, responde 400,
@@ -189,15 +228,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       if (!frente || !costado) {
         return res.status(400).json({ error: 'Mandá las dos fotos (frente y costado) en JPEG o PNG, de hasta 2 MB cada una' });
       }
-      // Las fotos rechazadas (desnudez, menor, sin persona…) cuentan como intento del mes.
-      await conUsoDiario(
-        req,
-        res,
-        'grasa',
-        async () => leerResultadoGrasa((await ia.estimarGrasa(frente, costado)).datos),
-        { rechazo: MENSAJES_ERROR.rechazoGrasa, otro: MENSAJES_ERROR.grasa },
-        { contarRechazos: true },
-      );
+      await conUsoGrasa(req, res, async () => leerResultadoGrasa((await ia.estimarGrasa(frente, costado)).datos));
     },
   );
 

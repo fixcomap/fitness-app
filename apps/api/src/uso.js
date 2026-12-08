@@ -2,15 +2,16 @@
 const { z } = require('zod');
 
 // tipo de uso -> columna de uso_diario (nunca se arma SQL con texto que venga de afuera)
-const COLUMNAS = { fotos: 'fotos', mensajes: 'mensajes', consejos: 'consejos', grasa: 'grasa' };
+const COLUMNAS = { fotos: 'fotos', mensajes: 'mensajes', consejos: 'consejos', grasa: 'grasa', grasaRechazos: 'grasa_rechazos' };
 const NOMBRES = {
   fotos: ['foto', 'fotos'],
   mensajes: ['mensaje', 'mensajes'],
   consejos: ['consejo', 'consejos'],
   grasa: ['estimación de grasa con foto', 'estimaciones de grasa con foto'],
+  grasaRechazos: ['intento rechazado de grasa con foto', 'intentos rechazados de grasa con foto'],
 };
 // Los que tienen límite por mes (de Argentina) en vez de por día. Se guardan igual, por día, y se suman.
-const POR_MES = ['grasa'];
+const POR_MES = ['grasa', 'grasaRechazos'];
 
 // El día cambia a la medianoche de Argentina.
 const HOY = `(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`;
