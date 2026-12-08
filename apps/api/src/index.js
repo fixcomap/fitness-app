@@ -5,9 +5,12 @@ const { crearApp } = require('./app');
 const { crearProveedor } = require('./ia');
 const { crearLimpieza, programarLimpieza } = require('./limpieza');
 const { crearAuth, crearLimpiezaCuentas } = require('./cuentas');
+const { crearCopia } = require('./copia');
 
 const auth = crearAuth(pool, config.cuentas);
-const app = crearApp({ pool, ia: crearProveedor(config.ia), limitesDiarios: config.ia.limitesDiarios, auth });
+// La copia necesita las cuentas: sin ellas no hay sesión con qué pedirla.
+const copia = auth && config.copia.activa ? crearCopia(pool, config.copia) : null;
+const app = crearApp({ pool, ia: crearProveedor(config.ia), limitesDiarios: config.ia.limitesDiarios, auth, copia });
 
 const servidor = app.listen(config.puerto, () => {
   console.log(`API escuchando en el puerto ${config.puerto}`);
@@ -22,6 +25,11 @@ const servidor = app.listen(config.puerto, () => {
     !cuentas.activas
       ? `Cuentas apagadas: ${cuentas.motivo}`
       : `Cuentas: mails ${cuentas.mail.proveedor ? `con ${cuentas.mail.proveedor}` : `apagados (${cuentas.mail.motivo})`}`,
+  );
+  console.log(
+    copia
+      ? 'Copia en la nube: prendida'
+      : `Copia en la nube apagada: ${config.copia.activa ? 'las cuentas están apagadas' : config.copia.motivo}`,
   );
 });
 
