@@ -11,7 +11,7 @@ Contacto: **elias@fixcomap.com**
 
 ## 2. La idea general: casi todo queda en tu celular
 
-La cuenta es opcional: sin cuenta no te pedimos email, teléfono ni contraseña, y la app funciona igual. Tengas cuenta o no, casi todo lo que cargás se guarda **solo en tu celular**:
+La cuenta es opcional: sin cuenta no te pedimos email, teléfono ni contraseña, y la app funciona igual. Sin cuenta, todo lo que cargás se guarda **solo en tu celular**; con cuenta, además, una copia cifrada en la nube (ver más abajo):
 
 - tu perfil: nombre o apodo, sexo, edad, altura, peso, objetivos, nivel, dónde entrenás y tus metas de calorías, proteínas y pasos;
 - tus rutinas, tus sesiones de entrenamiento y su historial;
@@ -25,7 +25,13 @@ La cuenta es opcional: sin cuenta no te pedimos email, teléfono ni contraseña,
 - el resumen semanal ("Tu semana") y la meta de calorías que se ajusta sola: la app los calcula en el celular con lo que ya cargaste. Solo se guarda qué semana cerraste o respondiste y, si aceptás la meta propuesta, la nueva meta de calorías en tu perfil;
 - los videos que marcaste como rotos.
 
-Nosotros no tenemos copia de estos datos, tampoco si creaste una cuenta: la cuenta sirve para entrar con tu email (ver las secciones 3 y 4) y no guarda nada de esta lista.
+Sin cuenta, nosotros no tenemos copia de estos datos.
+
+**Copia en la nube (solo con cuenta).** Si creás una cuenta, guardamos una copia de tus datos para que no los pierdas si cambiás de celu o lo reinstalás, y para usar la misma cuenta en más de un celu. Es una **copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups**. Entran en la copia: tu perfil, tu configuración, tus rutinas y el historial de entrenamientos, tu diario de comidas, los alimentos que creaste y tus favoritos, los pesos que anotás en la app, tus medidas y la grasa estimada, el agua y los pasos que cargás a mano.
+
+**No entra en la copia:** lo que leemos de Apple Salud o de Health Connect (los pasos, los minutos activos y los pesos que la app trajo de Salud: en un celu nuevo se vuelven a leer de ahí), la charla con el coach y los consejos del día, las fotos (la app ni siquiera las guarda), los productos escaneados que no modificaste (se vuelven a buscar), los videos marcados como rotos, si sincronizás el peso con Apple Salud, si cerraste el aviso de pasos y si sos Premium (son de cada celu).
+
+La copia se hace sola después de cada cambio y al salir de la app, y también desde Perfil › Tu cuenta › **Copiar ahora**. Si entrás con tu cuenta en un celu que ya tiene datos, la app te pregunta si querés traer los de la nube y juntarlos con los del celu, reemplazarlos o dejarlo para después. Si el mismo dato se cambió en dos celus, queda el cambio más reciente.
 
 ## 3. Qué datos salen de tu celular y para qué
 
@@ -34,9 +40,11 @@ Solo cuando usás alguna de estas funciones:
 | Función | Qué se envía | Para qué |
 |---|---|---|
 | **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
+| **Foto de la tabla nutricional** | La foto de la etiqueta que sacás o elegís, achicada | Leer los valores de la tabla de un producto que no está en la app, para que los revises y lo guardes como alimento propio |
 | **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos o los trajiste de Apple Salud); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
 | **Consejo del día** | El resumen de los últimos 7 días y del perfil, sin el peso, el agua, el resumen semanal ni la meta que se ajusta sola; la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
 | **Crear cuenta o iniciar sesión** | Tu email, el código que te mandamos por mail y el tipo de celu (iPhone o Android) | Mandarte el código para entrar, crear la cuenta si no existe y abrir la sesión en ese celu |
+| **Copia en la nube** (solo con cuenta) | Las partes de tus datos que cambiaron, de las que entran en la copia (sección 2): nunca lo de Apple Salud o Health Connect, el chat con el coach ni las fotos | Guardar la copia y traerla a otro celu con tu cuenta |
 | **Escanear o buscar un producto** | El código de barras o el texto que buscaste | Traer los valores nutricionales de Open Food Facts |
 | **Ver el video de un ejercicio** | Lo que YouTube recibe de cualquier reproductor (tu IP y datos técnicos del dispositivo) | Mostrar el video |
 
@@ -55,9 +63,10 @@ En nuestra base de datos guardamos solamente:
 - si creaste una cuenta: tu email, cómo entrás (con código por mail), cuándo se creó la cuenta y cuándo entraste por última vez;
 - las sesiones abiertas de tu cuenta: en qué tipo de celu (iPhone o Android), cuándo se abrió y cuándo se usó por última vez. Del código de la sesión guardamos solo una huella (un hash), que no sirve para entrar;
 - mientras dura un código para entrar: el código y tu email, guardados como una huella con clave (HMAC), no en claro, y cuántas veces se probó;
-- cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir.
+- cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir;
+- si tenés cuenta, la copia en la nube de tus datos (sección 2), comprimida y cifrada: es una copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups. De cada parte de la copia guardamos también cuánto ocupa, su número de versión y cuándo cambió.
 
-**No guardamos** tus fotos, tus mensajes, las respuestas del coach ni tus datos de perfil. Las fotos y los mensajes se procesan en el momento y se descartan.
+**No guardamos** tus fotos, tus mensajes ni las respuestas del coach. Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos y los mensajes se procesan en el momento y se descartan.
 
 Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes, tus fotos, tu email ni los códigos para entrar.
 
@@ -67,7 +76,7 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
 - **Claude, de Anthropic**: el modelo de IA que analiza tus fotos y responde los mensajes del coach. Según la configuración de nuestro servidor, lo usamos de una de estas dos formas:
   - **A través de la API de Anthropic** (Anthropic, PBC, Estados Unidos): Anthropic procesa los pedidos en cualquiera de sus regiones disponibles, también fuera de la Unión Europea y de Argentina, y guarda los datos en Estados Unidos. Según sus términos actuales, borra los pedidos y las respuestas dentro de los 30 días, salvo que necesite guardarlos más para hacer cumplir su política de uso (hasta 2 años, si un pedido se marca por un posible abuso) o que la ley lo exija. No los usa para entrenar sus modelos.
   - **A través de Vertex AI de Google Cloud**: Google procesa los pedidos con el endpoint global, en cualquier región donde tenga capacidad, también fuera de la Unión Europea y de Argentina. Según sus términos actuales, Google no usa estos datos para entrenar modelos, y con el modelo que usamos (Claude Haiku) no guarda los pedidos ni las respuestas para su control de abusos.
-- **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo, los contadores de uso y, si tenés cuenta, lo de la cuenta que se lista en la sección 4.
+- **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo, los contadores de uso y, si tenés cuenta, lo de la cuenta y la copia cifrada que se listan en la sección 4.
 - **Resend** (Resend, Inc., Estados Unidos): manda el mail con el código para entrar. Recibe tu email y el código. Es una empresa de Estados Unidos, pero los mails salen de su región de Irlanda (eu-west-1).
 - **Open Food Facts** (asociación sin fines de lucro, Francia): recibe el código de barras o el texto que buscás. No le mandamos tu identificador.
 - **YouTube** (Google): los videos de los ejercicios se muestran con el reproductor de YouTube en su modo de privacidad mejorada (youtube-nocookie.com), que solo se carga cuando tocás el video. Igual, YouTube puede guardar datos en el dispositivo al reproducirlo, según su propia [política de privacidad](https://policies.google.com/privacy). Las miniaturas de los videos se cargan desde los servidores de YouTube (i.ytimg.com), que reciben tu IP.
@@ -89,17 +98,18 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 - **Cuenta:** hasta que la borres desde la app.
 - **Sesiones:** hasta que cierres la sesión; si no la usás, vence a los 90 días, y como mucho dura un año. Después se borran solas.
 - **Códigos para entrar:** vencen a los 10 minutos y se borran una vez usados o vencidos. El registro de cada mail mandado se borra pasado un día.
+- **Copia en la nube:** hasta que borres la cuenta. Lo que borrás en la app se borra de la copia en la copia siguiente. El celu guarda el diario de comidas y el agua de los últimos 120 días, y la copia guarda lo mismo: lo más viejo se borra también de la copia en la copia siguiente. La copia nunca guarda más que tu celu.
 - **Copias de seguridad de la base de datos:** 30 días. Lo que borrás (por ejemplo, tu cuenta) puede seguir hasta 30 días en esas copias, que no usamos salvo para recuperar el servicio después de una falla, y después se borra solo.
 
 ## 8. Permisos que pide la app
 
 Todos son opcionales: si decís que no, la app funciona igual, salvo esa función.
 
-- **Cámara:** para escanear códigos de barras y sacarle una foto a tu plato.
-- **Fotos:** para elegir la foto de un plato de tu galería. Solo se usa la que elegís.
-- **Apple Salud (iPhone):** para contar tus pasos y tus minutos activos, leemos de Salud los pasos que guardan tu iPhone, tu reloj u otras apps. Si activás **Peso en Apple Salud** en Perfil (viene apagado), también leemos tus pesos de Salud y guardamos en Salud los que anotás en la app; si editás o borrás en la app un peso que anotaste en ella, también se edita o se borra en Salud. Solo pedimos permiso para **leer pasos** y para **leer y escribir el peso**: no leemos ningún otro dato de salud y lo único que escribimos en Salud es tu peso. Los datos de Salud se usan dentro de la app y quedan en tu celular. Si usás el coach, le mandamos tu total de pasos de cada día y la tendencia de tu peso (también la de los pesos traídos de Salud); el coach funciona con inteligencia artificial (ver la sección 5). No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Si apagás el peso en Apple Salud, la app deja de leer y de escribir tu peso en Salud; los pesos que ya trajo quedan en la app y no se borra nada en Salud. Podés quitar los permisos cuando quieras desde la app Salud; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Salud.
+- **Cámara:** para escanear códigos de barras y sacarle una foto a tu plato o a la tabla nutricional de un envase.
+- **Fotos:** para elegir de tu galería la foto de un plato o de una tabla nutricional. Solo se usa la que elegís.
+- **Apple Salud (iPhone):** para contar tus pasos y tus minutos activos, leemos de Salud los pasos que guardan tu iPhone, tu reloj u otras apps. Si activás **Peso en Apple Salud** en Perfil (viene apagado), también leemos tus pesos de Salud y guardamos en Salud los que anotás en la app; si editás o borrás en la app un peso que anotaste en ella, también se edita o se borra en Salud. Solo pedimos permiso para **leer pasos** y para **leer y escribir el peso**: no leemos ningún otro dato de salud y lo único que escribimos en Salud es tu peso. Los datos de Salud se usan dentro de la app y quedan en tu celular: no se suben a la copia en la nube, aunque tengas cuenta (los pesos que anotás en la app sí, porque son de la app). Si usás el coach, le mandamos tu total de pasos de cada día y la tendencia de tu peso (también la de los pesos traídos de Salud); el coach funciona con inteligencia artificial (ver la sección 5). No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Si apagás el peso en Apple Salud, la app deja de leer y de escribir tu peso en Salud; los pesos que ya trajo quedan en la app y no se borra nada en Salud. Podés quitar los permisos cuando quieras desde la app Salud; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Salud.
 - **Movimiento / actividad física (iPhone):** solo si Apple Salud no está disponible, para contar tus pasos y tus minutos activos con el sensor del celular. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas.
-- **Health Connect: pasos (Android):** para contar tus pasos y tus minutos activos, leemos de Health Connect los pasos que guardan tu celular, tu reloj u otras apps. Solo pedimos permiso para **leer pasos**: no leemos ningún otro dato de salud y no escribimos nada en Health Connect. Los pasos se usan dentro de la app y quedan en tu celular. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas. No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Podés quitar el permiso cuando quieras desde Health Connect; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Health Connect.
+- **Health Connect: pasos (Android):** para contar tus pasos y tus minutos activos, leemos de Health Connect los pasos que guardan tu celular, tu reloj u otras apps. Solo pedimos permiso para **leer pasos**: no leemos ningún otro dato de salud y no escribimos nada en Health Connect. Los pasos se usan dentro de la app y quedan en tu celular: no se suben a la copia en la nube, aunque tengas cuenta. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas. No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Podés quitar el permiso cuando quieras desde Health Connect; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Health Connect.
 - **Notificaciones:** para avisarte cuando termina el descanso entre series y, si los activás, para el recordatorio de pesarte y el aviso de los lunes de "Tu semana". Son notificaciones locales: las programa el propio celular, con los días y horarios que elegís. No hay servidor de notificaciones push ni te mandamos nada desde afuera. Los podés apagar desde Perfil en la app, o todas juntas desde los Ajustes del celular.
 
 ## 9. Tus derechos
@@ -107,8 +117,8 @@ Todos son opcionales: si decís que no, la app funciona igual, salvo esa funció
 Podés acceder a tus datos, corregirlos o borrarlos, oponerte a su uso, limitarlo o llevártelos (portabilidad).
 
 - **Borrar todo desde la app:** en Perfil › Tus datos › **Borrar mis datos**. Se borra todo lo que hay en tu celular (también los pesos, las medidas y la grasa estimada, el agua, los recordatorios y la configuración del resumen semanal, de la meta y del peso con Apple Salud) y lo que guardamos en el servidor sobre tu uso del coach. No se borra nada de lo que está en Apple Salud ni en Health Connect: eso lo manejás desde esas apps.
-- **Borrar tu cuenta:** con la sesión iniciada, el mismo botón es **Borrar cuenta** (también en Perfil › Tu cuenta). Además de todo lo anterior, se borran tu cuenta, tu email y todas tus sesiones en el servidor, y se cierra la sesión en todos tus celus. Queda solo en las copias de seguridad, hasta 30 días (ver la sección 7).
-- **Cerrar sesión:** en Perfil › Tu cuenta. Tus datos quedan en el celu y la cuenta sigue existiendo. También podés cerrar la sesión en todos tus celus.
+- **Borrar tu cuenta:** con la sesión iniciada, el mismo botón es **Borrar cuenta** (también en Perfil › Tu cuenta). Además de todo lo anterior, se borran tu cuenta, tu email, todas tus sesiones y la copia en la nube, y se cierra la sesión en todos tus celus. Queda solo en las copias de seguridad, hasta 30 días (ver la sección 7).
+- **Cerrar sesión:** en Perfil › Tu cuenta. Tus datos quedan en el celu, y la cuenta y su copia en la nube siguen existiendo. También podés cerrar la sesión en todos tus celus.
 - **Ver o corregir:** tus datos están en la app y los podés editar ahí.
 - Para cualquier otro pedido, escribinos a **elias@fixcomap.com**.
 

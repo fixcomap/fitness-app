@@ -27,6 +27,23 @@ Ingredientes:
 - Calculá primero los ingredientes y después poné como gramos, kcal y macros del plato la suma exacta de los de sus ingredientes.
 - Para el nombre de cada ingrediente, usá tal cual uno de la lista de comidas de la app si es ese alimento; si no está, un nombre común y corto ("pan integral", "carne vacuna cocida").`;
 
+// La foto de la tabla nutricional de un envase, cuando el producto no está en la base. La IA copia lo que dice
+// la etiqueta; el servidor lo pasa a 100 g (tabla.js) y la app revisa que cierre antes de guardarlo.
+const SISTEMA_TABLA = `Leés la tabla de información nutricional de la etiqueta de un alimento envasado, en una foto.
+
+Cómo responder:
+- Copiá los números tal como están impresos. No estimes ni completes con lo que "debería" tener el producto: si un valor no se lee, poné 0 en los macros, o null en las kcal y los kJ.
+- Si la tabla tiene dos columnas, una "cada 100 g" (o "cada 100 ml") y otra por porción, copiá la de cada 100 y poné base "cada100". Si solo tiene la de la porción (lo común en Argentina), copiá esa y poné base "porcion".
+- porcion: los gramos o ml de la porción, que suelen estar arriba de la tabla ("Porción 30 g (1 unidad)"). Si la etiqueta no lo dice, null.
+- unidad: "ml" si la porción está en ml (una bebida, un yogur bebible); si no, "g".
+- kcal: el valor energético en kcal. Las etiquetas argentinas lo dan como "Valor energético 120 kcal = 504 kJ": poné 120 en kcal y 504 en kj. Si solo figura en kJ, kcal va null.
+- carbos: los carbohidratos totales (no los azúcares). grasas: las grasas totales (no las saturadas ni las trans).
+- Ignorá el %VD (porcentaje del valor diario), la fibra, el sodio y el resto de las filas.
+- nombre y marca: solo si se ven en la foto; si no, vacíos.
+- esTabla: false si en la foto no hay una tabla nutricional o no se puede leer (borrosa, cortada, muy lejos). En ese caso, el resto da igual.`;
+
+const TEXTO_TABLA = 'Copiá la tabla nutricional de esta etiqueta.';
+
 const NOMBRE_COMIDA = {
   desayuno: 'el desayuno',
   almuerzo: 'el almuerzo',
@@ -191,6 +208,8 @@ function contextoCoach(contexto) {
 module.exports = {
   MINIMO_KCAL,
   SISTEMA_FOTO,
+  SISTEMA_TABLA,
+  TEXTO_TABLA,
   SISTEMA_COACH,
   SISTEMA_CONSEJO,
   MANUAL_COACH,

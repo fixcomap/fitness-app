@@ -74,6 +74,7 @@ function ComidaRuta({ navigation }: BottomTabScreenProps<TabsParamList, 'Comida'
       onBuscar={(dia, comida) => raiz.navigate('BuscarAlimento', { dia, comida })}
       onEscanear={(dia, comida) => raiz.navigate('EscanearCodigo', { dia, comida })}
       onFoto={(dia, comida) => raiz.navigate('FotoComida', { dia, comida })}
+      onFotoTabla={(dia, comida) => raiz.navigate('CrearAlimento', { dia, comida, conFoto: true })}
     />
   );
 }

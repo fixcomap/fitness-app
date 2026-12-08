@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ControlPorcion } from '../components/comida/ControlPorcion';
 import { useComidas } from '../estado/Comidas';
+import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
 import { pedirProducto } from '../lib/comida/clienteOff';
 import { textoAgregarA, type Comida } from '../lib/comida/diario';
@@ -23,12 +24,20 @@ type Lectura =
   | { tipo: 'no-encontrado'; codigo: string; producto: ProductoSinDatos | null } // producto: está, pero sin kcal
   | { tipo: 'error'; codigo: string; limite: boolean }; // sin conexión, o Open Food Facts cortó por muchos pedidos
 
+// Lo que se sabe de un producto que no está, para crearlo: el código y, si lo tiene, su nombre y marca.
+const datosDe = (l: Extract<Lectura, { tipo: 'no-encontrado' }>): DatosIniciales => ({
+  codigo: l.codigo,
+  nombre: l.producto?.nombre || undefined,
+  marca: l.producto?.marca ?? undefined,
+});
+
 interface EscanearCodigoScreenProps {
   dia: string;
   comida: Comida;
   onCerrar: () => void;
   onBuscarPorNombre: () => void;
-  onCrear: (datos: DatosIniciales) => void; // crear un alimento propio con ese código
+  // Crear un alimento propio con ese código; conFoto: sacándole foto a la tabla nutricional (abre la cámara).
+  onCrear: (datos: DatosIniciales, conFoto?: boolean) => void;
 }
 
 // Escáner de código de barras: al detectar un código, la tarjeta del producto.
@@ -38,6 +47,7 @@ export function EscanearCodigoScreen({ dia, comida, onCerrar, onBuscarPorNombre,
   const [linterna, setLinterna] = useState(false);
   const [lectura, setLectura] = useState<Lectura | null>(null);
   const { productos, propios, agregar, recordar } = useComidas();
+  const { habilitado: fotoHabilitada } = useCoachHabilitado();
   const pedido = useRef<AbortController | null>(null);
   // La cámara puede avisar el mismo código varias veces seguidas: se toma el primero.
   const leyendo = useRef(false);
@@ -184,18 +194,22 @@ export function EscanearCodigoScreen({ dia, comida, onCerrar, onBuscarPorNombre,
                   </Pressable>
                 </>
               )}
+              {fotoHabilitada && (
+                <Pressable
+                  onPress={() => onCrear(datosDe(lectura), true)}
+                  style={[styles.boton, styles.botonFoto]}
+                  accessibilityRole="button"
+                >
+                  <Ionicons name="camera-outline" size={18} color={colores.texto} />
+                  <Text style={styles.textoBoton}>Sacale foto a la tabla nutricional</Text>
+                </Pressable>
+              )}
               <Pressable
-                onPress={() =>
-                  onCrear({
-                    codigo: lectura.codigo,
-                    nombre: lectura.producto?.nombre || undefined,
-                    marca: lectura.producto?.marca ?? undefined,
-                  })
-                }
-                style={[styles.boton, !lectura.producto && styles.botonCrear]}
+                onPress={() => onCrear(datosDe(lectura))}
+                style={[styles.boton, (!lectura.producto || fotoHabilitada) && styles.botonCrear]}
                 accessibilityRole="button"
               >
-                <Text style={styles.textoBoton}>Crear alimento</Text>
+                <Text style={styles.textoBoton}>{fotoHabilitada ? 'Cargarlo a mano' : 'Crear alimento'}</Text>
               </Pressable>
               <BotonTexto texto="Escanear otro" onPress={otraVez} />
             </>
@@ -379,6 +393,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   botonCrear: { backgroundColor: colores.tarjetaElevada },
+  botonFoto: { flexDirection: 'row', gap: 8 },
   botonAgregar: { flexDirection: 'row', justifyContent: 'space-between' },
   textoBoton: { color: colores.texto, fontSize: 17, fontWeight: '800' },
   botonSecundario: {

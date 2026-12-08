@@ -7,6 +7,7 @@ import { EtiquetaCoccion } from '../components/comida/AvisoCoccion';
 import { BotonFavorito } from '../components/comida/BotonFavorito';
 import { HojaAgregarManual, type AbiertaManual } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
+import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useEsperaCierre } from '../hooks/useEsperaCierre';
 import { useComidas } from '../estado/Comidas';
 import { ALIMENTOS_CASEROS, buscarAlimentos, normalizar, subtituloAlimento, type Alimento } from '../lib/comida/alimentos';
@@ -61,7 +62,8 @@ interface BuscarAlimentoScreenProps {
   comida: Comida;
   onVolver: () => void;
   onEscanear?: () => void; // sin escáner al elegir un ingrediente
-  onCrear: (datos: DatosIniciales) => void; // crear un alimento propio
+  // Crear un alimento propio; conFoto: sacándole foto a la tabla nutricional (abre la cámara).
+  onCrear: (datos: DatosIniciales, conFoto?: boolean) => void;
   ingrediente?: ElegirIngrediente;
 }
 
@@ -86,6 +88,7 @@ export function BuscarAlimentoScreen({
   // Se sale del buscador recién cuando la hoja terminó de cerrarse: si el buscador está en un modal (al
   // elegir un ingrediente), cerrar los dos a la vez deja la pantalla en negro en iOS.
   const espera = useEsperaCierre();
+  const { habilitado: fotoHabilitada } = useCoachHabilitado();
   const [manual, setManual] = useState<AbiertaManual | null>(null); // "Cargalo a mano", con lo buscado
   const [envasados, setEnvasados] = useState<EstadoEnvasados>({ tipo: 'nada' });
   const [intento, setIntento] = useState(0); // "Reintentar" vuelve a buscar
@@ -392,6 +395,15 @@ export function BuscarAlimentoScreen({
           setManual(null);
           espera.despues(onVolver);
         }}
+        // Un ingrediente vuelve al plato: ahí no se crea un alimento con la foto.
+        onFotoTabla={
+          fotoHabilitada && !ingrediente
+            ? (_c, nombre) => {
+                setManual(null);
+                espera.despues(() => onCrear({ nombre: nombre || undefined }, true));
+              }
+            : undefined
+        }
         onCerrar={() => setManual(null)}
         onCerrada={espera.cerrado}
       />
