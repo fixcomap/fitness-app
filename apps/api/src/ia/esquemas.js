@@ -48,6 +48,15 @@ const esquemaSalidaTabla = z.object({
   grasas: z.number().describe('Gramos de grasas totales de la columna copiada; 0 si no figura'),
 });
 
+// La grasa corporal con dos fotos: primero si se puede estimar, después el rango (grasa.js valida los rangos).
+const esquemaSalidaGrasa = z.object({
+  estado: z
+    .enum(['ok', 'desnudez', 'menor', 'sin-persona', 'no-se-ve'])
+    .describe('ok si se puede estimar; si no, el motivo (ver las reglas)'),
+  desde: z.number().describe('Límite de abajo del rango de grasa corporal, en %; 0 si el estado no es ok'),
+  hasta: z.number().describe('Límite de arriba del rango de grasa corporal, en %; 0 si el estado no es ok'),
+});
+
 const dia = z.number().int().describe('0 = lunes … 6 = domingo');
 const fechaDia = z.string().describe('AAAA-MM-DD: hoy o uno de los 6 días anteriores');
 const ejercicioNuevo = z.object({
@@ -136,4 +145,4 @@ function jsonSchema(esquema) {
   return resultado;
 }
 
-module.exports = { esquemaSalidaFoto, esquemaSalidaTabla, esquemaSalidaCoach, esquemaSalidaConsejo, DESTINOS_CONSEJO, jsonSchema };
+module.exports = { esquemaSalidaFoto, esquemaSalidaTabla, esquemaSalidaGrasa, esquemaSalidaCoach, esquemaSalidaConsejo, DESTINOS_CONSEJO, jsonSchema };

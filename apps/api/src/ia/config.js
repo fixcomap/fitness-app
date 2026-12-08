@@ -24,7 +24,8 @@ const MODELOS_POR_DEFECTO = {
 };
 
 // consejos: el consejo del día de Inicio (la app lo pide una vez; el segundo es por si falla algo).
-const LIMITES_DIARIOS_POR_DEFECTO = { fotos: 10, mensajes: 30, consejos: 2 };
+// grasa: la estimación de grasa con foto, por MES (no por día; ver POR_MES en uso.js).
+const LIMITES_DIARIOS_POR_DEFECTO = { fotos: 10, mensajes: 30, consejos: 2, grasa: 2 };
 
 function familia(proveedor) {
   if (proveedor === 'falso') return 'falso';
@@ -80,6 +81,7 @@ function leerConfigIa(env, { esProduccion = false } = {}) {
       LIMITES_DIARIOS_POR_DEFECTO.consejos,
       'IA_LIMITE_CONSEJOS_DIA',
     ),
+    grasa: enteroPositivo(env.IA_LIMITE_GRASA_MES, LIMITES_DIARIOS_POR_DEFECTO.grasa, 'IA_LIMITE_GRASA_MES'),
   };
   const proveedor = (env.IA_PROVEEDOR || '').trim();
   if (!proveedor) return { proveedor: null, motivo: 'IA_PROVEEDOR vacío', limitesDiarios };

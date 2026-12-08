@@ -2,11 +2,19 @@
 const { z } = require('zod');
 
 // tipo de uso -> columna de uso_diario (nunca se arma SQL con texto que venga de afuera)
-const COLUMNAS = { fotos: 'fotos', mensajes: 'mensajes', consejos: 'consejos' };
-const NOMBRES = { fotos: ['foto', 'fotos'], mensajes: ['mensaje', 'mensajes'], consejos: ['consejo', 'consejos'] };
+const COLUMNAS = { fotos: 'fotos', mensajes: 'mensajes', consejos: 'consejos', grasa: 'grasa' };
+const NOMBRES = {
+  fotos: ['foto', 'fotos'],
+  mensajes: ['mensaje', 'mensajes'],
+  consejos: ['consejo', 'consejos'],
+  grasa: ['estimación de grasa con foto', 'estimaciones de grasa con foto'],
+};
+// Los que tienen límite por mes (de Argentina) en vez de por día. Se guardan igual, por día, y se suman.
+const POR_MES = ['grasa'];
 
 // El día cambia a la medianoche de Argentina.
 const HOY = `(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`;
+const INICIO_MES = `date_trunc('month', ${HOY})::date`;
 
 const esquemaDispositivo = z.uuid();
 
@@ -31,10 +39,17 @@ function columna(tipo) {
   return col;
 }
 
-// La respuesta 429 al llegar al límite del día.
+// La respuesta 429 al llegar al límite del día (o del mes, para los de POR_MES).
 function respuestaLimiteDiario(tipo, limite) {
   const [singular, plural] = NOMBRES[tipo];
   const nombre = limite === 1 ? singular : plural;
+  if (POR_MES.includes(tipo)) {
+    return {
+      error: `Llegaste al límite de ${limite} ${nombre} por mes. El mes que viene tenés ${limite} de nuevo.`,
+      limite,
+      quedanMes: 0,
+    };
+  }
   return {
     error: `Llegaste al límite de ${limite} ${nombre} por hoy. Mañana tenés ${limite} ${nombre} de nuevo.`,
     limite,
@@ -49,6 +64,21 @@ function crearUsoDiario(pool) {
     async consumir(usuario, tipo, limite) {
       const col = columna(tipo);
       await pool.query('INSERT INTO usuarios (id) VALUES ($1) ON CONFLICT DO NOTHING', [usuario]);
+      if (POR_MES.includes(tipo)) {
+        // Suma uno al día de hoy solo si lo usado en el mes no llegó al límite. usados: los del mes.
+        const { rows } = await pool.query(
+          `WITH mes AS (
+             SELECT COALESCE(SUM(${col}), 0)::integer AS usados FROM uso_diario
+             WHERE usuario = $1 AND fecha >= ${INICIO_MES}
+           )
+           INSERT INTO uso_diario (usuario, fecha, ${col})
+           SELECT $1, ${HOY}, 1 FROM mes WHERE mes.usados < $2
+           ON CONFLICT (usuario, fecha) DO UPDATE SET ${col} = uso_diario.${col} + 1
+           RETURNING (SELECT usados FROM mes) + 1 AS usados`,
+          [usuario, limite],
+        );
+        return rows.length > 0 ? { permitido: true, usados: rows[0].usados } : { permitido: false, usados: limite };
+      }
       const { rows } = await pool.query(
         `INSERT INTO uso_diario (usuario, fecha, ${col}) VALUES ($1, ${HOY}, 1)
          ON CONFLICT (usuario, fecha) DO UPDATE SET ${col} = uso_diario.${col} + 1
@@ -73,4 +103,4 @@ function crearUsoDiario(pool) {
   };
 }
 
-module.exports = { HOY, leerDispositivo, exigirDispositivo, respuestaLimiteDiario, crearUsoDiario };
+module.exports = { HOY, INICIO_MES, POR_MES, leerDispositivo, exigirDispositivo, respuestaLimiteDiario, crearUsoDiario };

@@ -1,5 +1,12 @@
 // Gemini, con clave (Gemini API) o en Vertex AI (cuenta de servicio). Mismo SDK para los dos.
-const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto, esquemaSalidaTabla, jsonSchema } = require('./esquemas');
+const {
+  esquemaSalidaCoach,
+  esquemaSalidaConsejo,
+  esquemaSalidaFoto,
+  esquemaSalidaGrasa,
+  esquemaSalidaTabla,
+  jsonSchema,
+} = require('./esquemas');
 const {
   SISTEMA_COACH,
   SISTEMA_CONSEJO,
@@ -7,6 +14,8 @@ const {
   SISTEMA_TEXTO,
   SISTEMA_TABLA,
   TEXTO_TABLA,
+  SISTEMA_GRASA,
+  TEXTO_GRASA,
   MANUAL_COACH,
   contextoCoach,
   textoFoto,
@@ -95,6 +104,11 @@ function crearProveedorGemini({ cliente, modeloFoto, modeloCoach, nombre = 'gemi
         },
       ];
       return pedir(modeloFoto, SISTEMA_TABLA, contents, esquemaSalidaTabla);
+    },
+    estimarGrasa(frente, costado) {
+      const foto = (imagen) => ({ inlineData: { mimeType: 'image/jpeg', data: imagen.toString('base64') } });
+      const contents = [{ role: 'user', parts: [foto(frente), foto(costado), { text: TEXTO_GRASA }] }];
+      return pedir(modeloFoto, SISTEMA_GRASA, contents, esquemaSalidaGrasa);
     },
     responderCoach(mensajes, contexto) {
       const contents = historialDesdeUsuario(mensajes).map((m) => ({

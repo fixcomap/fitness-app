@@ -1,7 +1,13 @@
 // Claude, con clave de Anthropic o en Vertex AI (cuenta de servicio). Misma forma de pedido para los dos.
 const { AnthropicError, APIError } = require('@anthropic-ai/sdk');
 const { zodOutputFormat } = require('@anthropic-ai/sdk/helpers/zod');
-const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto, esquemaSalidaTabla } = require('./esquemas');
+const {
+  esquemaSalidaCoach,
+  esquemaSalidaConsejo,
+  esquemaSalidaFoto,
+  esquemaSalidaGrasa,
+  esquemaSalidaTabla,
+} = require('./esquemas');
 const {
   SISTEMA_COACH,
   SISTEMA_CONSEJO,
@@ -9,6 +15,8 @@ const {
   SISTEMA_TEXTO,
   SISTEMA_TABLA,
   TEXTO_TABLA,
+  SISTEMA_GRASA,
+  TEXTO_GRASA,
   MANUAL_COACH,
   contextoCoach,
   textoFoto,
@@ -131,6 +139,14 @@ function crearProveedorClaude({ clientePara, modeloFoto, modeloCoach, nombre = '
       ];
       // Las instrucciones son cortas (menos que el mínimo para cachear): van sin punto de caché.
       return pedir(modeloFoto, [{ type: 'text', text: SISTEMA_TABLA }], messages, esquemaSalidaTabla);
+    },
+    estimarGrasa(frente, costado) {
+      const foto = (imagen) => ({
+        type: 'image',
+        source: { type: 'base64', media_type: 'image/jpeg', data: imagen.toString('base64') },
+      });
+      const messages = [{ role: 'user', content: [foto(frente), foto(costado), { type: 'text', text: TEXTO_GRASA }] }];
+      return pedir(modeloFoto, [{ type: 'text', text: SISTEMA_GRASA }], messages, esquemaSalidaGrasa);
     },
     responderCoach(mensajes, contexto) {
       const messages = historialDesdeUsuario(mensajes).map((m) => ({
