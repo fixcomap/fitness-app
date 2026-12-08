@@ -316,7 +316,7 @@ function TarjetaCuenta({ onAbrirEntrar, onAbrirCuenta }: { onAbrirEntrar: () => 
           <Text style={styles.textoEnlace} numberOfLines={1}>
             {sesion.cuenta.email ?? 'Sesión iniciada'}
           </Text>
-          <Text style={styles.ayuda}>Cerrar sesión, sesiones abiertas y borrar la cuenta.</Text>
+          <Text style={styles.ayuda}>Copia en la nube, cerrar sesión y borrar la cuenta.</Text>
         </View>
         <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
       </Pressable>
@@ -325,8 +325,8 @@ function TarjetaCuenta({ onAbrirEntrar, onAbrirCuenta }: { onAbrirEntrar: () => 
   return (
     <View style={styles.tarjeta}>
       <Text style={styles.ayuda}>
-        Con una cuenta vas a poder guardar una copia de tus datos para no perderlos si cambiás de celu. Es opcional:
-        sin cuenta, la app funciona igual.
+        Con una cuenta se guarda una copia de tus datos en la nube, para no perderlos si cambiás de celu. Es
+        opcional: sin cuenta, la app funciona igual.
       </Text>
       <Pressable
         onPress={onAbrirEntrar}

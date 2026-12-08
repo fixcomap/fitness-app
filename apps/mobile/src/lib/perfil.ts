@@ -1,6 +1,7 @@
 // Perfil del usuario: sus datos, la validación de lo que escribe y las metas que
 // salen de ahí (kcal y macros). Funciones puras.
 import { caloriasObjetivo, KCAL_PERSONALIZADAS, type Objetivo, type Sexo } from './calorias';
+import { leerModificado } from './modificado';
 
 export const SEXOS: readonly Sexo[] = ['hombre', 'mujer'];
 export const OBJETIVOS_PESO: readonly Objetivo[] = ['bajar', 'mantener', 'subir'];
@@ -36,6 +37,7 @@ export interface PerfilUsuario {
   lugar: Lugar | null;
   kcalPersonalizadas: number | null; // si el usuario eligió otro objetivo de kcal
   esPremium: boolean;
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 // ── Rangos razonables ──
@@ -271,5 +273,6 @@ export function leerPerfilGuardado(datos: unknown): PerfilUsuario | null {
       ? (d.kcalPersonalizadas as number)
       : null,
     esPremium: d.esPremium === true,
+    ...leerModificado(d.modificado),
   };
 }

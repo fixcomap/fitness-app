@@ -57,4 +57,5 @@ export interface SesionGuardada {
   fin: string; // ISO
   ejercicios: EjercicioHecho[];
   kcal: number; // estimadas
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
