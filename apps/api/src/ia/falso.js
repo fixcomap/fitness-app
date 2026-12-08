@@ -157,6 +157,21 @@ function respuestaCoach(mensajes, contexto) {
   return { texto: AYUDA, acciones: [] };
 }
 
+// La tabla de un alfajor, por porción (como las etiquetas argentinas): 50 g, 220 kcal.
+const TABLA = {
+  esTabla: true,
+  nombre: 'Alfajor de chocolate',
+  marca: '',
+  unidad: 'g',
+  base: 'porcion',
+  porcion: 50,
+  kcal: 220,
+  kj: 924,
+  proteinas: 2.5,
+  carbos: 31,
+  grasas: 9.6,
+};
+
 function crearProveedorFalso() {
   return {
     nombre: 'falso',
@@ -187,6 +202,9 @@ function crearProveedorFalso() {
       ];
       return { datos: { items }, uso: USO, modelo: 'falso' };
     },
+    async leerTabla() {
+      return { datos: TABLA, uso: USO, modelo: 'falso' };
+    },
     async responderCoach(mensajes, contexto) {
       return { datos: respuestaCoach(mensajes, contexto), uso: USO, modelo: 'falso' };
     },
@@ -196,4 +214,4 @@ function crearProveedorFalso() {
   };
 }
 
-module.exports = { CONSEJO, crearProveedorFalso, respuestaCoach };
+module.exports = { CONSEJO, TABLA, crearProveedorFalso, respuestaCoach };

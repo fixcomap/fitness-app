@@ -1,13 +1,16 @@
-// La cuenta: con qué email y método se entra, en cuántos celus hay sesión, cerrar sesión (acá o en todos) y
-// borrar la cuenta. Cerrar sesión deja los datos en este celu y la app sigue sin cuenta.
+// La cuenta: con qué email y método se entra, la copia en la nube, en cuántos celus hay sesión, cerrar sesión
+// (acá o en todos) y borrar la cuenta. Cerrar sesión deja los datos en este celu y la app sigue sin cuenta.
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BorrarDatos } from '../components/cuenta/BorrarDatos';
+import { useCopia } from '../estado/Copia';
 import { useCuenta } from '../estado/Cuenta';
 import type { DatosCuenta } from '../lib/cuenta/apiCuenta';
+import { textoUltimaCopia } from '../lib/copia/textos';
+import { TEXTOS_TRAER } from '../lib/copia/traer';
 import { cerrarSesion, esSesionVencida, mensajeErrorCuenta, textoMetodos, textoSesiones } from '../lib/cuenta/salir';
 import { colores, espacios, radios } from '../theme/tema';
 
@@ -120,6 +123,8 @@ export function CuentaScreen({ onVolver }: { onVolver: () => void }) {
           )}
         </View>
 
+        <TarjetaCopia />
+
         <View style={styles.tarjeta}>
           <Text style={styles.ayuda}>Al cerrar sesión, tus datos quedan en este celu y la app sigue sin cuenta.</Text>
           <Boton texto="Cerrar sesión" onPress={confirmarSalir} ocupado={ocupado} />
@@ -130,6 +135,36 @@ export function CuentaScreen({ onVolver }: { onVolver: () => void }) {
 
         <BorrarDatos />
       </ScrollView>
+    </View>
+  );
+}
+
+// La copia en la nube: cuándo fue la última y "Copiar ahora". Se hace sola después de cada cambio.
+function TarjetaCopia() {
+  const { copiando, ultima, error, preguntar, copiarAhora, abrirPregunta } = useCopia();
+  // La nube ya tenía datos y se eligió "Ahora no": hasta elegir, no se copia nada.
+  if (preguntar) {
+    return (
+      <View style={styles.tarjeta}>
+        <Text style={styles.etiqueta}>Copia en la nube</Text>
+        <Text style={[styles.ayuda, styles.separado]}>{TEXTOS_TRAER.pendiente}</Text>
+        <Boton texto={TEXTOS_TRAER.elegir} onPress={abrirPregunta} ocupado={copiando} />
+      </View>
+    );
+  }
+  const estado = copiando ? 'Copiando…' : ultima ? `Última copia: ${textoUltimaCopia(ultima, new Date())}` : 'Todavía no hay copia.';
+  return (
+    <View style={styles.tarjeta}>
+      <Text style={styles.etiqueta}>Copia en la nube</Text>
+      <Text style={styles.valor} accessibilityLiveRegion="polite">
+        {estado}
+      </Text>
+      <Text style={[styles.ayuda, styles.separado]}>
+        Se hace sola después de cada cambio. Va cifrada y no incluye lo que leemos de Apple Salud o Health Connect,
+        ni el chat con el coach.
+      </Text>
+      {error && <Text style={styles.error}>{error}</Text>}
+      <Boton texto="Copiar ahora" onPress={() => void copiarAhora().catch(() => {})} ocupado={copiando} />
     </View>
   );
 }

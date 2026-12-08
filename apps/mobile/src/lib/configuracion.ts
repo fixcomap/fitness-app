@@ -8,6 +8,7 @@ import {
   type RecordatorioResumen,
 } from './recordatorioResumen';
 import { leerRecordatorioPeso, RECORDATORIO_PESO_POR_DEFECTO, type RecordatorioPeso } from './recordatorioPeso';
+import { leerModificado } from './modificado';
 
 export interface Configuracion {
   metaPasos: number;
@@ -21,6 +22,8 @@ export interface Configuracion {
   metaAdaptativa: boolean; // meta de kcal que se ajusta sola (propone, no aplica); apagada por defecto
   metaAdaptativaRespondida: string | null; // el lunes de la semana en que se aceptó o se dejó pasar la propuesta
   pesoAppleSalud: boolean; // leer y escribir el peso en Apple Salud (sólo iPhone); apagado por defecto
+  avisoSinPasosCerrado: boolean; // se cerró el aviso "No recibimos pasos" (Android): no vuelve a aparecer
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 export const CONFIGURACION_POR_DEFECTO: Configuracion = {
@@ -35,6 +38,7 @@ export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   metaAdaptativa: false,
   metaAdaptativaRespondida: null,
   pesoAppleSalud: false,
+  avisoSinPasosCerrado: false,
 };
 
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
@@ -79,9 +83,11 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
     if (typeof g.resumenCerrado === 'string' && DIA.test(g.resumenCerrado)) config.resumenCerrado = g.resumenCerrado;
     if (typeof g.metaAdaptativa === 'boolean') config.metaAdaptativa = g.metaAdaptativa;
     if (typeof g.pesoAppleSalud === 'boolean') config.pesoAppleSalud = g.pesoAppleSalud;
+    if (typeof g.avisoSinPasosCerrado === 'boolean') config.avisoSinPasosCerrado = g.avisoSinPasosCerrado;
     if (typeof g.metaAdaptativaRespondida === 'string' && DIA.test(g.metaAdaptativaRespondida)) {
       config.metaAdaptativaRespondida = g.metaAdaptativaRespondida;
     }
+    Object.assign(config, leerModificado(g.modificado));
   }
   return config;
 }
