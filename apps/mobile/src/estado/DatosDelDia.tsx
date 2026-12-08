@@ -11,6 +11,7 @@ import { usePasosManuales } from '../hooks/usePasosManuales';
 import { leerPasos, pasosDeHoy, type EstadoFuente } from '../lib/actividad/consultas';
 import { fuenteActividad } from '../lib/actividad/fuente';
 import { crearTotalDelDia, serieDePasos, totalesVivos } from '../lib/actividad/historial';
+import { sinPasosRecientes } from '../lib/actividad/avisos';
 import { minutosActivos, type MinutosActivos, type TotalDelDia } from '../lib/actividad/semana';
 import { inicioDelDia, mismoDia } from '../lib/fechas';
 import type { FuenteActividad } from '../lib/actividad/FuenteActividad';
@@ -30,6 +31,8 @@ export interface DatosDelDiaValor extends Configuracion, Omit<PasosManuales, 'ag
   estadoFuente: EstadoFuente;
   pedirPermiso: () => Promise<void>;
   pasosSensorHoy: number; // 0 si la fuente no está activa
+  // La fuente está activa pero no dio ni un paso en los últimos días (ver sinPasosRecientes).
+  sinPasosRecibidos: boolean;
   refrescarPasos: () => void;
   // Total de pasos y minutos de un día ('AAAA-MM-DD'): historial + sensor + manuales.
   totalDelDia: TotalDelDia;
@@ -106,6 +109,11 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
     listoParaCerrar: manualesListos && estadoFuente !== 'cargando' && (!activa || actividadSensor.pasosPorDia.length > 0),
   });
 
+  const sinPasosRecibidos = useMemo(
+    () => activa && sinPasosRecientes(actividadSensor.pasosPorDia, pasosSensorHoy, new Date()),
+    [activa, actividadSensor, pasosSensorHoy],
+  );
+
   const { totalDelDia, minutos, serie } = useMemo(() => {
     const ahora = new Date();
     const total = crearTotalDelDia(ahora, historial, vivos);
@@ -126,6 +134,7 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
       estadoFuente,
       pedirPermiso,
       pasosSensorHoy,
+      sinPasosRecibidos,
       refrescarPasos,
       totalDelDia,
       serieDePasos: serie,
@@ -144,6 +153,7 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
       estadoFuente,
       pedirPermiso,
       pasosSensorHoy,
+      sinPasosRecibidos,
       refrescarPasos,
       totalDelDia,
       serie,

@@ -10,9 +10,10 @@ export interface BaseLocal {
   recientes: readonly Alimento[]; // alimentosRecientes(diario): incluye los estimados de antes
   propios: readonly Alimento[];
   caseras?: readonly Alimento[]; // por defecto, las de la app
+  comunes?: readonly Alimento[]; // productos comunes de Argentina; por defecto, ninguno (la foto los usa)
 }
 
-export type DondeSeEncontro = 'reciente' | 'propio' | 'casera' | 'estimado';
+export type DondeSeEncontro = 'reciente' | 'propio' | 'casera' | 'comun' | 'estimado';
 
 export interface AlimentoEncontrado {
   alimento: Alimento;
@@ -108,6 +109,7 @@ export function buscarAlimentoDeItem(
     ['reciente', base.recientes],
     ['propio', base.propios],
     ['casera', base.caseras ?? ALIMENTOS_CASEROS],
+    ['comun', base.comunes ?? []],
   ];
   const encontrado = (alimento: Alimento, donde: DondeSeEncontro): AlimentoEncontrado => ({
     alimento,

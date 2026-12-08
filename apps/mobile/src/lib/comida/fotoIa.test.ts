@@ -1,7 +1,11 @@
 import { ErrorApi } from '../api';
 import { ALIMENTOS_CASEROS, esAproximado, type Alimento } from './alimentos';
+import { ALIMENTOS_COMUNES, COMUNES_VERIFICADOS } from './comunes';
 import { nuevoRegistro } from './diario';
 import {
+  baseDeFoto,
+  esDeLaTabla,
+  textoTabla,
   agregarIngrediente,
   cambiarIngrediente,
   conCantidad,
@@ -327,5 +331,64 @@ describe('errorFoto', () => {
     });
     expect(errorFoto(new ErrorApi('servidor', 'x', 502)).reintentar).toBe(true);
     expect(errorFoto(new Error('raro')).reintentar).toBe(true);
+  });
+});
+
+describe('la tabla en vez de la IA', () => {
+  const comun = (nombre: string) => ALIMENTOS_COMUNES.find((a) => a.nombre === nombre)!;
+
+  test('si coincide con una casera, valen los de la tabla por gramo, no las kcal de la IA', () => {
+    // La IA dijo 500 kcal para 150 g de arroz: la tabla manda.
+    const [r] = resolverItemsFoto([foto({ kcal: 500, proteinas: 1, carbos: 1, grasas: 30 })], vacia);
+    const arroz = r.alimento;
+    expect(arroz.origen).toBe('casera');
+    expect(esDeLaTabla(arroz)).toBe(true);
+    const valores = nutrientesCantidad(arroz, r.cantidad);
+    expect(valores.kcal).toBeCloseTo((arroz.kcal * 150) / 100, 0);
+    expect(valores.kcal).not.toBeCloseTo(500, -1);
+  });
+
+  test('un común verificado a mano también es tabla; uno solo de Open Food Facts no', () => {
+    const [coca] = resolverItemsFoto([foto({ nombre: 'Coca-Cola Sabor Original', gramos: 350, kcal: 200 })], vacia);
+    expect(coca.donde).toBe('comun');
+    expect(coca.alimento.id).toBe(comun('Coca-Cola Sabor Original').id);
+    expect(esDeLaTabla(coca.alimento)).toBe(true);
+    expect(COMUNES_VERIFICADOS.some((a) => a.nombre === 'Schweppes Tónica')).toBe(false);
+    const [tonica] = resolverItemsFoto([foto({ nombre: 'Schweppes Tónica', gramos: 350, kcal: 120 })], vacia);
+    expect(tonica.donde).toBe('estimado');
+    expect(esDeLaTabla(tonica.alimento)).toBe(false);
+  });
+
+  test('un estimado de antes en Recientes (valores de la IA) no le gana a la tabla', () => {
+    const estimadoViejo: Alimento = { ...casera('arroz'), id: 'estimado:arroz blanco', origen: 'estimado', kcal: 400 };
+    const [r] = resolverItemsFoto([foto()], { recientes: [estimadoViejo], propios: [] });
+    expect(r.alimento.origen).toBe('casera');
+  });
+
+  test('en un plato, los ingredientes de la tabla y los estimados, y el texto de cuáles salieron de la tabla', () => {
+    const plato = foto({
+      nombre: 'Arroz con pollo',
+      ingredientes: [
+        { nombre: 'Arroz blanco', gramos: 150, kcal: 300, proteinas: 4, carbos: 42, grasas: 0.5, estado: 'cocido' },
+        { nombre: 'Salsa misteriosa', gramos: 30, kcal: 60, proteinas: 1, carbos: 5, grasas: 4, estado: 'no-aplica' },
+      ],
+    });
+    const items = resolverItemsFoto([plato], vacia);
+    const ingredientes = (items[0].alimento as Alimento & { ingredientes: { alimento: Alimento }[] }).ingredientes;
+    expect(ingredientes.map((i) => esDeLaTabla(i.alimento))).toEqual([true, false]);
+    expect(textoTabla(items)).toBe(`Con los valores de la tabla: ${ingredientes[0].alimento.nombre}. Lo demás lo estimó la IA.`);
+  });
+
+  test('textoTabla: todo de la tabla, o nada', () => {
+    const deTabla = resolverItemsFoto([foto()], vacia);
+    expect(textoTabla(deTabla)).toMatch(/^Todo con los valores de la tabla: /);
+    expect(textoTabla(resolverItemsFoto([foto({ nombre: 'Salsa misteriosa' })], vacia))).toBeNull();
+  });
+
+  test('baseDeFoto: sin los estimados de Recientes y con los comunes verificados', () => {
+    const estimado = { ...casera('arroz'), id: 'estimado:x', origen: 'estimado' as const };
+    const b = baseDeFoto({ recientes: [estimado, casera('arroz')], propios: [] });
+    expect(b.recientes.map((a) => a.origen)).toEqual(['casera']);
+    expect(b.comunes).toBe(COMUNES_VERIFICADOS);
   });
 });

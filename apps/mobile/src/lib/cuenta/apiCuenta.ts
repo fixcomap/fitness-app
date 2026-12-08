@@ -16,7 +16,16 @@ export interface DatosCuenta {
   sesiones: number; // sesiones abiertas (celus)
 }
 
+// GET /auth/metodos: cómo se puede entrar. google: el client ID web para pedirle el ID token a Google, o null
+// si la API no tiene Google configurado (la app no muestra el botón).
+export interface Metodos {
+  email: boolean;
+  google: { clienteWeb: string } | null;
+}
+
 export interface ClienteCuenta {
+  metodos: (senal?: AbortSignal) => Promise<Metodos>;
+  entrarConGoogle: (idToken: string, nombreCelu: string | null, senal?: AbortSignal) => Promise<Entrada>;
   pedirCodigo: (email: string, senal?: AbortSignal) => Promise<void>;
   entrar: (email: string, codigo: string, nombreCelu: string | null, senal?: AbortSignal) => Promise<Entrada>;
   verCuenta: (senal?: AbortSignal) => Promise<DatosCuenta>;
@@ -42,6 +51,15 @@ export function leerEntrada(x: unknown): Entrada | null {
   return { sesion, nueva: cuenta.nueva === true };
 }
 
+export function leerMetodos(x: unknown): Metodos | null {
+  const r = objeto(x);
+  if (!r || typeof r.email !== 'boolean') return null;
+  const google = objeto(r.google);
+  const clienteWeb = google?.clienteWeb;
+  if (r.google !== null && (typeof clienteWeb !== 'string' || !clienteWeb)) return null;
+  return { email: r.email, google: typeof clienteWeb === 'string' ? { clienteWeb } : null };
+}
+
 // GET /cuenta
 export function leerDatosCuenta(x: unknown): DatosCuenta | null {
   const r = objeto(x);
@@ -57,6 +75,17 @@ export function crearClienteCuenta(opciones: OpcionesCliente): ClienteCuenta {
   const enviar = crearEnvio(opciones);
   const conSesion = { conSesion: true };
   return {
+    async metodos(senal) {
+      const metodos = leerMetodos(await enviar('GET', '/auth/metodos', null, senal));
+      if (!metodos) throw malRespondido();
+      return metodos;
+    },
+    async entrarConGoogle(idToken, nombreCelu, senal) {
+      const cuerpo = { idToken, ...(nombreCelu && { nombreCelu }) };
+      const entrada = leerEntrada(await enviar('POST', '/auth/google', { json: cuerpo }, senal));
+      if (!entrada) throw malRespondido();
+      return entrada;
+    },
     async pedirCodigo(email, senal) {
       await enviar('POST', '/auth/email/codigo', { json: { email } }, senal);
     },

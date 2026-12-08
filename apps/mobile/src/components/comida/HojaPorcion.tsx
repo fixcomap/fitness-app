@@ -27,6 +27,7 @@ import { BotonFavorito } from './BotonFavorito';
 import { ControlPorcion } from './ControlPorcion';
 import { CorregirValores } from './CorregirValores';
 import { IngredientesPlato } from './IngredientesPlato';
+import { SelloSinTacc } from './SelloSinTacc';
 
 interface HojaPorcionProps {
   // null = cerrada. La cantidad inicial viene con el alimento (al editar, la ya cargada). `guardado`: al
@@ -163,6 +164,7 @@ function Contenido({
         <View style={styles.flex}>
           <Text style={styles.titulo}>{alimento.nombre}</Text>
           <Text style={styles.subtitulo}>{subtituloAlimento(alimento)}</Text>
+          <SelloSinTacc alimento={alimento} conAclaracion />
         </View>
         <BotonFavorito alimento={alimento} />
         <Pressable

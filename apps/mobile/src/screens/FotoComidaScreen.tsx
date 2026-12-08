@@ -34,6 +34,10 @@ import {
   quitarIngrediente,
   registrosConFoto,
   resolverItemsFoto,
+  baseDeFoto,
+  esDeLaTabla,
+  textoTabla,
+  TEXTO_DE_LA_TABLA,
   SIN_COMIDA,
   type ItemResultado,
 } from '../lib/comida/fotoIa';
@@ -73,7 +77,8 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
   const insets = useSafeAreaInsets();
   const { registros, propios, reemplazarRegistros } = useComidas();
   const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
-  const base = useMemo(() => ({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
+  // Con las caseras y los comunes verificados como tabla (ver baseDeFoto): también para los extras.
+  const base = useMemo(() => baseDeFoto({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
   const [estado, setEstado] = useState<Fase>({ fase: 'elegir', aviso: null });
   const [comida, setComida] = useState<Comida>(comidaInicial);
   const pedido = useRef<AbortController | null>(null);
@@ -236,7 +241,8 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
   );
 }
 
-function Resultado({
+// También la usa la comida por voz (sin foto, con su aviso y su texto para la lista vacía).
+export function Resultado({
   foto,
   items,
   base,
@@ -246,8 +252,14 @@ function Resultado({
   onCambiarItems,
   onAgregar,
   margenAbajo,
+  aviso = AVISO_FOTO,
+  vacio = 'Quitaste todo. Volvé atrás para probar con otra foto.',
+  estimado = 'Aproximado: estimado de la foto',
 }: {
-  foto: FotoLista;
+  estimado?: string;
+  foto?: FotoLista;
+  aviso?: string;
+  vacio?: string;
   items: ItemResultado[];
   base: BaseLocal;
   dia: string;
@@ -276,7 +288,7 @@ function Resultado({
   return (
     <>
       <ScrollView contentContainerStyle={styles.resultado} keyboardShouldPersistTaps="handled">
-        <Image source={{ uri: foto.uri }} style={styles.fotoChica} accessibilityIgnoresInvertColors />
+        {foto && <Image source={{ uri: foto.uri }} style={styles.fotoChica} accessibilityIgnoresInvertColors />}
 
         <Text style={styles.etiqueta}>¿A qué comida va?</Text>
         <View style={styles.comidas} accessibilityRole="radiogroup">
@@ -297,14 +309,22 @@ function Resultado({
         </View>
 
         <Text style={styles.etiqueta}>Lo que encontré</Text>
-        <AvisoIa texto={AVISO_FOTO} />
+        <AvisoIa texto={aviso} />
+        {textoTabla(items) && (
+          <View style={styles.tabla}>
+            <Ionicons name="checkmark-circle-outline" size={16} color={colores.verde} />
+            <Text style={styles.textoTabla}>{textoTabla(items)}</Text>
+          </View>
+        )}
         {items.map((item, i) => (
           <View key={`${item.alimento.id}-${i}`} style={styles.item}>
             <View style={styles.filaItem}>
               <View style={styles.flex}>
                 <Text style={styles.nombre}>{item.alimento.nombre}</Text>
                 <Text style={styles.subtitulo}>
-                  {item.donde === 'estimado' ? 'Aproximado: estimado de la foto' : subtituloAlimento(item.alimento)}
+                  {item.donde === 'estimado'
+                    ? estimado
+                    : `${esDeLaTabla(item.alimento) ? `${TEXTO_DE_LA_TABLA} · ` : ''}${subtituloAlimento(item.alimento)}`}
                 </Text>
               </View>
               <Pressable
@@ -332,11 +352,12 @@ function Resultado({
                 onCambiarGramos={(j, gramos) => onCambiarItems(cambiarIngrediente(items, i, j, gramos))}
                 onQuitar={(j) => onCambiarItems(quitarIngrediente(items, i, j))}
                 onAgregar={() => abrirBuscador(i)}
+                marcarTabla={esDeLaTabla}
               />
             )}
           </View>
         ))}
-        {items.length === 0 && <Text style={styles.nota}>Quitaste todo. Volvé atrás para probar con otra foto.</Text>}
+        {items.length === 0 && <Text style={styles.nota}>{vacio}</Text>}
 
         <TarjetaExtrasFoto items={items} base={base} onCambiarItems={onCambiarItems} />
       </ScrollView>
@@ -386,7 +407,7 @@ function Resultado({
   );
 }
 
-function BotonGrande({
+export function BotonGrande({
   icono,
   titulo,
   principal = false,
@@ -464,6 +485,8 @@ const styles = StyleSheet.create({
   nombre: { color: colores.texto, fontSize: 17, fontWeight: '800' },
   subtitulo: { color: colores.textoSecundario, fontSize: 13, marginTop: 3 },
   dudoso: { color: colores.oro, fontSize: 13 },
+  tabla: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  textoTabla: { flex: 1, color: colores.textoSecundario, fontSize: 13, lineHeight: 19 },
   quitar: {
     width: 36,
     height: 36,
