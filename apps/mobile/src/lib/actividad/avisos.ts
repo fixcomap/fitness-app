@@ -1,5 +1,6 @@
 // Textos del aviso sobre la fuente de actividad (permiso, Android, etc.).
-import type { EstadoFuente } from './consultas';
+import { mismoDia, sumarDias, inicioDelDia } from '../fechas';
+import type { EstadoFuente, PasosDelDia } from './consultas';
 
 // Nombre de un ícono de Ionicons.
 export type IconoAviso = 'walk-outline' | 'lock-closed-outline' | 'information-circle-outline';
@@ -55,8 +56,9 @@ export function avisoPara(estado: EstadoFuente, plataforma: string, fuente = '')
         icono: 'information-circle-outline',
         titulo: 'Este celu no nos pasa los pasos',
         texto: android
-          ? 'En Android leemos los pasos de Health Connect, y en este celu no está instalado o hay que actualizarlo ' +
-            'desde Play Store. Mientras tanto, cargá tus caminatas a mano y las sumamos.'
+          ? 'En Android leemos los pasos de Health Connect. Para que lleguen hacen falta dos cosas: Health Connect ' +
+            'instalado y al día (desde Play Store) y una app que cuente tus pasos y los guarde ahí, por ejemplo ' +
+            'Google Fit. Mientras tanto, cargá tus caminatas a mano y las sumamos.'
           : 'Tu celu no tiene el podómetro disponible. Cargá tus caminatas a mano y las sumamos.',
       };
     default:
@@ -95,4 +97,34 @@ function avisoAppleSalud(estado: EstadoFuente): Aviso | null {
     default:
       return null;
   }
+}
+
+// ── Health Connect activo pero sin pasos ──
+// Con Health Connect instalado y el permiso dado, la app puede seguir sin pasos: Health Connect no cuenta
+// pasos solo, hace falta una app que los cuente y los guarde ahí. Si pasaron 3 días seguidos sin ningún paso
+// (los 3 anteriores a hoy, y hoy tampoco), se avisa una vez, sin insistir: se puede cerrar y no vuelve.
+
+export const DIAS_SIN_PASOS = 3;
+
+export const AVISO_SIN_PASOS: Aviso = {
+  icono: 'information-circle-outline',
+  titulo: 'No recibimos pasos',
+  texto: '¿Tenés una app que los cuente y los guarde en Health Connect, como Google Fit?',
+};
+
+// true si la fuente no dio ni un paso hoy ni en los DIAS_SIN_PASOS días anteriores. pasos: los del sensor por
+// día (sin las cargas manuales), del más viejo a hoy; si faltan días (todavía no se leyeron), false.
+export function sinPasosRecientes(pasos: readonly PasosDelDia[], pasosHoy: number, ahora: Date): boolean {
+  if (pasosHoy > 0) return false;
+  const hoy = inicioDelDia(ahora);
+  for (let i = 1; i <= DIAS_SIN_PASOS; i++) {
+    const dia = pasos.find((p) => mismoDia(p.dia, sumarDias(hoy, -i)));
+    if (!dia || dia.pasos > 0) return false;
+  }
+  return true;
+}
+
+// El aviso, solo en Android con Health Connect activo, si no hubo pasos y no se cerró antes.
+export function avisoSinPasos(plataforma: string, estado: EstadoFuente, sinPasos: boolean, cerrado: boolean): Aviso | null {
+  return plataforma === 'android' && estado === 'activa' && sinPasos && !cerrado ? AVISO_SIN_PASOS : null;
 }
