@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,10 +14,12 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { FotoTabla } from '../components/comida/FotoTabla';
 import { InterruptorFavorito } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
 import { SelectorUnidadPorcion } from '../components/comida/SelectorUnidadPorcion';
 import { useComidas } from '../estado/Comidas';
+import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import type { Alimento } from '../lib/comida/alimentos';
 import { NOMBRE_COMIDA, textoAgregarA, type Comida } from '../lib/comida/diario';
 import { cantidadInicial } from '../lib/comida/porciones';
@@ -28,6 +31,7 @@ import {
   type BaseEtiqueta,
   type BorradorAlimento,
 } from '../lib/comida/propios';
+import { avisoValores, borradorDesdeTabla, type TablaFoto } from '../lib/comida/tablaFoto';
 import { formatearNumero } from '../lib/formato';
 import { colores, radios } from '../theme/tema';
 
@@ -39,22 +43,25 @@ interface CrearAlimentoScreenProps {
   nombreInicial?: string; // lo que se había buscado, o el nombre del producto sin datos
   marcaInicial?: string;
   codigoInicial?: string; // el código escaneado
+  conFoto?: boolean; // se tocó "Sacale foto a la tabla nutricional": abre la cámara al entrar
   onVolver: () => void;
   onListo: () => void; // después de agregarlo al diario
 }
 
-// Crear un alimento propio con la tabla nutricional de la etiqueta.
+// Crear un alimento propio con la tabla nutricional de la etiqueta: copiándola o, con Premium, sacándole una foto.
 export function CrearAlimentoScreen({
   dia,
   comida,
   nombreInicial = '',
   marcaInicial = '',
   codigoInicial = '',
+  conFoto = false,
   onVolver,
   onListo,
 }: CrearAlimentoScreenProps) {
   const insets = useSafeAreaInsets();
   const { crearPropio, agregar } = useComidas();
+  const { habilitado: fotoHabilitada, desbloquearDev } = useCoachHabilitado();
   const [borrador, setBorrador] = useState<BorradorAlimento>({
     ...BORRADOR_ALIMENTO_VACIO,
     nombre: nombreInicial,
@@ -64,17 +71,34 @@ export function CrearAlimentoScreen({
   const [intentado, setIntentado] = useState(false); // los errores se ven al tocar "Crear"
   const [creado, setCreado] = useState<Alimento | null>(null);
   const [favorito, setFavorito] = useState(false); // acá siempre se guarda: sólo falta si es favorito
+  const [desdeFoto, setDesdeFoto] = useState(false); // los valores los leyó la IA: se revisa que cierren
 
   const errores = intentado ? erroresAlimento(borrador) : {};
   const vistaPrevia = alimentoDesdeBorrador(borrador, 'vista-previa');
   const cambiar = (cambios: Partial<BorradorAlimento>) => setBorrador((b) => ({ ...b, ...cambios }));
   const porPorcion = borrador.base === 'porcion';
+  // Con los valores de la foto: si las kcal no cierran con los macros o se salen de rango (cada 100).
+  const aviso = desdeFoto && vistaPrevia ? avisoValores(vistaPrevia) : null;
+
+  const leida = (tabla: TablaFoto) => {
+    setBorrador((b) => borradorDesdeTabla(tabla, b));
+    setDesdeFoto(true);
+    setIntentado(true); // lo que la etiqueta no deja pasar se marca enseguida
+  };
+
+  const guardar = (alimento: Alimento) => {
+    crearPropio(alimento, { favorito });
+    setCreado(alimento);
+  };
 
   const crear = () => {
     const alimento = alimentoDesdeBorrador(borrador, nuevoId());
     if (!alimento) return setIntentado(true);
-    crearPropio(alimento, { favorito });
-    setCreado(alimento);
+    if (!aviso) return guardar(alimento);
+    Alert.alert('¿Crearlo igual?', aviso, [
+      { text: 'Revisar', style: 'cancel' },
+      { text: 'Crear igual', onPress: () => guardar(alimento) },
+    ]);
   };
 
   return (
@@ -104,6 +128,13 @@ export function CrearAlimentoScreen({
         contentContainerStyle={[styles.contenido, { paddingBottom: insets.bottom + 24 }]}
         keyboardShouldPersistTaps="handled"
       >
+        <FotoTabla
+          habilitada={fotoHabilitada}
+          onDesbloquearDev={desbloquearDev}
+          abrirCamara={conFoto}
+          onLeida={leida}
+        />
+
         <Campo etiqueta="Nombre" error={errores.nombre}>
           <TextInput
             value={borrador.nombre}
@@ -209,6 +240,14 @@ export function CrearAlimentoScreen({
           />
         </View>
         <Text style={styles.ayuda}>Si la etiqueta no trae algún macro, dejalo vacío y cuenta como 0.</Text>
+        {aviso && (
+          <View style={styles.aviso}>
+            <Ionicons name="alert-circle-outline" size={18} color={colores.acentoSuave} />
+            <Text style={[styles.ayuda, styles.flex]} accessibilityLiveRegion="polite">
+              {aviso}
+            </Text>
+          </View>
+        )}
 
         {codigoInicial ? (
           <View style={styles.codigo}>
@@ -378,6 +417,14 @@ const styles = StyleSheet.create({
   textoOpcion: { color: colores.textoSecundario, fontSize: 15, fontWeight: '700' },
   textoOpcionActiva: { color: colores.textoSobreAcento },
   codigo: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  aviso: {
+    flexDirection: 'row',
+    gap: 8,
+    padding: 12,
+    borderRadius: radios.medio,
+    borderWidth: 1,
+    borderColor: colores.acentoSuave,
+  },
   boton: {
     height: 56,
     borderRadius: radios.pill,
