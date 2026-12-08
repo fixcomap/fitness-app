@@ -8,6 +8,7 @@ import { EditarRutinaScreen } from '../screens/EditarRutinaScreen';
 import { CuentaScreen } from '../screens/CuentaScreen';
 import { EntrarScreen } from '../screens/EntrarScreen';
 import { MedidasScreen } from '../screens/MedidasScreen';
+import { GrasaFotoScreen } from '../screens/GrasaFotoScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
 import { PesoScreen } from '../screens/PesoScreen';
 import { BuscarAlimentoScreen } from '../screens/BuscarAlimentoScreen';
@@ -99,7 +100,11 @@ function PesoRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Peso'>)
 }
 
 function MedidasRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'Medidas'>) {
-  return <MedidasScreen onVolver={() => navigation.goBack()} />;
+  return <MedidasScreen onVolver={() => navigation.goBack()} onAbrirGrasaFoto={() => navigation.navigate('GrasaFoto')} />;
+}
+
+function GrasaFotoRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'GrasaFoto'>) {
+  return <GrasaFotoScreen onVolver={() => navigation.goBack()} />;
 }
 
 function BuscarAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizParamList, 'BuscarAlimento'>) {
@@ -214,6 +219,7 @@ export function Raiz() {
       <Stack.Screen name="Cuenta" component={CuentaRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Peso" component={PesoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="Medidas" component={MedidasRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="GrasaFoto" component={GrasaFotoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="TuSemana" component={TuSemanaRuta} options={{ headerShown: false }} />
       <Stack.Screen name="BuscarAlimento" component={BuscarAlimentoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="FotoComida" component={FotoComidaRuta} options={{ headerShown: false }} />

@@ -10,6 +10,7 @@ import type { PedidoCoach } from './coach/contexto';
 import type { Comida } from './comida/diario';
 import { leerResultadoFoto, type ItemFoto } from './comida/respuestaFoto';
 import { leerRespuestaTabla, type TablaFoto } from './comida/respuestaTabla';
+import { leerRespuestaGrasa, type RangoGrasaFoto } from './respuestaGrasa';
 
 export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? '';
 // El coach y la foto tardan unos segundos; con mala señal, un poco más.
@@ -115,6 +116,8 @@ export interface ClienteApi {
   comidaDicha: (texto: string, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
   // La foto de la tabla nutricional, ya en JPEG: los valores cada 100 g o 100 ml. null si no se pudo leer.
   tablaNutricional: (foto: Blob, senal?: AbortSignal) => Promise<TablaFoto | null>;
+  // La grasa corporal con dos fotos (JPEG en base64): el rango estimado. Las fotos no se guardan.
+  grasaFoto: (fotos: { frente: string; costado: string }, senal?: AbortSignal) => Promise<RangoGrasaFoto>;
   consejo: (pedido: PedidoConsejo, senal?: AbortSignal) => Promise<Consejo>;
   // "Borrar mis datos": borra lo que la API guarda de este dispositivo (DELETE /usuario).
   borrarUsuario: (senal?: AbortSignal) => Promise<void>;
@@ -205,6 +208,11 @@ export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
       const tabla = leerRespuestaTabla(await enviar('POST', '/comida/tabla', { jpeg: foto }, senal));
       if (tabla === undefined) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
       return tabla;
+    },
+    async grasaFoto(fotos, senal) {
+      const rango = leerRespuestaGrasa(await enviar('POST', '/cuerpo/grasa', { json: fotos }, senal));
+      if (!rango) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
+      return rango;
     },
     async consejo(pedido, senal) {
       const consejo = leerRespuestaConsejo(await enviar('POST', '/coach/consejo', { json: pedido }, senal));
