@@ -14,6 +14,7 @@ import { leerPropiosGuardados } from './comida/propios';
 import { leerAguaGuardada, type TomaAgua } from './agua';
 import { leerConfiguracion, type Configuracion } from './configuracion';
 import { leerMedicionesGuardadas, type MedicionCuerpo } from './grasaCorporal';
+import { leerEstimacionesFoto, type EstimacionFoto } from './grasaFoto';
 import { leerPerfilGuardado, type PerfilUsuario } from './perfil';
 import { leerPesosGuardados, type RegistroPeso } from './peso';
 import { leerArmadaGuardada, leerEnCursoGuardada, leerSesionesGuardadas } from './entreno/historial';
@@ -46,6 +47,8 @@ const CLAVE_PERMISO_SALUD_PEDIDO = 'permisoSaludPedido:v1';
 const CLAVE_PESOS = 'pesos:v1';
 const CLAVE_PESOS_SALUD_DESCARTADOS = 'pesosSaludDescartados:v1';
 const CLAVE_MEDICIONES = 'medicionesCuerpo:v1';
+// La grasa con foto: solo el rango y la fecha (las fotos no se guardan). De este celu: no va a la copia.
+const CLAVE_GRASA_FOTO = 'grasaFoto:v1';
 const CLAVE_AGUA = 'agua:v1';
 const CLAVE_DIAS_ACTIVIDAD_FALSOS = 'diasActividadFalsos:v1';
 const CLAVE_COPIA = 'copia:v1';
@@ -224,6 +227,15 @@ export async function leerMediciones(): Promise<MedicionCuerpo[]> {
 
 export async function guardarMediciones(mediciones: readonly MedicionCuerpo[]): Promise<void> {
   await guardarConFechas(CLAVE_MEDICIONES, mediciones);
+}
+
+// Las estimaciones de grasa con foto: el rango y la fecha. No avisa a la copia: no entran en ella.
+export async function leerGrasaFoto(): Promise<EstimacionFoto[]> {
+  return leerEstimacionesFoto(await leerJson(CLAVE_GRASA_FOTO));
+}
+
+export async function guardarGrasaFoto(estimaciones: readonly EstimacionFoto[]): Promise<void> {
+  await AsyncStorage.setItem(CLAVE_GRASA_FOTO, JSON.stringify(estimaciones));
 }
 
 // El agua del día, toma por toma.

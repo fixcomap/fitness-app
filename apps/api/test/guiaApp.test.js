@@ -10,7 +10,7 @@ test('el coach recibe el manual y, después, la guía de la app', () => {
 });
 
 test('cubre lo nuevo de la app', () => {
-  const temas = ['## Peso y su tendencia', '## Agua', '## Tu semana', '## Meta que se ajusta sola', '## Cargar comidas', '## Sin TACC', '## Cuenta y copia en la nube'];
+  const temas = ['## Peso y su tendencia', '## Medidas y grasa corporal', '## Agua', '## Tu semana', '## Meta que se ajusta sola', '## Cargar comidas', '## Sin TACC', '## Cuenta y copia en la nube'];
   for (const tema of temas) assert.ok(GUIA_APP.includes(tema), tema);
   assert.match(GUIA_APP, /De la tabla/);
 });
@@ -20,6 +20,14 @@ test('pone límites: no prometer, no cambiar la meta, no dar por seguro un sin T
   assert.match(GUIA_APP, /No prometas funciones nuevas/);
   assert.match(GUIA_APP, /Nunca cambia la meta sola/);
   assert.match(GUIA_APP, /No le digas que un producto es seguro para un celíaco/);
+});
+
+test('grasa con foto: Premium, solo mayores de 18, sin ropa nunca, fotos que no se guardan y tono neutral', () => {
+  assert.match(GUIA_APP, /solo si la edad del perfil es de 18 o más/);
+  assert.match(GUIA_APP, /nunca sin ropa/);
+  assert.match(GUIA_APP, /Las fotos no se guardan en ningún lado/);
+  assert.match(GUIA_APP, /no digas que un valor está bien o mal/);
+  assert.match(GUIA_APP, /Hasta 2 por mes/);
 });
 
 test('la guía de la app no tiene datos de nutrición con fuente (esos van en el manual)', () => {

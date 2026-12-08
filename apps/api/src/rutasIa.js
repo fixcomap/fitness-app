@@ -1,4 +1,4 @@
-// Rutas de IA: la foto del plato, la de la tabla nutricional y el coach. La app nunca llama a la IA directo: siempre por acá.
+// Rutas de IA: la foto del plato, la de la tabla nutricional, la grasa con foto y el coach. La app nunca llama a la IA directo: siempre por acá.
 // Cada ruta tiene, en orden: límite por IP, ID de dispositivo, IA disponible, cuerpo, límite diario.
 const express = require('express');
 const { z } = require('zod');
@@ -6,6 +6,7 @@ const { crearLimitador } = require('./limites');
 const { exigirDispositivo, respuestaLimiteDiario } = require('./uso');
 const { COMIDAS, leerResultadoFoto } = require('./ia/foto');
 const { leerResultadoTabla } = require('./ia/tabla');
+const { leerResultadoGrasa } = require('./ia/grasa');
 const { ErrorImagen, prepararJpeg, tipoImagen } = require('./imagen');
 const { esquemaPedidoCoach, esquemaPedidoConsejo, erroresPedido, mensajesParaIa } = require('./ia/coach');
 const { leerConsejo } = require('./ia/consejo');
@@ -13,6 +14,10 @@ const { leerRespuestaCoach } = require('./ia/acciones');
 const { ErrorIa } = require('./ia/proveedor');
 
 const MAXIMO_FOTO = '2mb';
+const BYTES_FOTO = 2 * 1024 * 1024;
+// La grasa: dos fotos de hasta 2 MB cada una, en base64 dentro de un JSON (base64 ocupa 4/3).
+const MAXIMO_GRASA = '6mb';
+const BASE64 = /^[A-Za-z0-9+/]+={0,2}$/;
 // El contexto del coach trae el perfil, el resumen de la semana y las rutinas (el catálogo lo pone la API).
 const MAXIMO_COACH = '100kb';
 const esquemaComida = z.enum(COMIDAS).optional();
@@ -34,6 +39,8 @@ const MENSAJES_ERROR = {
   coach: 'El coach no pudo responder, probá de nuevo en un momento',
   rechazoCoach: 'El coach no puede responder eso. Probá preguntarlo de otra forma',
   consejo: 'No pudimos armar el consejo de hoy, probá de nuevo en un momento',
+  grasa: 'No pudimos estimar la grasa, probá de nuevo en un momento',
+  rechazoGrasa: 'No pudimos estimar la grasa con estas fotos. Probá con otras',
 };
 
 function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
@@ -56,7 +63,9 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       await uso.devolver(req.usuario, tipo).catch(() => {});
       console.error(`IA (${ia.nombre}, ${tipo}): ${error.message}`);
       const rechazo = error instanceof ErrorIa && error.tipo === 'rechazo';
-      res.status(rechazo ? 422 : 502).json({ error: rechazo ? mensajeError.rechazo : mensajeError.otro });
+      // mensajeUsuario: la IA miró y explicó por qué no (por ejemplo, la grasa con fotos que no se pueden usar).
+      const mensaje = rechazo ? (error.mensajeUsuario ?? mensajeError.rechazo) : mensajeError.otro;
+      res.status(rechazo ? 422 : 502).json({ error: mensaje });
     }
   }
 
@@ -144,6 +153,48 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
     },
   );
 
+  // Una foto del cuerpo en base64 (JPEG o PNG) a JPEG. null si no es una foto que se pueda usar.
+  async function fotoDeBase64(texto) {
+    if (typeof texto !== 'string' || !BASE64.test(texto)) return null;
+    const buffer = Buffer.from(texto, 'base64');
+    if (buffer.length > BYTES_FOTO) return null;
+    const tipo = tipoImagen(buffer);
+    if (tipo === 'jpeg') return buffer;
+    if (tipo !== 'png') return null;
+    try {
+      return await prepararJpeg(buffer);
+    } catch (error) {
+      if (error instanceof ErrorImagen) return null;
+      throw error;
+    }
+  }
+
+  // La grasa corporal con dos fotos (de frente y de costado), Premium y solo para mayores de 18 (lo controla la
+  // app con la edad del perfil; la IA además no estima si la persona parece menor). Las fotos se usan para el
+  // pedido y se descartan: no se guardan ni se loguean. Tiene su propio límite por mes.
+  router.post(
+    '/cuerpo/grasa',
+    limitadorIa,
+    exigirDispositivo,
+    iaDisponible,
+    express.json({ limit: MAXIMO_GRASA }),
+    async (req, res) => {
+      const cuerpo = req.body;
+      if (!cuerpo || typeof cuerpo !== 'object' || Array.isArray(cuerpo)) {
+        return res.status(400).json({ error: 'Mandá las dos fotos: frente y costado' });
+      }
+      const frente = await fotoDeBase64(cuerpo.frente);
+      const costado = await fotoDeBase64(cuerpo.costado);
+      if (!frente || !costado) {
+        return res.status(400).json({ error: 'Mandá las dos fotos (frente y costado) en JPEG o PNG, de hasta 2 MB cada una' });
+      }
+      await conUsoDiario(req, res, 'grasa', async () => leerResultadoGrasa((await ia.estimarGrasa(frente, costado)).datos), {
+        rechazo: MENSAJES_ERROR.rechazoGrasa,
+        otro: MENSAJES_ERROR.grasa,
+      });
+    },
+  );
+
   router.post(
     '/coach',
     limitadorIa,
@@ -199,6 +250,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
   router.use((error, req, res, next) => {
     if (error.type === 'entity.too.large') {
       const foto = req.path === '/comida/foto' || req.path === '/comida/tabla';
+      if (req.path === '/cuerpo/grasa') return res.status(413).json({ error: 'Las fotos pesan más de 2 MB cada una' });
       return res.status(413).json({ error: foto ? 'La foto pesa más de 2 MB' : 'El pedido es demasiado grande' });
     }
     if (error.type === 'entity.parse.failed') return res.status(400).json({ error: 'El cuerpo no es JSON válido' });

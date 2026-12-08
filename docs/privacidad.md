@@ -19,6 +19,7 @@ La cuenta es opcional: sin cuenta no te pedimos email, teléfono ni contraseña,
 - tus pasos y minutos activos, los que se leen de Apple Salud (iPhone), de Health Connect (Android) o del sensor del celular, y los que cargás a mano;
 - los pesos que anotás y, si activás el peso con Apple Salud, los que la app trae de Salud, con la fecha y hora de cada uno. La tendencia del peso la calcula la app a partir de ellos;
 - tus medidas con cinta métrica (cuello, cintura y, si sos mujer, cadera) y la grasa corporal que la app estima con ellas, junto con la altura, la edad y el peso que se usaron para calcularla;
+- si usás la grasa corporal con foto, solo el rango estimado y la fecha (las fotos no se guardan);
 - el agua que registrás y tu meta de agua;
 - la charla con el coach y los consejos del día;
 - tu configuración: la meta de pasos, los recordatorios (de pesarte y el de los lunes, con sus días y horarios), si querés ver el peso en Inicio y en el resumen semanal, si registrás el agua, si usás la meta que se ajusta sola y si sincronizás el peso con Apple Salud;
@@ -29,7 +30,7 @@ Sin cuenta, nosotros no tenemos copia de estos datos.
 
 **Copia en la nube (solo con cuenta).** Si creás una cuenta, guardamos una copia de tus datos para que no los pierdas si cambiás de celu o lo reinstalás, y para usar la misma cuenta en más de un celu. Es una **copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups**. Entran en la copia: tu perfil, tu configuración, tus rutinas y el historial de entrenamientos, tu diario de comidas, los alimentos que creaste y tus favoritos, los pesos que anotás en la app, tus medidas y la grasa estimada, el agua y los pasos que cargás a mano.
 
-**No entra en la copia:** lo que leemos de Apple Salud o de Health Connect (los pasos, los minutos activos y los pesos que la app trajo de Salud: en un celu nuevo se vuelven a leer de ahí), la charla con el coach y los consejos del día, las fotos (la app ni siquiera las guarda), los productos escaneados que no modificaste (se vuelven a buscar), los videos marcados como rotos, si sincronizás el peso con Apple Salud, si cerraste el aviso de pasos y si sos Premium (son de cada celu).
+**No entra en la copia:** lo que leemos de Apple Salud o de Health Connect (los pasos, los minutos activos y los pesos que la app trajo de Salud: en un celu nuevo se vuelven a leer de ahí), la charla con el coach y los consejos del día, las fotos (la app ni siquiera las guarda), los productos escaneados que no modificaste (se vuelven a buscar), los videos marcados como rotos, las estimaciones de grasa con foto, si sincronizás el peso con Apple Salud, si cerraste el aviso de pasos y si sos Premium (son de cada celu).
 
 La copia se hace sola después de cada cambio y al salir de la app, y también desde Perfil › Tu cuenta › **Copiar ahora**. Si entrás con tu cuenta en un celu que ya tiene datos, la app te pregunta si querés traer los de la nube y juntarlos con los del celu, reemplazarlos o dejarlo para después. Si el mismo dato se cambió en dos celus, queda el cambio más reciente.
 
@@ -41,6 +42,7 @@ Solo cuando usás alguna de estas funciones:
 |---|---|---|
 | **Foto del plato** | La foto que sacás o elegís, achicada, y la comida del día a la que corresponde (desayuno, almuerzo, etc.) | Estimar qué comiste y sus calorías |
 | **Decir lo que comiste** | El texto que escribís o dictás y la comida del día a la que corresponde, solo al tocar **Listo** | Interpretar qué comiste y sus calorías. El audio lo pasa a texto el reconocimiento de voz de tu celular (de Apple o de Google; en el mismo celu cuando se puede), o el micrófono del teclado: no lo guardamos ni lo mandamos a nuestro servidor. A nosotros nos llega solo el texto |
+| **Grasa corporal con foto** (Premium, solo para mayores de 18) | Dos fotos tuyas, una de frente y otra de costado, achicadas. Nada más: ni tu nombre, ni tu edad, ni tu peso | Estimar un rango de grasa corporal (por ejemplo, entre 15 y 19 %). Antes de estimar, la IA revisa las fotos: si ve a alguien sin ropa, a alguien que parece menor de 18 años o que no hay una persona, no estima y te lo avisa. Las fotos no se guardan en tu celu (la app borra hasta la que saca la cámara), ni en nuestro servidor, ni en los registros, y nunca van a la copia en la nube: se usan para ese pedido y se descartan. Las procesa la IA como la foto del plato (ver la sección 5) |
 | **Foto de la tabla nutricional** | La foto de la etiqueta que sacás o elegís, achicada | Leer los valores de la tabla de un producto que no está en la app, para que los revises y lo guardes como alimento propio |
 | **Coach (chat)** | Tus últimos mensajes y un resumen de tu situación: los datos del perfil (con tu nombre, si lo cargaste), lo que comiste, entrenaste y caminaste (total de pasos por día) en los últimos 7 días, y tus rutinas. Además, solo en el chat: el agua de cada día y tu meta de agua (si la registrás); la tendencia de tu peso, la fecha del último pesaje y cuánto cambió en 7 y 30 días (si anotaste pesos o los trajiste de Apple Salud); el resumen de la última semana y la anterior (días con comidas, promedios de calorías, proteína, pasos y agua, entrenamientos y cambio de peso), y el estado de la meta que se ajusta sola (gasto estimado, meta actual y propuesta), si la activaste | Que el coach te responda con tus datos reales |
 | **Consejo del día** | El resumen de los últimos 7 días y del perfil, sin el peso, el agua, el resumen semanal ni la meta que se ajusta sola; la hora del celular y los últimos consejos que recibiste | Armar un consejo nuevo |
@@ -61,14 +63,14 @@ Algunos de estos datos (peso, comidas, agua, actividad física) son **datos de s
 En nuestra base de datos guardamos solamente:
 
 - el identificador aleatorio del dispositivo y la fecha en que se usó por primera vez;
-- cuántas fotos, mensajes y consejos usaste cada día (solo los números);
+- cuántas fotos, mensajes, consejos y estimaciones de grasa con foto usaste cada día (solo los números; las de grasa tienen un límite de 2 por mes);
 - si creaste una cuenta: tu email, cómo entrás (con código por mail o con Google; con Google, también el identificador de tu cuenta de Google), cuándo se creó la cuenta y cuándo entraste por última vez;
 - las sesiones abiertas de tu cuenta: en qué tipo de celu (iPhone o Android), cuándo se abrió y cuándo se usó por última vez. Del código de la sesión guardamos solo una huella (un hash), que no sirve para entrar;
 - mientras dura un código para entrar: el código y tu email, guardados como una huella con clave (HMAC), no en claro, y cuántas veces se probó;
 - cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir;
 - si tenés cuenta, la copia en la nube de tus datos (sección 2), comprimida y cifrada: es una copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups. De cada parte de la copia guardamos también cuánto ocupa, su número de versión y cuándo cambió.
 
-**No guardamos** tus fotos, lo que decís que comiste, tus mensajes ni las respuestas del coach. Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos, lo que decís que comiste y los mensajes se procesan en el momento y se descartan.
+**No guardamos** tus fotos (tampoco las de la grasa corporal), lo que decís que comiste, tus mensajes ni las respuestas del coach. Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos, lo que decís que comiste y los mensajes se procesan en el momento y se descartan.
 
 Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes, tus fotos, tu email ni los códigos para entrar.
 
@@ -108,7 +110,7 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 
 Todos son opcionales: si decís que no, la app funciona igual, salvo esa función.
 
-- **Cámara:** para escanear códigos de barras y sacarle una foto a tu plato o a la tabla nutricional de un envase.
+- **Cámara:** para escanear códigos de barras, sacarle una foto a tu plato o a la tabla nutricional de un envase y, si usás la grasa corporal con foto, sacarte las dos fotos (de frente y de costado).
 - **Fotos:** para elegir de tu galería la foto de un plato o de una tabla nutricional. Solo se usa la que elegís.
 - **Micrófono y reconocimiento de voz:** solo para dictar lo que comiste en **Decilo con IA**, cuando tocás el micrófono. El audio lo procesa el reconocimiento de voz de tu celular (de Apple en iPhone, de Google en Android), en el mismo celu cuando se puede; si no, el servicio de Apple o de Google, según sus propias políticas. Nosotros no guardamos el audio ni lo mandamos a nuestro servidor: solo se manda el texto cuando tocás **Listo**. Si no das el permiso, podés dictar con el micrófono del teclado o escribirlo.
 - **Apple Salud (iPhone):** para contar tus pasos y tus minutos activos, leemos de Salud los pasos que guardan tu iPhone, tu reloj u otras apps. Si activás **Peso en Apple Salud** en Perfil (viene apagado), también leemos tus pesos de Salud y guardamos en Salud los que anotás en la app; si editás o borrás en la app un peso que anotaste en ella, también se edita o se borra en Salud. Solo pedimos permiso para **leer pasos** y para **leer y escribir el peso**: no leemos ningún otro dato de salud y lo único que escribimos en Salud es tu peso. Los datos de Salud se usan dentro de la app y quedan en tu celular: no se suben a la copia en la nube, aunque tengas cuenta (los pesos que anotás en la app sí, porque son de la app). Si usás el coach, le mandamos tu total de pasos de cada día y la tendencia de tu peso (también la de los pesos traídos de Salud); el coach funciona con inteligencia artificial (ver la sección 5). No usamos estos datos para publicidad, no los vendemos ni los compartimos para otros fines. Si apagás el peso en Apple Salud, la app deja de leer y de escribir tu peso en Salud; los pesos que ya trajo quedan en la app y no se borra nada en Salud. Podés quitar los permisos cuando quieras desde la app Salud; "Borrar mis datos" borra lo que guardó la app, pero no toca lo que está en Salud.
@@ -133,6 +135,8 @@ Si estás en la UE, podés reclamar ante la autoridad de protección de datos de
 ## 10. Menores
 
 UnaMás es para personas de **16 años o más**: la app no deja seguir con una edad menor. Si sabemos que un menor de 16 nos mandó datos, los borramos.
+
+La **grasa corporal con foto** es solo para mayores de 18: si la edad de tu perfil es menor, la opción no aparece. Además, si en las fotos la persona parece menor de 18, la IA no estima. Las fotos nunca se guardan.
 
 ## 11. Cambios en esta política
 

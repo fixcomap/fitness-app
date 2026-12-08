@@ -172,6 +172,9 @@ const TABLA = {
   grasas: 9.6,
 };
 
+// La grasa con foto: un rango de prueba.
+const GRASA = { estado: 'ok', desde: 18, hasta: 23 };
+
 function crearProveedorFalso() {
   return {
     nombre: 'falso',
@@ -210,6 +213,9 @@ function crearProveedorFalso() {
     async leerTabla() {
       return { datos: TABLA, uso: USO, modelo: 'falso' };
     },
+    async estimarGrasa() {
+      return { datos: GRASA, uso: USO, modelo: 'falso' };
+    },
     async responderCoach(mensajes, contexto) {
       return { datos: respuestaCoach(mensajes, contexto), uso: USO, modelo: 'falso' };
     },
@@ -219,4 +225,4 @@ function crearProveedorFalso() {
   };
 }
 
-module.exports = { CONSEJO, TABLA, crearProveedorFalso, respuestaCoach };
+module.exports = { CONSEJO, GRASA, TABLA, crearProveedorFalso, respuestaCoach };

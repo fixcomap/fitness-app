@@ -15,6 +15,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SiluetaMedidas } from '../components/peso/SiluetaMedidas';
+import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useMedidas } from '../estado/Medidas';
 import { usePerfilActual } from '../estado/Perfil';
 import { usePeso } from '../estado/Peso';
@@ -32,6 +33,7 @@ import {
   type MedicionCuerpo,
   type MedidasCuerpo,
 } from '../lib/grasaCorporal';
+import { mostrarGrasaFoto, textoRangoFoto, type EstimacionFoto } from '../lib/grasaFoto';
 import { claveDia } from '../lib/pasosManuales';
 import { resumenPeso, textoKg } from '../lib/peso';
 import { colores, espacios, radios } from '../theme/tema';
@@ -41,10 +43,15 @@ type Textos = Partial<Record<keyof MedidasCuerpo, string>>;
 // Medidas con cinta: dónde medir (ilustración y consejos), las medidas y la grasa corporal estimada (valor
 // aproximado y rango probable), sin etiquetas ni colores de bien o mal. Se guarda cada medición; sin límite.
 // Además de las medidas, la estimación usa la edad, la altura y el peso: la tendencia, o el del perfil.
-export function MedidasScreen({ onVolver }: { onVolver: () => void }) {
+// Con Premium y 18 años o más, también la estimación con foto (GrasaFotoScreen): se muestra junto a la de la
+// cinta, como una estimación más.
+export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => void; onAbrirGrasaFoto: () => void }) {
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
-  const { mediciones, anotar, borrar } = useMedidas();
+  const { mediciones, anotar, borrar, estimacionesFoto, borrarFoto } = useMedidas();
+  const { habilitado: premium, desbloquearDev } = useCoachHabilitado();
+  const conFoto = mostrarGrasaFoto(perfil.edad);
+  const ultimaFoto = conFoto ? estimacionesFoto[estimacionesFoto.length - 1] : undefined;
   const { pesos } = usePeso();
   const hoy = claveDia(new Date());
   const pesoKg = resumenPeso(pesos, hoy).tendencia ?? perfil.pesoKg;
@@ -70,6 +77,12 @@ export function MedidasScreen({ onVolver }: { onVolver: () => void }) {
     Alert.alert(`¿Borrar la medición de ${etiquetaDia(m.dia, hoy)}?`, undefined, [
       { text: 'Cancelar', style: 'cancel' },
       { text: 'Borrar', style: 'destructive', onPress: () => borrar(m.id) },
+    ]);
+
+  const confirmarBorradoFoto = (e: EstimacionFoto) =>
+    Alert.alert(`¿Borrar la estimación con foto de ${etiquetaDia(e.dia, hoy)}?`, undefined, [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Borrar', style: 'destructive', onPress: () => borrarFoto(e.id) },
     ]);
 
   return (
@@ -105,8 +118,53 @@ export function MedidasScreen({ onVolver }: { onVolver: () => void }) {
               {etiquetaDia(ultima.dia, hoy)} · cintura {textoCm(ultima.cinturaCm)} cm
             </Text>
             <Text style={styles.ayuda}>{ACLARACION_GRASA}</Text>
+            {ultimaFoto && (
+              <Text style={[styles.ayuda, styles.separado]}>
+                Con foto: {textoRangoFoto(ultimaFoto)} ({etiquetaDia(ultimaFoto.dia, hoy).toLowerCase()})
+              </Text>
+            )}
           </View>
         )}
+        {!ultima && ultimaFoto && (
+          <View style={styles.tarjeta}>
+            <Text style={styles.etiqueta}>Grasa corporal estimada con foto</Text>
+            <Text style={styles.resultadoFoto}>{textoRangoFoto(ultimaFoto)}</Text>
+            <Text style={styles.ayuda}>{etiquetaDia(ultimaFoto.dia, hoy)} · estimación de la IA, aproximada</Text>
+          </View>
+        )}
+
+        {conFoto &&
+          (premium ? (
+            <Pressable
+              onPress={onAbrirGrasaFoto}
+              style={({ pressed }) => [styles.tarjetaFoto, pressed && styles.presionado]}
+              accessibilityRole="button"
+            >
+              <Ionicons name="camera-outline" size={22} color={colores.texto} />
+              <View style={styles.flex}>
+                <Text style={styles.nombrePunto}>Estimar con foto</Text>
+                <Text style={styles.ayuda}>Dos fotos, de frente y de costado. No se guardan.</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={desbloquearDev ?? undefined}
+              disabled={!desbloquearDev}
+              style={[styles.tarjetaFoto, styles.bloqueada]}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !desbloquearDev }}
+            >
+              <Ionicons name="camera-outline" size={22} color={colores.textoSecundario} />
+              <View style={styles.flex}>
+                <Text style={styles.nombrePunto}>Estimar con foto</Text>
+                <Text style={styles.ayuda}>
+                  {desbloquearDev ? 'Con Premium · tocá para desbloquear (solo desarrollo)' : 'Con Premium'}
+                </Text>
+              </View>
+              <Text style={styles.premium}>PREMIUM</Text>
+            </Pressable>
+          ))}
 
         <View style={styles.tarjeta}>
           <Text style={styles.subtitulo}>Dónde medir</Text>
@@ -195,6 +253,26 @@ export function MedidasScreen({ onVolver }: { onVolver: () => void }) {
             <Text style={styles.ayuda}>Mantené apretada una medición para borrarla.</Text>
           </View>
         )}
+
+        {conFoto && estimacionesFoto.length > 0 && (
+          <View style={styles.seccion}>
+            <Text style={styles.tituloSeccion}>Estimaciones con foto</Text>
+            <View style={styles.tarjetaLista}>
+              {[...estimacionesFoto].reverse().map((e, i) => (
+                <Pressable
+                  key={e.id}
+                  onLongPress={() => confirmarBorradoFoto(e)}
+                  style={[styles.filaMedicion, i > 0 && styles.separador]}
+                  accessibilityHint="Mantené apretado para borrar"
+                >
+                  <Text style={[styles.diaMedicion, styles.flex]}>{etiquetaDia(e.dia, hoy)}</Text>
+                  <Text style={styles.rangoMedicion}>{textoRangoFoto(e)}</Text>
+                </Pressable>
+              ))}
+            </View>
+            <Text style={styles.ayuda}>Solo guardamos el rango y la fecha: las fotos no se guardan.</Text>
+          </View>
+        )}
       </ScrollView>
     </KeyboardAvoidingView>
   );
@@ -226,6 +304,17 @@ const styles = StyleSheet.create({
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: radios.grande, padding: espacios.m + 4, gap: espacios.s + 4 },
   etiqueta: { color: colores.textoSecundario, fontSize: 13, fontWeight: '700' },
   resultado: { color: colores.texto, fontSize: 44, fontWeight: '800' },
+  resultadoFoto: { color: colores.texto, fontSize: 30, fontWeight: '800' },
+  tarjetaFoto: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: espacios.s + 4,
+    backgroundColor: colores.tarjeta,
+    borderRadius: radios.grande,
+    padding: espacios.m,
+  },
+  bloqueada: { opacity: 0.8 },
+  premium: { color: colores.oro, fontSize: 11, fontWeight: '800', letterSpacing: 0.5 },
   probable: { color: colores.textoSecundario, fontSize: 14 },
   subtitulo: { color: colores.texto, fontSize: 17, fontWeight: '800' },
   separado: { marginTop: espacios.s },

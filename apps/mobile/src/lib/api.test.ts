@@ -151,6 +151,22 @@ describe('cliente', () => {
     expect(await errorDe(cliente(fetchFalso(200, {}).falso).comidaDicha('pan', null))).toMatchObject({ tipo: 'respuesta' });
   });
 
+  test('POST /cuerpo/grasa con las dos fotos en JSON; devuelve el rango; el 422 trae el motivo de la API', async () => {
+    const { falso, pedidos } = fetchFalso(200, { grasa: { desde: 15, hasta: 19 } });
+    expect(await cliente(falso).grasaFoto({ frente: 'AAAA', costado: 'BBBB' })).toEqual({ desde: 15, hasta: 19 });
+    expect(pedidos[0].url).toBe('http://192.168.0.10:3000/cuerpo/grasa');
+    expect((pedidos[0].init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
+    expect(JSON.parse(pedidos[0].init.body as string)).toEqual({ frente: 'AAAA', costado: 'BBBB' });
+    const desnudez = { error: 'No podemos usar estas fotos. Sacalas con ropa de gimnasio o de playa, nunca sin ropa.' };
+    expect(await errorDe(cliente(fetchFalso(422, desnudez).falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({
+      tipo: 'pedido',
+      status: 422,
+      message: desnudez.error,
+    });
+    const rara = fetchFalso(200, { grasa: { desde: 30, hasta: 10 } });
+    expect(await errorDe(cliente(rara.falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({ tipo: 'respuesta' });
+  });
+
   test('foto: 429 con el mensaje de la API, 422 y una respuesta sin lista', async () => {
     const foto = {} as Blob;
     const limite = { error: 'Llegaste al límite de 10 fotos por hoy. Mañana tenés 10 fotos de nuevo.' };

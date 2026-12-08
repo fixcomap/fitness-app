@@ -22,6 +22,7 @@ export type RaizParamList = {
   Cuenta: undefined;
   Peso: undefined;
   Medidas: undefined;
+  GrasaFoto: undefined;
   TuSemana: undefined;
   BuscarAlimento: { dia: string; comida: Comida };
   EscanearCodigo: { dia: string; comida: Comida };
