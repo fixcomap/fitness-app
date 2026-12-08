@@ -6,6 +6,7 @@ import { inicioDeSemana, sumarDias } from '../fechas';
 import type { EntrenoDeHoy } from '../resumenDia';
 import { ajustarRango, rangoValido, type Rango } from './rangos';
 import { DESCANSO_POR_DEFECTO_S, nombreSesion, SERIES_POR_DEFECTO, type PlanEjercicio } from './sesion';
+import { leerModificado } from '../modificado';
 
 // Día de la semana: 0 = lunes … 6 = domingo.
 export type DiaSemana = 0 | 1 | 2 | 3 | 4 | 5 | 6;
@@ -27,6 +28,7 @@ export interface Rutina {
   nombre: string;
   dias: DiaSemana[]; // ordenados
   ejercicios: EjercicioRutina[];
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 // ── Fechas ──
@@ -276,6 +278,7 @@ export function leerRutinasGuardadas(datos: unknown): Rutina[] {
       nombre: r.nombre,
       dias,
       ejercicios: r.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series, rango: { ...e.rango } })),
+      ...leerModificado(r.modificado),
     });
   }
   return rutinas;

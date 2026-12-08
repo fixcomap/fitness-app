@@ -8,6 +8,10 @@
 //                  la terminal, no se manda ningún mail). Vacío: no se pueden pedir códigos (503).
 // MAIL_TOPE_DIA    mails por día entre todos los usuarios (vacío: 90, por debajo de los 100 del plan gratis
 //                  de Resend). Al llegar, "No pudimos mandarte el código ahora, probá en un rato".
+// GOOGLE_CLIENT_IDS  los OAuth client ID de Google para "Entrar con Google", separados por coma. El primero es
+//                  el de tipo "Aplicación web": la app lo pide al ID token (serverClientId) y la API acepta los
+//                  tokens para cualquiera de la lista. Vacío o inválido: no se puede entrar con Google (la app
+//                  no muestra el botón) y el resto sigue igual.
 
 const PROVEEDORES_MAIL = ['resend', 'consola'];
 const LARGO_MINIMO_SECRETO = 32;
@@ -42,7 +46,21 @@ function leerMail(env, esProduccion) {
   return { proveedor, clave, remitente, topeDia };
 }
 
-// Devuelve { activas: true, secreto, mail } o { activas: false, motivo } (index.js lo loguea al arrancar).
+// Los client ID de Google: { clientes } o null (con el motivo, para el log), si falta o alguno es inválido.
+const FORMATO_CLIENTE_GOOGLE = /^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/;
+function leerGoogle(env) {
+  const clientes = (env.GOOGLE_CLIENT_IDS || '')
+    .split(',')
+    .map((c) => c.trim())
+    .filter(Boolean);
+  if (clientes.length === 0) return { clientes: null, motivo: 'GOOGLE_CLIENT_IDS vacío' };
+  if (!clientes.every((c) => FORMATO_CLIENTE_GOOGLE.test(c))) {
+    return { clientes: null, motivo: 'GOOGLE_CLIENT_IDS tiene un client ID inválido' };
+  }
+  return { clientes };
+}
+
+// Devuelve { activas: true, secreto, mail, google } o { activas: false, motivo } (index.js lo loguea al arrancar).
 // Tira error si la configuración del mail es inválida.
 function leerConfigCuentas(env, { esProduccion = false } = {}) {
   const secreto = env.AUTH_SECRETO || '';
@@ -51,7 +69,7 @@ function leerConfigCuentas(env, { esProduccion = false } = {}) {
     // El motivo no dice el valor ni su largo.
     return { activas: false, motivo: `AUTH_SECRETO tiene menos de ${LARGO_MINIMO_SECRETO} caracteres` };
   }
-  return { activas: true, secreto, mail: leerMail(env, esProduccion) };
+  return { activas: true, secreto, mail: leerMail(env, esProduccion), google: leerGoogle(env) };
 }
 
 module.exports = { PROVEEDORES_MAIL, TOPE_DIA_POR_DEFECTO, leerConfigCuentas };

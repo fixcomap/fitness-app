@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoFuenteActividad } from '../components/actividad/AvisoFuenteActividad';
+import { AvisoSinPasos } from '../components/actividad/AvisoSinPasos';
 import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
 import { TarjetaCoach } from '../components/inicio/TarjetaCoach';
 import { TarjetaAguaChica } from '../components/inicio/TarjetaAguaChica';
@@ -216,6 +217,7 @@ export function InicioScreen({
           onPermitir={pedirPermiso}
           onAbrirAjustes={fuente.abrirAjustes}
         />
+        <AvisoSinPasos />
 
         {/* Entreno de hoy: la sesión en curso, la rutina del día o la armada; si no hay, invitación a armarla */}
         <View style={styles.entreno}>

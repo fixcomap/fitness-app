@@ -4,6 +4,7 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoFuenteActividad } from '../components/actividad/AvisoFuenteActividad';
+import { AvisoSinPasos } from '../components/actividad/AvisoSinPasos';
 import { GraficoPasos } from '../components/actividad/GraficoPasos';
 import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
@@ -72,6 +73,7 @@ export function ActividadScreen({
           onPermitir={pedirPermiso}
           onAbrirAjustes={fuente.abrirAjustes}
         />
+        <AvisoSinPasos />
 
         {/* El resumen de la semana pasada (también aparece los lunes en Inicio) */}
         <Pressable

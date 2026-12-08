@@ -122,7 +122,7 @@ export interface ClienteApi {
 
 // Lo que se manda: JSON (el coach), la foto tal cual (image/jpeg) o nada (GET y DELETE).
 export type Cuerpo = { json: unknown } | { jpeg: Blob } | null;
-export type Metodo = 'GET' | 'POST' | 'DELETE';
+export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 // conSesion: el pedido lleva "Authorization: Bearer <token>"; sin sesión no se manda (error 'sesion').
 export type Enviar = (
   metodo: Metodo,
