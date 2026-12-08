@@ -2,7 +2,7 @@
 //
 // - Se compra sin cuenta: RevenueCat usa su propio id anónimo (no le mandamos el id de dispositivo ni el email).
 //   Con sesión, logIn(cuenta.id) ata la compra a la cuenta, así vale en otro celu; al salir, logOut().
-// - esPremium sale del entitlement "premium" activo. EXPO_PUBLIC_PREMIUM_PRUEBA (preview y development) sigue
+// - esPremium sale del entitlement "Premium" activo (así, con mayúscula, como está en RevenueCat). EXPO_PUBLIC_PREMIUM_PRUEBA (preview y development) sigue
 //   sumando Premium aparte (ver coach/chat.ts).
 // - Keys públicas en variables de entorno de EAS, no en el repo. La del Test Store solo se usa en un build de
 //   desarrollo (__DEV__): en un build de release el SDK se cierra a propósito si la encuentra.
@@ -11,7 +11,8 @@
 // Las funciones reciben el módulo para poder probarlas con uno falso; el estado está en estado/Premium.tsx.
 import type { CustomerInfo } from 'react-native-purchases';
 
-export const ENTITLEMENT_PREMIUM = 'premium';
+// El identificador del entitlement en RevenueCat. Distingue mayúsculas: tiene que ser igual al del panel.
+export const ENTITLEMENT_PREMIUM = 'Premium';
 
 export interface KeysCompras {
   test?: string;
