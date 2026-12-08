@@ -1,6 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AVISO_VOZ } from '../components/AvisoIa';
@@ -9,10 +19,11 @@ import { useComidas } from '../estado/Comidas';
 import { leerIdDispositivo } from '../lib/almacenamiento';
 import { crearClienteApi } from '../lib/api';
 import { DESHACER_MS } from '../lib/coach/acciones';
+import { crearDictado, moduloDictado, puedeDictar, type Dictado } from '../lib/comida/dictado';
 import { alimentosRecientes, NOMBRE_COMIDA, type Comida, type RegistroComida } from '../lib/comida/diario';
 import { baseDeFoto, registrosConFoto, resolverItemsFoto, type ItemResultado } from '../lib/comida/fotoIa';
 import { nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
-import { AYUDA_VOZ, errorDicho, LARGO_DICHO, limpiarDicho, SIN_COMIDA_DICHA } from '../lib/comida/vozIa';
+import { AYUDA_VOZ, AYUDA_VOZ_BOTON, errorDicho, LARGO_DICHO, limpiarDicho, SIN_COMIDA_DICHA } from '../lib/comida/vozIa';
 import { formatearNumero } from '../lib/formato';
 import { claveDia } from '../lib/pasosManuales';
 import { colores, radios } from '../theme/tema';
@@ -34,8 +45,8 @@ type Fase =
 const kcalDe = (items: readonly ItemResultado[]) =>
   sumarNutrientes(items.map((i) => nutrientesCantidad(i.alimento, i.cantidad))).kcal;
 
-// Comida por voz: el usuario dicta con el micrófono del teclado (o escribe), la IA lo interpreta como a la foto
-// y se revisa con la misma pantalla antes de agregarlo al diario. Premium, con el límite de la foto.
+// Comida por voz: el usuario dicta con el botón del micrófono (o, sin él, con el del teclado) o escribe, la IA lo
+// interpreta como a la foto y se revisa con la misma pantalla antes de agregarlo al diario. Premium, con el límite de la foto.
 export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo }: VozComidaScreenProps) {
   const insets = useSafeAreaInsets();
   const { registros, propios, reemplazarRegistros } = useComidas();
@@ -47,11 +58,66 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
   const [comida, setComida] = useState<Comida>(comidaInicial);
   const pedido = useRef<AbortController | null>(null);
   const dicho = limpiarDicho(texto);
+  // El botón del micrófono: solo si el build tiene el reconocedor y no se negó el permiso. Si no, el teclado.
+  const reconocedor = useMemo(() => moduloDictado(), []);
+  const [conBoton, setConBoton] = useState(() => {
+    try {
+      return !!reconocedor?.isRecognitionAvailable();
+    } catch {
+      return false;
+    }
+  });
+  const [escuchando, setEscuchando] = useState(false);
+  const [avisoMicrofono, setAvisoMicrofono] = useState<string | null>(null);
+  const dictado = useRef<Dictado | null>(null);
 
   useEffect(() => () => pedido.current?.abort(), []);
 
+  useEffect(() => {
+    if (!reconocedor) return;
+    let vivo = true;
+    puedeDictar(reconocedor).then((puede) => {
+      if (vivo && !puede) setConBoton(false);
+    });
+    const d = crearDictado(reconocedor, (evento) => {
+      if (evento.tipo === 'escuchando') {
+        setEscuchando(true);
+        setAvisoMicrofono(null);
+      } else if (evento.tipo === 'texto') {
+        setTexto(evento.texto);
+      } else {
+        setEscuchando(false);
+        if (evento.tipo === 'fin') setAvisoMicrofono(evento.aviso);
+        else setConBoton(false);
+      }
+    });
+    dictado.current = d;
+    return () => {
+      vivo = false;
+      d.destruir();
+      dictado.current = null;
+    };
+  }, [reconocedor]);
+
+  const tocarMicrofono = () => {
+    if (escuchando) {
+      dictado.current?.detener();
+      return;
+    }
+    Keyboard.dismiss();
+    void dictado.current?.iniciar(texto);
+  };
+
+  // Escribir a mano mientras dicta corta el dictado: queda lo que escribió.
+  const escribir = (nuevo: string) => {
+    if (dictado.current?.activo()) dictado.current.cancelar();
+    setTexto(nuevo);
+  };
+
   const analizar = async () => {
     if (!dicho) return;
+    dictado.current?.cancelar();
+    setAvisoMicrofono(null);
     pedido.current?.abort();
     const control = new AbortController();
     pedido.current = control;
@@ -93,18 +159,40 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
 
       {estado.fase === 'decir' && (
         <View style={styles.decir}>
-          <Text style={styles.texto}>{AYUDA_VOZ}</Text>
+          <Text style={styles.texto}>{conBoton ? AYUDA_VOZ_BOTON : AYUDA_VOZ}</Text>
+          {conBoton && (
+            <View style={styles.dictar}>
+              <Pressable
+                onPress={tocarMicrofono}
+                style={({ pressed }) => [
+                  styles.microfono,
+                  escuchando && styles.microfonoEscuchando,
+                  pressed && styles.presionado,
+                ]}
+                accessibilityRole="button"
+                accessibilityLabel={escuchando ? 'Terminar de dictar' : 'Dictar lo que comiste'}
+                accessibilityState={{ busy: escuchando }}
+              >
+                <Ionicons name={escuchando ? 'stop' : 'mic'} size={38} color={colores.texto} />
+              </Pressable>
+              <Text style={styles.nota} accessibilityLiveRegion="polite">
+                {escuchando ? 'Te escucho… Tocá de nuevo para terminar.' : 'Tocá para dictar'}
+              </Text>
+            </View>
+          )}
           <TextInput
             value={texto}
-            onChangeText={setTexto}
+            onChangeText={escribir}
             placeholder="¿Qué comiste?"
             placeholderTextColor={colores.textoSecundario}
             multiline
-            autoFocus
+            autoFocus={!conBoton}
             maxLength={LARGO_DICHO}
             style={styles.entrada}
             accessibilityLabel="Qué comiste"
-            accessibilityHint="Podés dictarlo con el micrófono del teclado"
+            accessibilityHint={
+              conBoton ? 'Podés dictarlo con el botón del micrófono o escribirlo' : 'Podés dictarlo con el micrófono del teclado'
+            }
           />
           <BotonGrande
             icono="sparkles-outline"
@@ -112,12 +200,14 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
             onPress={analizar}
             principal
           />
-          {estado.aviso && (
+          {(avisoMicrofono ?? estado.aviso) && (
             <Text style={styles.error} accessibilityLiveRegion="polite">
-              {estado.aviso}
+              {avisoMicrofono ?? estado.aviso}
             </Text>
           )}
-          <Text style={styles.nota}>Si no ves el micrófono, activá el dictado en los ajustes del teclado.</Text>
+          {!conBoton && (
+            <Text style={styles.nota}>Si no ves el micrófono, activá el dictado en los ajustes del teclado.</Text>
+          )}
         </View>
       )}
 
@@ -185,6 +275,19 @@ const styles = StyleSheet.create({
   agregarA: { color: colores.textoSecundario, fontSize: 13 },
   titulo: { color: colores.texto, fontSize: 22, fontWeight: '800' },
   decir: { gap: 14, paddingTop: 8 },
+  dictar: { alignItems: 'center', gap: 8 },
+  microfono: {
+    width: 88,
+    height: 88,
+    borderRadius: 44,
+    backgroundColor: colores.tarjeta,
+    borderWidth: 2,
+    borderColor: colores.acento,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  microfonoEscuchando: { backgroundColor: colores.acento },
+  presionado: { opacity: 0.7 },
   texto: { color: colores.texto, fontSize: 16, lineHeight: 23 },
   textoCentrado: { textAlign: 'center' },
   nota: { color: colores.textoSecundario, fontSize: 13, lineHeight: 19 },

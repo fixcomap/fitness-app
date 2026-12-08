@@ -38,7 +38,7 @@
         "expo-camera",
         {
           "cameraPermission": "Usamos la cámara para leer el código de barras de los alimentos y para sacarle fotos a tus platos.",
-          "microphonePermission": false,
+          "microphonePermission": "Usamos el micrófono solo para que dictes lo que comiste. No guardamos el audio.",
           "recordAudioAndroid": false
         }
       ],
@@ -47,7 +47,7 @@
         {
           "photosPermission": "Usamos tus fotos para que elijas la de tu plato y estimar qué comiste.",
           "cameraPermission": "Usamos la cámara para leer el código de barras de los alimentos y para sacarle fotos a tus platos.",
-          "microphonePermission": false
+          "microphonePermission": "Usamos el micrófono solo para que dictes lo que comiste. No guardamos el audio."
         }
       ],
       "react-native-health-connect",
@@ -81,6 +81,13 @@
         "expo-secure-store",
         {
           "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Usamos el micrófono solo para que dictes lo que comiste. No guardamos el audio.",
+          "speechRecognitionPermission": "Usamos el reconocimiento de voz del celular solo para pasar a texto lo que dictás de tu comida. No guardamos el audio."
         }
       ]
     ],
