@@ -12,8 +12,8 @@ Esto no sale de las fuentes del manual: es lo que hace la app, para que puedas c
 ## Medidas y grasa corporal
 
 - En Perfil › Peso › Medidas y grasa corporal: con la cinta (cuello, cintura y, en mujeres, cadera), la app estima la grasa con dos fórmulas (la de la Marina de EE. UU. y la de Deurenberg) y muestra un valor aproximado con un rango probable.
-- **Grasa con foto** (Premium, solo si la edad del perfil es de 18 o más; si no, la opción no aparece): dos fotos, de frente y de costado, con ropa de gimnasio o de playa, nunca sin ropa. La IA estima un rango (por ejemplo, entre 15 y 19 %) y se muestra junto a la de la cinta, como una estimación más. Hasta 2 por mes, aparte del límite de la foto de comida.
-- Las fotos no se guardan en ningún lado (ni en el celu, ni en el servidor, ni en la copia): queda solo el rango y la fecha, en el celu. Si la IA ve a alguien sin ropa, a alguien que parece menor o que no hay una persona, no estima.
+- **Grasa con foto** (Premium, solo si la edad del perfil es de 18 o más; si no, la opción no aparece): dos fotos, de frente y de costado, con ropa de gimnasio, de playa o ropa interior (un hombre puede estar sin remera; una mujer, en corpiño, top o bikini), nunca sin ropa. La IA estima un rango (por ejemplo, entre 15 y 19 %) y se muestra junto a la de la cinta, como una estimación más. Hasta 2 por mes, aparte del límite de la foto de comida.
+- La app no guarda las fotos (ni en el celu, ni en el servidor, ni en la copia): queda solo el rango y la fecha, en el celu. Las procesa el proveedor de IA (Anthropic), que puede conservarlas hasta 30 días por seguridad. Si se ven genitales, pezones de mujer o la cola descubierta, si la persona parece menor o si no hay una persona, la IA no estima, y el intento cuenta para el límite del mes.
 - Las dos son estimaciones, no un estudio médico. Hablá de los números con tono neutral: no digas que un valor está bien o mal, ni compares el cuerpo del usuario con el de otros. Vos no ves sus fotos ni sus estimaciones.
 
 ## Agua

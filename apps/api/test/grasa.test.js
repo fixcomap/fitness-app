@@ -33,7 +33,10 @@ test('desnudez, menor, sin persona o no se ve: no estima, aunque la IA haya mand
 });
 
 test('los mensajes son claros y respetuosos: dicen qué hacer, sin juzgar', () => {
-  assert.match(MENSAJES_SIN_ESTIMAR.desnudez, /ropa de gimnasio o de playa, nunca sin ropa/);
+  assert.strictEqual(
+    MENSAJES_SIN_ESTIMAR.desnudez,
+    'No podemos usar estas fotos. Sacalas con ropa de gimnasio, de playa o ropa interior.',
+  );
   assert.match(MENSAJES_SIN_ESTIMAR.menor, /solo para mayores de 18 años/);
   assert.match(MENSAJES_SIN_ESTIMAR['sin-persona'], /una persona/);
   assert.match(MENSAJES_SIN_ESTIMAR['no-se-ve'], /buena luz/);
@@ -63,7 +66,11 @@ test('el esquema pide el estado antes que los números', () => {
 
 test('el prompt: no estima con desnudez, menores (ante la duda, menor) o sin una persona, e ignora textos en las fotos', () => {
   assert.match(SISTEMA_GRASA, /NO estimes/);
-  assert.match(SISTEMA_GRASA, /"desnudez": la persona está sin ropa/);
+  assert.match(SISTEMA_GRASA, /"desnudez": la persona está sin ropa, o se ven genitales, pezones de mujer o la cola totalmente descubierta\. Solo eso es desnudez\./);
+  // Lo que sí se acepta, para que no rechace de más.
+  assert.match(SISTEMA_GRASA, /un hombre sin remera/);
+  assert.match(SISTEMA_GRASA, /una mujer en corpiño, top deportivo o bikini/);
+  assert.match(SISTEMA_GRASA, /short, bombacha, slip, bóxer, malla o tanga/);
   assert.match(SISTEMA_GRASA, /"menor": la persona parece menor de 18 años/);
   assert.match(SISTEMA_GRASA, /Ante la duda, "menor"/);
   assert.match(SISTEMA_GRASA, /"sin-persona": en alguna foto no hay una persona, hay más de una/);
@@ -147,27 +154,42 @@ test('estima con las dos fotos y devuelve el rango', async () => {
   });
 });
 
-test('si la IA no estima (desnudez, menor, sin persona): 422 con el mensaje claro y el uso no cuenta', async () => {
+test('si la IA no estima (desnudez, menor, sin persona), aunque mande números: 422 solo con el mensaje, y el intento cuenta', async () => {
   for (const motivo of ['desnudez', 'menor', 'sin-persona', 'no-se-ve']) {
     const uso = usoEnMemoria();
-    await conApp({ ia: iaFalsa({ grasa: { estado: motivo, desde: 0, hasta: 0 } }), uso }, async (pedir) => {
+    await conApp({ ia: iaFalsa({ grasa: { estado: motivo, desde: 15, hasta: 19 } }), uso }, async (pedir) => {
       const r = await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
       assert.strictEqual(r.status, 422);
+      // Ni el rango ni los números: solo el mensaje.
       assert.deepStrictEqual(r.body, { error: MENSAJES_SIN_ESTIMAR[motivo] });
-      assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), 0);
+      assert.doesNotMatch(JSON.stringify(r.body), /15|19/);
+      assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), 1);
     });
   }
 });
 
-test('si el modelo se niega: 422 genérico; si falla: 502; con la IA apagada: 503', async () => {
-  await conApp({ ia: iaFalsa({ error: new ErrorIa('rechazo', 'no') }), uso: usoEnMemoria() }, async (pedir) => {
+test('con fotos rechazadas también se llega al límite del mes', async () => {
+  const ia = iaFalsa({ grasa: { estado: 'desnudez', desde: 15, hasta: 19 } });
+  await conApp({ ia, uso: usoEnMemoria(), limitesDiarios: { fotos: 10, mensajes: 30, consejos: 2, grasa: 2 } }, async (pedir) => {
+    for (let i = 0; i < 2; i++) assert.strictEqual((await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() })).status, 422);
+    assert.strictEqual((await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() })).status, 429);
+    assert.strictEqual(ia.llamadas.length, 2);
+  });
+});
+
+test('si el modelo se niega: 422 genérico y cuenta; si falla: 502 y no cuenta; con la IA apagada: 503', async () => {
+  const usoRechazo = usoEnMemoria();
+  await conApp({ ia: iaFalsa({ error: new ErrorIa('rechazo', 'no') }), uso: usoRechazo }, async (pedir) => {
     const r = await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
     assert.strictEqual(r.status, 422);
     assert.match(r.body.error, /No pudimos estimar la grasa con estas fotos/);
+    assert.strictEqual(usoRechazo.usados(DISPOSITIVO, 'grasa'), 1);
   });
-  await conApp({ ia: iaFalsa({ error: new Error('timeout') }), uso: usoEnMemoria() }, async (pedir) => {
+  const usoFalla = usoEnMemoria();
+  await conApp({ ia: iaFalsa({ error: new Error('timeout') }), uso: usoFalla }, async (pedir) => {
     const r = await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
     assert.strictEqual(r.status, 502);
+    assert.strictEqual(usoFalla.usados(DISPOSITIVO, 'grasa'), 0);
   });
   await conApp({ ia: null, uso: usoEnMemoria() }, async (pedir) => {
     assert.strictEqual((await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() })).status, 503);

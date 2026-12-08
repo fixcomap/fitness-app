@@ -24,8 +24,10 @@ test('pone límites: no prometer, no cambiar la meta, no dar por seguro un sin T
 
 test('grasa con foto: Premium, solo mayores de 18, sin ropa nunca, fotos que no se guardan y tono neutral', () => {
   assert.match(GUIA_APP, /solo si la edad del perfil es de 18 o más/);
+  assert.match(GUIA_APP, /ropa de gimnasio, de playa o ropa interior/);
   assert.match(GUIA_APP, /nunca sin ropa/);
-  assert.match(GUIA_APP, /Las fotos no se guardan en ningún lado/);
+  assert.match(GUIA_APP, /La app no guarda las fotos/);
+  assert.match(GUIA_APP, /hasta 30 días/);
   assert.match(GUIA_APP, /no digas que un valor está bien o mal/);
   assert.match(GUIA_APP, /Hasta 2 por mes/);
 });

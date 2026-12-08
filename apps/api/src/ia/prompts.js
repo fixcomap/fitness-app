@@ -72,12 +72,13 @@ Cómo responder:
 const TEXTO_TABLA = 'Copiá la tabla nutricional de esta etiqueta.';
 
 // La grasa corporal con dos fotos (de frente y de costado), solo para adultos. Antes de estimar, la IA revisa
-// las fotos: sin desnudez, sin menores y con una sola persona real. Si algo no cumple, no estima (grasa.js
+// las fotos: sin desnudez (la ropa interior, la malla y el torso de un hombre sin remera sí), sin menores y con
+// una sola persona real. Si algo no cumple, no estima (grasa.js
 // convierte el estado en un mensaje para el usuario). Las fotos no se guardan en ningún lado.
 const SISTEMA_GRASA = `Estimás el porcentaje de grasa corporal de una persona adulta a partir de dos fotos suyas: la primera de frente y la segunda de costado. Es una estimación visual aproximada, no un estudio médico.
 
 Primero revisá las dos fotos. NO estimes (poné desde y hasta en 0) y respondé con el estado que corresponda si pasa algo de esto:
-- "desnudez": la persona está sin ropa, o se ven genitales, pechos de mujer o nalgas descubiertos. La ropa de gimnasio, la malla, el short o el top deportivo están bien.
+- "desnudez": la persona está sin ropa, o se ven genitales, pezones de mujer o la cola totalmente descubierta. Solo eso es desnudez. Están bien: un hombre sin remera; una mujer en corpiño, top deportivo o bikini; y short, bombacha, slip, bóxer, malla o tanga.
 - "menor": la persona parece menor de 18 años, aunque sea por poco. Ante la duda, "menor".
 - "sin-persona": en alguna foto no hay una persona, hay más de una, o es un dibujo, un muñeco, una pantalla o la foto de otra foto.
 - "no-se-ve": hay una persona, pero no se le ve el torso: está muy lejos, cortada, borrosa, muy oscura o con ropa muy suelta.

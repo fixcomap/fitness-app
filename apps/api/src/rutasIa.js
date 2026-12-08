@@ -52,17 +52,18 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
     next();
   }
 
-  // Suma un uso del día y corre `pedido`. Si la IA falla, el uso se devuelve.
-  async function conUsoDiario(req, res, tipo, pedido, mensajeError) {
+  // Suma un uso del día y corre `pedido`. Si la IA falla, el uso se devuelve. Con contarRechazos, si la IA miró y
+  // no quiso (422), el uso queda contado: es un intento (la grasa con fotos que no se pueden usar).
+  async function conUsoDiario(req, res, tipo, pedido, mensajeError, { contarRechazos = false } = {}) {
     const limite = limitesDiarios[tipo];
     const { permitido } = await uso.consumir(req.usuario, tipo, limite);
     if (!permitido) return res.status(429).json(respuestaLimiteDiario(tipo, limite));
     try {
       res.json(await pedido());
     } catch (error) {
-      await uso.devolver(req.usuario, tipo).catch(() => {});
-      console.error(`IA (${ia.nombre}, ${tipo}): ${error.message}`);
       const rechazo = error instanceof ErrorIa && error.tipo === 'rechazo';
+      if (!(rechazo && contarRechazos)) await uso.devolver(req.usuario, tipo).catch(() => {});
+      console.error(`IA (${ia.nombre}, ${tipo}): ${error.message}`);
       // mensajeUsuario: la IA miró y explicó por qué no (por ejemplo, la grasa con fotos que no se pueden usar).
       const mensaje = rechazo ? (error.mensajeUsuario ?? mensajeError.rechazo) : mensajeError.otro;
       res.status(rechazo ? 422 : 502).json({ error: mensaje });
@@ -188,10 +189,15 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       if (!frente || !costado) {
         return res.status(400).json({ error: 'Mandá las dos fotos (frente y costado) en JPEG o PNG, de hasta 2 MB cada una' });
       }
-      await conUsoDiario(req, res, 'grasa', async () => leerResultadoGrasa((await ia.estimarGrasa(frente, costado)).datos), {
-        rechazo: MENSAJES_ERROR.rechazoGrasa,
-        otro: MENSAJES_ERROR.grasa,
-      });
+      // Las fotos rechazadas (desnudez, menor, sin persona…) cuentan como intento del mes.
+      await conUsoDiario(
+        req,
+        res,
+        'grasa',
+        async () => leerResultadoGrasa((await ia.estimarGrasa(frente, costado)).datos),
+        { rechazo: MENSAJES_ERROR.rechazoGrasa, otro: MENSAJES_ERROR.grasa },
+        { contarRechazos: true },
+      );
     },
   );
 
