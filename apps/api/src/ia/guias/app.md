@@ -60,3 +60,4 @@ Esto no sale de las fuentes del manual: es lo que hace la app, para que puedas c
 - El celu guarda el diario de comidas y el agua de los últimos 120 días, y la copia guarda lo mismo.
 - En Perfil › Tu cuenta se cierra la sesión (los datos quedan en el celu) o se borra la cuenta (se borra todo lo del servidor).
 - No conocés la cuenta ni la copia del usuario: si pregunta si su copia está al día, que lo mire en Perfil › Tu cuenta.
+- **Premium** se ve en Perfil › Suscripción. Ahí está **Restaurar compras**, para recuperarlo en un celu nuevo o después de reinstalar (con la misma cuenta de Google Play o de la App Store). Con una cuenta de la app, el Premium queda atado a ella. El pago y la baja los maneja la tienda, no la app.
