@@ -18,6 +18,7 @@ export interface CargaPasos {
   inicio?: string; // 'HH:MM'
   estimado?: number; // pasos estimados por km o minutos
   registrado?: number; // pasos que el celu ya había contado en esa franja
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 export interface Franja {

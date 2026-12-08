@@ -1,6 +1,7 @@
 // Alimentos: las comidas caseras (JSON local con valores de USDA FoodData Central) y los
 // productos envasados de Open Food Facts. Los valores son siempre cada 100 g.
 import caseras from '../../data/alimentosCaseros.json';
+import { leerModificado } from '../modificado';
 
 export interface Nutrientes {
   kcal: number;
@@ -47,6 +48,7 @@ export interface Alimento extends Nutrientes {
   // Si los valores son del alimento crudo o cocido: sólo en los que cambian mucho de peso al cocinarse
   // (ver coccion.ts). Las caseras lo traen de la base; en los demás se deduce del nombre.
   estado?: EstadoCoccion;
+  modificado?: string; // ISO: la última vez que se cambió (los propios y favoritos van a la copia en la nube)
 }
 
 export type EstadoCoccion = 'crudo' | 'cocido';
@@ -377,7 +379,7 @@ export function leerAlimento(x: unknown): Alimento | null {
     // Los valores se recalculan de los ingredientes. Si se rompieron, queda un alimento aproximado con los
     // valores que tenía: lo cargado y los totales del día no cambian.
     const ingredientes = leerIngredientes(a.ingredientes);
-    if (ingredientes) return crearPlato({ id: a.id, nombre: a.nombre, fuente, ingredientes });
+    if (ingredientes) return { ...crearPlato({ id: a.id, nombre: a.nombre, fuente, ingredientes }), ...leerModificado(a.modificado) };
   }
   return {
     id: a.id,
@@ -394,5 +396,6 @@ export function leerAlimento(x: unknown): Alimento | null {
     fuente,
     ...densidadYLiquido(a.densidad, a.liquido),
     ...estadoValido(a.estado),
+    ...leerModificado(a.modificado),
   };
 }
