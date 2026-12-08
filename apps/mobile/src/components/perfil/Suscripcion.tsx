@@ -1,10 +1,12 @@
 // Perfil › Suscripción: el plan (Premium sale del entitlement de RevenueCat), probar Premium (el paywall) y
-// "Restaurar compras". Sin compras en este build (sin key), solo el plan.
+// "Restaurar compras". Sin compras en este build (sin key), solo el plan. Abajo, los términos y la privacidad.
+import * as Linking from 'expo-linking';
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePremium } from '../../estado/Premium';
 import { MENSAJES_RESTAURAR } from '../../lib/compras/compras';
+import { URL_PRIVACIDAD, URL_TERMINOS } from '../../lib/cuenta/entrar';
 import { colores, espacios, radios } from '../../theme/tema';
 
 export function Suscripcion() {
@@ -50,6 +52,15 @@ export function Suscripcion() {
           {mensaje}
         </Text>
       )}
+      <View style={styles.legales}>
+        <Pressable onPress={() => Linking.openURL(URL_TERMINOS).catch(() => {})} hitSlop={8} accessibilityRole="link">
+          <Text style={styles.textoLegal}>Términos</Text>
+        </Pressable>
+        <Text style={styles.textoLegal}>·</Text>
+        <Pressable onPress={() => Linking.openURL(URL_PRIVACIDAD).catch(() => {})} hitSlop={8} accessibilityRole="link">
+          <Text style={styles.textoLegal}>Privacidad</Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -72,4 +83,6 @@ const styles = StyleSheet.create({
   restaurar: { flexDirection: 'row', alignItems: 'center', gap: espacios.s, paddingVertical: espacios.xs },
   textoRestaurar: { color: colores.textoSecundario, fontSize: 14, fontWeight: '700', textDecorationLine: 'underline' },
   mensaje: { color: colores.texto, fontSize: 13, lineHeight: 19 },
+  legales: { flexDirection: 'row', alignItems: 'center', gap: espacios.s },
+  textoLegal: { color: colores.textoSecundario, fontSize: 13 },
 });

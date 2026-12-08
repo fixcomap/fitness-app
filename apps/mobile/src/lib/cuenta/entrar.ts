@@ -4,6 +4,7 @@ import { ErrorApi } from '../api';
 
 export const SEGUNDOS_REENVIO = 60;
 export const URL_PRIVACIDAD = 'https://fixcomap.com/unamas/privacidad/';
+export const URL_TERMINOS = 'https://fixcomap.com/unamas/terminos/';
 export const LARGO_CODIGO = 6;
 
 export const MENSAJES_ENTRAR = {
