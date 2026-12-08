@@ -202,6 +202,11 @@ function crearProveedorFalso() {
       ];
       return { datos: { items }, uso: USO, modelo: 'falso' };
     },
+    // Comida por voz: lo mismo que la foto, salvo que el texto no hable de comida (lista vacía).
+    async analizarTexto(texto) {
+      if (!/\p{L}{3,}/u.test(texto)) return { datos: { items: [] }, uso: USO, modelo: 'falso' };
+      return this.analizarFoto();
+    },
     async leerTabla() {
       return { datos: TABLA, uso: USO, modelo: 'falso' };
     },

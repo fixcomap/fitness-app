@@ -11,6 +11,7 @@ interface MenuAgregarProps {
   onBuscar: (comida: Comida) => void;
   onEscanear: (comida: Comida) => void;
   onFoto: (comida: Comida) => void;
+  onVoz: (comida: Comida) => void; // decir lo que comió (dictado del teclado), premium como la foto
   onManual: (comida: Comida) => void;
   // Foto con IA: premium, con el mismo desbloqueo de desarrollo que el coach (useCoachHabilitado).
   fotoHabilitada: boolean;
@@ -26,6 +27,7 @@ export function MenuAgregar({
   onBuscar,
   onEscanear,
   onFoto,
+  onVoz,
   onManual,
   fotoHabilitada,
   onDesbloquearDev,
@@ -75,6 +77,17 @@ export function MenuAgregar({
             icono="camera-outline"
             titulo="Foto con IA"
             detalle={onDesbloquearDev ? 'Con Premium · tocá para desbloquear (solo desarrollo)' : 'Con Premium'}
+            bloqueada
+            onPress={onDesbloquearDev ?? undefined}
+          />
+        )}
+        {fotoHabilitada ? (
+          <Opcion icono="mic-outline" titulo="Decilo con IA" detalle="Contá qué comiste y cuánto" onPress={elegir(onVoz)} />
+        ) : (
+          <Opcion
+            icono="mic-outline"
+            titulo="Decilo con IA"
+            detalle="Con Premium"
             bloqueada
             onPress={onDesbloquearDev ?? undefined}
           />

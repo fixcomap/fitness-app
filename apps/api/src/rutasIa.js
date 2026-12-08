@@ -16,10 +16,18 @@ const MAXIMO_FOTO = '2mb';
 // El contexto del coach trae el perfil, el resumen de la semana y las rutinas (el catálogo lo pone la API).
 const MAXIMO_COACH = '100kb';
 const esquemaComida = z.enum(COMIDAS).optional();
+// Comida por voz: lo que dictó el usuario, de 1 a 500 caracteres.
+const LARGO_TEXTO = { minimo: 1, maximo: 500 };
+const esquemaPedidoTexto = z.object({
+  texto: z.string().trim().min(LARGO_TEXTO.minimo).max(LARGO_TEXTO.maximo),
+  comida: z.enum(COMIDAS).nullish(),
+});
 const MENSAJE_NO_JPEG_NI_PNG = 'Mandá la foto como JPEG o PNG (Content-Type: image/jpeg o image/png)';
 
 const MENSAJES_ERROR = {
   foto: 'No pudimos analizar la foto, probá de nuevo en un momento',
+  texto: 'No pudimos entender lo que comiste, probá de nuevo en un momento',
+  rechazoTexto: 'No pudimos entender lo que comiste. Probá decirlo de otra forma',
   rechazoFoto: 'No pudimos analizar esta foto. Probá con otra',
   tabla: 'No pudimos leer la tabla, probá de nuevo en un momento',
   rechazoTabla: 'No pudimos leer esta foto. Probá con otra',
@@ -111,6 +119,30 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       otro: MENSAJES_ERROR.tabla,
     });
   });
+
+  // Comida por voz: lo que el usuario dictó con el teclado del celu. Misma respuesta que la foto y el mismo
+  // límite diario (cuenta como una foto).
+  router.post(
+    '/comida/texto',
+    limitadorIa,
+    exigirDispositivo,
+    iaDisponible,
+    express.json({ limit: '10kb' }),
+    async (req, res) => {
+      const pedido = esquemaPedidoTexto.safeParse(req.body);
+      if (!pedido.success) {
+        return res.status(400).json({ error: `Mandá lo que comiste, de ${LARGO_TEXTO.minimo} a ${LARGO_TEXTO.maximo} caracteres` });
+      }
+      const { texto, comida } = pedido.data;
+      await conUsoDiario(
+        req,
+        res,
+        'fotos',
+        async () => leerResultadoFoto((await ia.analizarTexto(texto, { comida: comida ?? null })).datos),
+        { rechazo: MENSAJES_ERROR.rechazoTexto, otro: MENSAJES_ERROR.texto },
+      );
+    },
+  );
 
   router.post(
     '/coach',

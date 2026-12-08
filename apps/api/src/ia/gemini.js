@@ -4,11 +4,13 @@ const {
   SISTEMA_COACH,
   SISTEMA_CONSEJO,
   SISTEMA_FOTO,
+  SISTEMA_TEXTO,
   SISTEMA_TABLA,
   TEXTO_TABLA,
   MANUAL_COACH,
   contextoCoach,
   textoFoto,
+  textoTexto,
 } = require('./prompts');
 const { TEXTO_CASEROS } = require('./caseros');
 const { PEDIDO_CONSEJO, contextoConsejo } = require('./consejo');
@@ -80,6 +82,10 @@ function crearProveedorGemini({ cliente, modeloFoto, modeloCoach, nombre = 'gemi
       ];
       // Instrucciones y lista de caseros fijas: Gemini reusa el prefijo repetido.
       return pedir(modeloFoto, `${SISTEMA_FOTO}\n\n${TEXTO_CASEROS}`, contents, esquemaSalidaFoto);
+    },
+    analizarTexto(texto, { comida = null } = {}) {
+      const contents = [{ role: 'user', parts: [{ text: textoTexto(texto, comida) }] }];
+      return pedir(modeloFoto, `${SISTEMA_TEXTO}\n\n${TEXTO_CASEROS}`, contents, esquemaSalidaFoto);
     },
     leerTabla(imagen) {
       const contents = [
