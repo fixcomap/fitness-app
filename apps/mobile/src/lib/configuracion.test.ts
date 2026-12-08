@@ -1,4 +1,4 @@
-import { CONFIGURACION_POR_DEFECTO, leerConfiguracion, validarMetaPasos } from './configuracion';
+import { CONFIGURACION_POR_DEFECTO, configuracionUsuarioNuevo, leerConfiguracion, validarMetaPasos } from './configuracion';
 
 test('la meta de pasos por defecto es 10.000, el peso se ve en Inicio y el recordatorio está apagado', () => {
   expect(CONFIGURACION_POR_DEFECTO.metaPasos).toBe(10000);
@@ -54,7 +54,15 @@ describe('leerConfiguracion', () => {
     expect(leerConfiguracion({ mostrarPesoEnInicio: 'no' }).mostrarPesoEnInicio).toBe(true);
   });
 
-  test('el agua se registra por defecto; se puede apagar', () => {
+  test('usuario nuevo: "Registrar el agua" apagado; si ya tenía un valor guardado, se respeta', () => {
+    expect(configuracionUsuarioNuevo(null).registrarAgua).toBe(false);
+    expect(configuracionUsuarioNuevo({ metaPasos: 8000 })).toEqual({ ...CONFIGURACION_POR_DEFECTO, metaPasos: 8000, registrarAgua: false });
+    expect(configuracionUsuarioNuevo({ registrarAgua: true }).registrarAgua).toBe(true);
+    expect(configuracionUsuarioNuevo({ registrarAgua: false }).registrarAgua).toBe(false);
+    expect(configuracionUsuarioNuevo({ registrarAgua: 'no' }).registrarAgua).toBe(false);
+  });
+
+  test('a los que ya usaban la app no se les cambia: sin el campo guardado, queda prendido; se puede apagar', () => {
     expect(CONFIGURACION_POR_DEFECTO.registrarAgua).toBe(true);
     expect(leerConfiguracion({ registrarAgua: false }).registrarAgua).toBe(false);
     expect(leerConfiguracion({ registrarAgua: 'no' }).registrarAgua).toBe(true);

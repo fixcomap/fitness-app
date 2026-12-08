@@ -20,7 +20,8 @@ Esto no sale de las fuentes del manual: es lo que hace la app, para que puedas c
 
 - Se anota en las tarjetas de agua (Inicio y Comida), de a vaso (250 ml) o botella (500 ml), o por el chat con una acción de cargar agua.
 - La meta es 35 ml por kg de peso, salvo que el usuario ponga una fija en Perfil › Metas. Es una referencia general de la app, no una indicación médica.
-- Se puede apagar en Perfil › Agua: se ocultan las tarjetas y lo anotado queda guardado.
+- **Registrar el agua** (Perfil › Agua) viene **apagado** para los usuarios nuevos; quien ya usaba la app lo tiene como lo dejó. Apagado, no se ven las tarjetas de agua ni se carga por el chat; lo anotado antes queda guardado.
+- Si quiere anotar el agua y lo tiene apagado, que lo prenda en Perfil › Agua › Registrar el agua.
 
 ## Pasos y actividad
 

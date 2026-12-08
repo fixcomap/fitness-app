@@ -12,7 +12,7 @@ import { leerFavoritosGuardados } from './comida/favoritos';
 import { leerProductosGuardados } from './comida/openFoodFacts';
 import { leerPropiosGuardados } from './comida/propios';
 import { leerAguaGuardada, type TomaAgua } from './agua';
-import { leerConfiguracion, type Configuracion } from './configuracion';
+import { configuracionUsuarioNuevo, leerConfiguracion, type Configuracion } from './configuracion';
 import { leerMedicionesGuardadas, type MedicionCuerpo } from './grasaCorporal';
 import { leerEstimacionesFoto, type EstimacionFoto } from './grasaFoto';
 import { leerPerfilGuardado, type PerfilUsuario } from './perfil';
@@ -80,6 +80,11 @@ export async function guardarCargas(cargas: readonly CargaPasos[]): Promise<void
 
 export async function leerConfiguracionGuardada(): Promise<Configuracion> {
   return leerConfiguracion(await leerJson(CLAVE_CONFIGURACION));
+}
+
+// Al terminar el onboarding por primera vez: la configuración de un usuario nuevo (el agua, apagada).
+export async function prepararConfiguracionNueva(): Promise<void> {
+  await guardarConfiguracion(configuracionUsuarioNuevo(await leerJson(CLAVE_CONFIGURACION)));
 }
 
 export async function guardarConfiguracion(config: Configuracion): Promise<void> {
