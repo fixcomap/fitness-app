@@ -164,7 +164,7 @@ function Contenido({
         <View style={styles.flex}>
           <Text style={styles.titulo}>{alimento.nombre}</Text>
           <Text style={styles.subtitulo}>{subtituloAlimento(alimento)}</Text>
-          <SelloSinTacc alimento={alimento} />
+          <SelloSinTacc alimento={alimento} conAclaracion />
         </View>
         <BotonFavorito alimento={alimento} />
         <Pressable

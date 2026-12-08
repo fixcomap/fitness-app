@@ -8,8 +8,8 @@ import type { FilaBuscador } from './openFoodFacts';
 const CODIGOS = new Set<string>((sinTaccJson as { codigos: string[] }).codigos);
 
 export const TEXTO_SIN_TACC = 'Sin TACC';
-export const AVISO_SIN_TACC =
-  'Solo marcamos los productos que Open Food Facts indica sin gluten (etiqueta "Sin TACC" o "No gluten"). Revisá siempre el envase.';
+// La aclaración va en el producto y una vez arriba del filtro. Nunca decir "apto celíacos": el dato no es oficial.
+export const AVISO_SIN_TACC = 'Según los datos de Open Food Facts. Confirmá el logo Sin TACC en el envase.';
 
 export const esSinTacc = (alimento: Pick<Alimento, 'origen' | 'codigo'>): boolean =>
   alimento.origen === 'envasado' && !!alimento.codigo && CODIGOS.has(alimento.codigo);
