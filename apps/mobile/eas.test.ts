@@ -8,6 +8,7 @@ const PERMITIDOS = ['preview', 'development'];
 
 interface Perfil {
   extends?: string;
+  environment?: string;
   env?: Record<string, string>;
 }
 
@@ -78,5 +79,21 @@ describe('el control detecta los casos prohibidos', () => {
   test('un "extends" circular o a un perfil que no existe hace fallar el test', () => {
     expect(() => perfilesConPremiumPrueba({ ...base, a: { extends: 'b' }, b: { extends: 'a' } })).toThrow('circular');
     expect(() => perfilesConPremiumPrueba({ ...base, a: { extends: 'nada' } })).toThrow('no existe');
+  });
+});
+
+// Las keys de RevenueCat van en las variables de entorno de EAS (development, preview, production), no en
+// eas.json, que está en el repo. Cada perfil usa el environment de su nombre.
+describe('eas.json: RevenueCat', () => {
+  test('ningún perfil tiene keys de RevenueCat escritas', () => {
+    for (const nombre of Object.keys(perfiles)) {
+      expect(Object.keys(envEfectivo(perfiles, nombre)).filter((v) => v.includes('REVENUECAT'))).toEqual([]);
+    }
+  });
+
+  test('cada perfil usa el environment de EAS de su nombre (la key del Test Store solo está en development)', () => {
+    expect(perfiles.development.environment).toBe('development');
+    expect(perfiles.preview.environment).toBe('preview');
+    expect(perfiles.production.environment).toBe('production');
   });
 });

@@ -35,3 +35,8 @@ test('grasa con foto: Premium, solo mayores de 18, sin ropa nunca, fotos que no 
 test('la guía de la app no tiene datos de nutrición con fuente (esos van en el manual)', () => {
   assert.doesNotMatch(GUIA_APP, /\((ISSN|IUSCA|ACSM|OMS|AASM|Libro)\b/);
 });
+
+test('premium: dónde se ve y cómo se restauran las compras', () => {
+  assert.match(GUIA_APP, /Perfil › Suscripción/);
+  assert.match(GUIA_APP, /Restaurar compras/);
+});

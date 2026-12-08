@@ -33,6 +33,7 @@ import {
   type MedicionCuerpo,
   type MedidasCuerpo,
 } from '../lib/grasaCorporal';
+import { detalleCandado } from '../lib/compras/compras';
 import { mostrarGrasaFoto, textoRangoFoto, type EstimacionFoto } from '../lib/grasaFoto';
 import { claveDia } from '../lib/pasosManuales';
 import { resumenPeso, textoKg } from '../lib/peso';
@@ -49,7 +50,7 @@ export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => 
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { mediciones, anotar, borrar, estimacionesFoto, borrarFoto } = useMedidas();
-  const { habilitado: premium, desbloquearDev } = useCoachHabilitado();
+  const { habilitado: premium, desbloquearDev, verPlanes } = useCoachHabilitado();
   const conFoto = mostrarGrasaFoto(perfil.edad);
   const ultimaFoto = conFoto ? estimacionesFoto[estimacionesFoto.length - 1] : undefined;
   const { pesos } = usePeso();
@@ -149,17 +150,17 @@ export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => 
             </Pressable>
           ) : (
             <Pressable
-              onPress={desbloquearDev ?? undefined}
-              disabled={!desbloquearDev}
+              onPress={verPlanes ?? desbloquearDev ?? undefined}
+              disabled={!verPlanes && !desbloquearDev}
               style={[styles.tarjetaFoto, styles.bloqueada]}
               accessibilityRole="button"
-              accessibilityState={{ disabled: !desbloquearDev }}
+              accessibilityState={{ disabled: !verPlanes && !desbloquearDev }}
             >
               <Ionicons name="camera-outline" size={22} color={colores.textoSecundario} />
               <View style={styles.flex}>
                 <Text style={styles.nombrePunto}>Estimar con foto</Text>
                 <Text style={styles.ayuda}>
-                  {desbloquearDev ? 'Con Premium · tocá para desbloquear (solo desarrollo)' : 'Con Premium'}
+                  {detalleCandado(!!verPlanes, !!desbloquearDev)}
                 </Text>
               </View>
               <Text style={styles.premium}>PREMIUM</Text>

@@ -10,6 +10,7 @@ import { AvisoIa, AVISO_TABLA } from '../AvisoIa';
 import { leerIdDispositivo } from '../../lib/almacenamiento';
 import { crearClienteApi } from '../../lib/api';
 import { prepararFoto } from '../../lib/comida/jpegFoto';
+import { detalleCandado } from '../../lib/compras/compras';
 import { errorTabla, SIN_TABLA, textoLeido, type TablaFoto } from '../../lib/comida/tablaFoto';
 import { colores, radios } from '../../theme/tema';
 
@@ -21,11 +22,12 @@ type Estado =
 interface FotoTablaProps {
   habilitada: boolean; // Premium (o el desbloqueo de desarrollo), como la foto del plato
   onDesbloquearDev: (() => void) | null; // solo en desarrollo
+  onVerPlanes?: (() => void) | null; // el paywall (null si este build no tiene compras)
   abrirCamara?: boolean; // se llegó tocando "Sacale foto a la tabla nutricional": abre la cámara de una
   onLeida: (tabla: TablaFoto) => void;
 }
 
-export function FotoTabla({ habilitada, onDesbloquearDev, abrirCamara = false, onLeida }: FotoTablaProps) {
+export function FotoTabla({ habilitada, onDesbloquearDev, onVerPlanes = null, abrirCamara = false, onLeida }: FotoTablaProps) {
   const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
   const [estado, setEstado] = useState<Estado>({ fase: 'elegir', aviso: null });
   const pedido = useRef<AbortController | null>(null);
@@ -77,17 +79,17 @@ export function FotoTabla({ habilitada, onDesbloquearDev, abrirCamara = false, o
   if (!habilitada) {
     return (
       <Pressable
-        onPress={onDesbloquearDev ?? undefined}
-        disabled={!onDesbloquearDev}
+        onPress={onVerPlanes ?? onDesbloquearDev ?? undefined}
+        disabled={!onVerPlanes && !onDesbloquearDev}
         style={[styles.tarjeta, styles.bloqueada]}
         accessibilityRole="button"
-        accessibilityState={{ disabled: !onDesbloquearDev }}
+        accessibilityState={{ disabled: !onVerPlanes && !onDesbloquearDev }}
       >
         <Ionicons name="camera-outline" size={22} color={colores.textoSecundario} />
         <View style={styles.flex}>
           <Text style={styles.titulo}>Sacale foto a la tabla nutricional</Text>
           <Text style={styles.texto}>
-            {onDesbloquearDev ? 'Con Premium · tocá para desbloquear (solo desarrollo)' : 'Con Premium'}
+            {detalleCandado(!!onVerPlanes, !!onDesbloquearDev)}
           </Text>
         </View>
         <Text style={styles.premium}>PREMIUM</Text>

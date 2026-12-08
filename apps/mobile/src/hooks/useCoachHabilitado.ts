@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react';
 
-import { usePerfilActual } from '../estado/Perfil';
+import { usePremium } from '../estado/Premium';
 import { guardarDesbloqueoDev, leerDesbloqueoDev } from '../lib/almacenamiento';
 import { coachHabilitado } from '../lib/coach/chat';
 
@@ -22,8 +22,14 @@ function suscribir(oyente: () => void) {
   };
 }
 
-export function useCoachHabilitado(): { habilitado: boolean; desbloquearDev: (() => void) | null } {
-  const { esPremium } = usePerfilActual();
+// habilitado: Premium (el entitlement de RevenueCat), el Premium de prueba o el desbloqueo de desarrollo.
+// verPlanes: abre el paywall (null si este build no tiene compras).
+export function useCoachHabilitado(): {
+  habilitado: boolean;
+  desbloquearDev: (() => void) | null;
+  verPlanes: (() => void) | null;
+} {
+  const { esPremium, verPlanes } = usePremium();
   const desbloqueoDev = useSyncExternalStore(suscribir, () => desbloqueado);
 
   useEffect(() => {
@@ -37,5 +43,9 @@ export function useCoachHabilitado(): { habilitado: boolean; desbloquearDev: (()
     guardarDesbloqueoDev(true).catch(() => {});
   }, []);
 
-  return { habilitado: coachHabilitado(esPremium, desbloqueoDev), desbloquearDev: __DEV__ ? desbloquear : null };
+  return {
+    habilitado: coachHabilitado(esPremium, desbloqueoDev),
+    desbloquearDev: __DEV__ ? desbloquear : null,
+    verPlanes,
+  };
 }

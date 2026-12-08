@@ -61,7 +61,7 @@ export function CrearAlimentoScreen({
 }: CrearAlimentoScreenProps) {
   const insets = useSafeAreaInsets();
   const { crearPropio, agregar } = useComidas();
-  const { habilitado: fotoHabilitada, desbloquearDev } = useCoachHabilitado();
+  const { habilitado: fotoHabilitada, desbloquearDev, verPlanes } = useCoachHabilitado();
   const [borrador, setBorrador] = useState<BorradorAlimento>({
     ...BORRADOR_ALIMENTO_VACIO,
     nombre: nombreInicial,
@@ -131,6 +131,7 @@ export function CrearAlimentoScreen({
         <FotoTabla
           habilitada={fotoHabilitada}
           onDesbloquearDev={desbloquearDev}
+          onVerPlanes={verPlanes}
           abrirCamara={conFoto}
           onLeida={leida}
         />

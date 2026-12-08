@@ -7,6 +7,7 @@ import { useEntreno } from '../estado/Entreno';
 import { EditarRutinaScreen } from '../screens/EditarRutinaScreen';
 import { CuentaScreen } from '../screens/CuentaScreen';
 import { EntrarScreen } from '../screens/EntrarScreen';
+import { OfrecerCuenta } from '../components/cuenta/OfrecerCuenta';
 import { MedidasScreen } from '../screens/MedidasScreen';
 import { GrasaFotoScreen } from '../screens/GrasaFotoScreen';
 import { PerfilScreen } from '../screens/PerfilScreen';
@@ -182,6 +183,16 @@ function TuSemanaRuta({ navigation }: NativeStackScreenProps<RaizParamList, 'TuS
 }
 
 export function Raiz() {
+  return (
+    <>
+      <RaizNavegador />
+      {/* Después de comprar Premium sin cuenta. */}
+      <OfrecerCuenta />
+    </>
+  );
+}
+
+function RaizNavegador() {
   return (
     <Stack.Navigator
       screenOptions={{

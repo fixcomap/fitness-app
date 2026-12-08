@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NOMBRE_COMIDA, type Comida } from '../../lib/comida/diario';
+import { detalleCandado } from '../../lib/compras/compras';
 import { colores, radios } from '../../theme/tema';
 
 interface MenuAgregarProps {
@@ -16,6 +17,7 @@ interface MenuAgregarProps {
   // Foto con IA: premium, con el mismo desbloqueo de desarrollo que el coach (useCoachHabilitado).
   fotoHabilitada: boolean;
   onDesbloquearDev: (() => void) | null; // solo en desarrollo
+  onVerPlanes: (() => void) | null; // el paywall (null si este build no tiene compras)
   onCerrar: () => void;
   // iOS: el menú terminó de cerrarse (otro modal recién se puede abrir después).
   onCerrado?: () => void;
@@ -31,6 +33,7 @@ export function MenuAgregar({
   onManual,
   fotoHabilitada,
   onDesbloquearDev,
+  onVerPlanes,
   onCerrar,
   onCerrado,
 }: MenuAgregarProps) {
@@ -40,6 +43,13 @@ export function MenuAgregar({
     onCerrar();
     accion(comida);
   };
+  // Con compras, el candado abre el paywall (cerrando antes el menú); si no, el desbloqueo de desarrollo.
+  const candado = onVerPlanes
+    ? () => {
+        onCerrar();
+        onVerPlanes();
+      }
+    : (onDesbloquearDev ?? undefined);
   return (
     <Modal
       visible={comida !== null}
@@ -76,9 +86,9 @@ export function MenuAgregar({
           <Opcion
             icono="camera-outline"
             titulo="Foto con IA"
-            detalle={onDesbloquearDev ? 'Con Premium · tocá para desbloquear (solo desarrollo)' : 'Con Premium'}
+            detalle={detalleCandado(!!onVerPlanes, !!onDesbloquearDev)}
             bloqueada
-            onPress={onDesbloquearDev ?? undefined}
+            onPress={candado}
           />
         )}
         {fotoHabilitada ? (
@@ -87,9 +97,9 @@ export function MenuAgregar({
           <Opcion
             icono="mic-outline"
             titulo="Decilo con IA"
-            detalle="Con Premium"
+            detalle={detalleCandado(!!onVerPlanes, false)}
             bloqueada
-            onPress={onDesbloquearDev ?? undefined}
+            onPress={candado}
           />
         )}
       </View>

@@ -15,6 +15,7 @@ import { ProveedorEntreno } from './src/estado/Entreno';
 import { ProveedorMedidas } from './src/estado/Medidas';
 import { ProveedorPerfil, usePerfil } from './src/estado/Perfil';
 import { ProveedorPeso } from './src/estado/Peso';
+import { ProveedorPremium } from './src/estado/Premium';
 import { ProveedorReinicio } from './src/estado/Reinicio';
 import { Raiz } from './src/navigation/Raiz';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
@@ -66,13 +67,15 @@ export default function App() {
       <ErrorBoundary>
         <ProveedorReinicio>
           <ProveedorCuenta>
-            <ProveedorCopia>
-              <ProveedorPerfil>
-                <Puerta />
-              </ProveedorPerfil>
-              {/* Al entrar con una cuenta que ya tiene copia en la nube. */}
-              <TraerDatos />
-            </ProveedorCopia>
+            <ProveedorPremium>
+              <ProveedorCopia>
+                <ProveedorPerfil>
+                  <Puerta />
+                </ProveedorPerfil>
+                {/* Al entrar con una cuenta que ya tiene copia en la nube. */}
+                <TraerDatos />
+              </ProveedorCopia>
+            </ProveedorPremium>
           </ProveedorCuenta>
         </ProveedorReinicio>
       </ErrorBoundary>
