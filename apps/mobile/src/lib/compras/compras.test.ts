@@ -41,8 +41,13 @@ describe('keyCompras', () => {
   });
 });
 
-test('tienePremium: solo con el entitlement "premium" activo', () => {
+test('el entitlement se llama "Premium", con mayúscula, como en RevenueCat', () => {
+  expect(ENTITLEMENT_PREMIUM).toBe('Premium');
+});
+
+test('tienePremium: solo con el entitlement "Premium" activo (distingue mayúsculas)', () => {
   expect(tienePremium(conPremium)).toBe(true);
+  expect(tienePremium({ entitlements: { active: { premium: {} }, all: {} } } as never)).toBe(false);
   expect(tienePremium(sinPremium)).toBe(false);
   expect(tienePremium({ entitlements: { active: { otro: {} }, all: {} } } as never)).toBe(false);
   expect(tienePremium(null)).toBe(false);
@@ -116,10 +121,10 @@ describe('crearCompras', () => {
     expect(await crearCompras(sdkFalso({ falla: true }).modulo, null).conCuenta('cuenta-1')).toBeNull();
   });
 
-  test('verPlanes: abre el paywall si falta el entitlement "premium"', async () => {
+  test('verPlanes: abre el paywall si falta el entitlement "Premium"', async () => {
     const paywall = paywallFalso('PURCHASED');
     expect(await crearCompras(sdkFalso().modulo, paywall).verPlanes()).toBe('PURCHASED');
-    expect(paywall.presentPaywallIfNeeded).toHaveBeenCalledWith({ requiredEntitlementIdentifier: 'premium' });
+    expect(paywall.presentPaywallIfNeeded).toHaveBeenCalledWith({ requiredEntitlementIdentifier: 'Premium' });
     expect(await crearCompras(sdkFalso().modulo, null).verPlanes()).toBe('sin-paywall');
     expect(await crearCompras(sdkFalso().modulo, paywallFalso(new Error('x'))).verPlanes()).toBe('ERROR');
     expect(await crearCompras(sdkFalso().modulo, paywallFalso('RARO')).verPlanes()).toBe('ERROR');
