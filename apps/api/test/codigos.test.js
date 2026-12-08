@@ -95,6 +95,49 @@ test('mail con Resend: sin cupo (429) o cualquier otra falla, con su tipo', asyn
   );
 });
 
+test('mail con Resend: el error lleva el name y el message de Resend, sin direcciones ni la clave', async () => {
+  const clave = 're_secreta_123';
+  const con = (cuerpo) =>
+    crearMailer(
+      { proveedor: 'resend', clave, remitente: 'UnaMás <codigo@mail.fixcomap.com>' },
+      { fetch: async () => ({ ok: false, status: 403, json: cuerpo }) },
+    ).enviarCodigo(ANA, '123456');
+
+  await assert.rejects(
+    con(async () => ({
+      statusCode: 403,
+      name: 'validation_error',
+      message: 'The mail.fixcomap.com domain is not verified. Please, add and verify your domain.',
+    })),
+    (e) =>
+      e.tipo === 'falla' &&
+      e.message ===
+        'Resend respondió 403: validation_error: The mail.fixcomap.com domain is not verified. Please, add and verify your domain.',
+  );
+  await assert.rejects(
+    con(async () => ({
+      name: 'validation_error',
+      message: `You can only send testing emails to your own email address (${ANA}). Key ${clave}, from codigo@mail.fixcomap.com`,
+    })),
+    (e) =>
+      e.message.includes('validation_error: You can only send testing emails') &&
+      e.message.includes('([email])') &&
+      !e.message.includes(ANA) &&
+      !e.message.includes('codigo@') &&
+      !e.message.includes(clave) &&
+      !e.message.includes('123456'),
+  );
+  // Si el cuerpo no es JSON, queda solo el estado.
+  await assert.rejects(
+    con(async () => {
+      throw new SyntaxError('no es JSON');
+    }),
+    (e) => e.message === 'Resend respondió 403',
+  );
+  // Un message larguísimo se corta.
+  await assert.rejects(con(async () => ({ name: 'x', message: 'a'.repeat(1000) })), (e) => e.message.length < 350);
+});
+
 test('mail por consola (desarrollo): lo muestra en la terminal; sin proveedor no hay mailer', async () => {
   const lineas = [];
   await crearMailer({ proveedor: 'consola' }, { log: (l) => lineas.push(l) }).enviarCodigo(ANA, '123456');

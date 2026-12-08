@@ -55,9 +55,32 @@ function crearMailer(config, { fetch: pedir = fetch, log = console.log } = {}) {
       }
       if (res.ok) return;
       if (res.status === 429) throw new ErrorMail('sinCupo', 'Resend: sin cupo de mails');
-      throw new ErrorMail('falla', `Resend respondió ${res.status}`);
+      const detalle = await detalleError(res, config.clave);
+      throw new ErrorMail('falla', `Resend respondió ${res.status}${detalle ? `: ${detalle}` : ''}`);
     },
   };
+}
+
+const MAX_DETALLE = 300;
+
+// El name y el message del error de Resend ({ statusCode, name, message }), para el log. Sin direcciones de mail
+// (el message puede traer la del destinatario o la del remitente) ni la clave. '' si el cuerpo no es ese JSON.
+async function detalleError(res, clave) {
+  let cuerpo;
+  try {
+    cuerpo = await res.json();
+  } catch {
+    return '';
+  }
+  const texto = (v) => (typeof v === 'string' ? v : '');
+  const detalle = [texto(cuerpo?.name), texto(cuerpo?.message)].filter(Boolean).join(': ');
+  return limpiar(detalle, clave).slice(0, MAX_DETALLE);
+}
+
+function limpiar(texto, clave) {
+  let limpio = texto.replace(/[^\s<>()"',;:]+@[^\s<>()"',;:]+/g, '[email]').replace(/\bre_[A-Za-z0-9_]+/g, '[clave]');
+  if (clave) limpio = limpio.split(clave).join('[clave]');
+  return limpio;
 }
 
 module.exports = { URL_RESEND, ErrorMail, textoMail, crearMailer };
