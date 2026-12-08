@@ -48,6 +48,16 @@ describe('Android con Health Connect', () => {
     expect(aviso?.texto).toContain('Health Connect');
     expect(aviso?.texto).toContain('Play Store');
   });
+
+  test('no disponible: dice que además hace falta una app que cuente los pasos y los guarde en Health Connect', () => {
+    const texto = avisoPara('no-disponible', 'android')?.texto ?? '';
+    expect(texto).toContain('una app que cuente tus pasos y los guarde ahí');
+    expect(texto).toContain('por ejemplo Google Fit');
+    expect(texto).toContain('a mano');
+    // En iPhone no aplica.
+    expect(avisoPara('no-disponible', 'ios')?.texto).not.toContain('Google Fit');
+    expect(avisoPara('no-disponible', 'ios', NOMBRE_APPLE_SALUD)?.texto).not.toContain('Google Fit');
+  });
 });
 
 test('iOS sigue con los textos del sensor de movimiento', () => {

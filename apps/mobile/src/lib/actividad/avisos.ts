@@ -55,8 +55,9 @@ export function avisoPara(estado: EstadoFuente, plataforma: string, fuente = '')
         icono: 'information-circle-outline',
         titulo: 'Este celu no nos pasa los pasos',
         texto: android
-          ? 'En Android leemos los pasos de Health Connect, y en este celu no está instalado o hay que actualizarlo ' +
-            'desde Play Store. Mientras tanto, cargá tus caminatas a mano y las sumamos.'
+          ? 'En Android leemos los pasos de Health Connect. Para que lleguen hacen falta dos cosas: Health Connect ' +
+            'instalado y al día (desde Play Store) y una app que cuente tus pasos y los guarde ahí, por ejemplo ' +
+            'Google Fit. Mientras tanto, cargá tus caminatas a mano y las sumamos.'
           : 'Tu celu no tiene el podómetro disponible. Cargá tus caminatas a mano y las sumamos.',
       };
     default:
