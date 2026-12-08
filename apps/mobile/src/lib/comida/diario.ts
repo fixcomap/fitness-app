@@ -14,6 +14,7 @@ import {
   type Nutrientes,
 } from './alimentos';
 import { conPorcionesDeCantidad, leerCantidad, nutrientesCantidad, sumarNutrientes, type Cantidad } from './porciones';
+import { leerModificado } from '../modificado';
 
 export const COMIDAS = ['desayuno', 'almuerzo', 'merienda', 'cena', 'snacks'] as const;
 export type Comida = (typeof COMIDAS)[number];
@@ -45,6 +46,7 @@ export interface RegistroComida {
   alimento: Alimento;
   cantidad: Cantidad;
   creado: string; // ISO
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 // Se guardan los últimos 120 días.
@@ -217,7 +219,7 @@ function leerRegistro(x: unknown): RegistroComida | null {
       ? ({ modo: 'gramos', gramos: gramosPlato(alimento.ingredientes) } as const)
       : alimento && leerCantidad(r.cantidad, alimento);
   if (!alimento || !cantidad) return null;
-  return { id: r.id, dia: r.dia, comida: r.comida as Comida, alimento, cantidad, creado: r.creado };
+  return { id: r.id, dia: r.dia, comida: r.comida as Comida, alimento, cantidad, creado: r.creado, ...leerModificado(r.modificado) };
 }
 
 // Lo guardado en el celu: se descartan los registros que no sean válidos.

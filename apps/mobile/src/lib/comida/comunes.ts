@@ -62,3 +62,8 @@ export function alimentoComun(c: ComunJson): Alimento {
 }
 
 export const ALIMENTOS_COMUNES: readonly Alimento[] = (comunesJson as ComunJson[]).map(alimentoComun);
+
+// Solo los verificados a mano con la etiqueta: los que la foto del plato usa como tabla.
+export const COMUNES_VERIFICADOS: readonly Alimento[] = (comunesJson as ComunJson[])
+  .filter((c) => c.verificado)
+  .map(alimentoComun);

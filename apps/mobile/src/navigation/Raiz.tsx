@@ -109,7 +109,7 @@ function BuscarAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizPa
       comida={comida}
       onVolver={() => navigation.goBack()}
       onEscanear={() => navigation.replace('EscanearCodigo', { dia, comida })}
-      onCrear={(datos) => navigation.navigate('CrearAlimento', { dia, comida, ...datos })}
+      onCrear={(datos, conFoto) => navigation.navigate('CrearAlimento', { dia, comida, ...datos, conFoto })}
     />
   );
 }
@@ -122,7 +122,7 @@ function EscanearCodigoRuta({ navigation, route }: NativeStackScreenProps<RaizPa
       comida={comida}
       onCerrar={() => navigation.goBack()}
       onBuscarPorNombre={() => navigation.replace('BuscarAlimento', { dia, comida })}
-      onCrear={(datos) => navigation.replace('CrearAlimento', { dia, comida, ...datos })}
+      onCrear={(datos, conFoto) => navigation.replace('CrearAlimento', { dia, comida, ...datos, conFoto })}
     />
   );
 }
@@ -141,9 +141,10 @@ function FotoComidaRuta({ navigation, route }: NativeStackScreenProps<RaizParamL
 }
 
 function CrearAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizParamList, 'CrearAlimento'>) {
-  const { dia, comida, nombre, marca, codigo } = route.params;
+  const { dia, comida, nombre, marca, codigo, conFoto } = route.params;
   return (
     <CrearAlimentoScreen
+      conFoto={conFoto}
       dia={dia}
       comida={comida}
       nombreInicial={nombre}

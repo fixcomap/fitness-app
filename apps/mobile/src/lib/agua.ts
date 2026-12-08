@@ -13,6 +13,7 @@ export interface TomaAgua {
   ml: number;
   creado: string; // ISO
   origen: OrigenAgua;
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 export const VASO_ML = 250;
