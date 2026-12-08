@@ -13,7 +13,7 @@ test('las migraciones se aplican en orden sobre una base vacía', async () => {
   const { rows } = await db.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`);
   assert.deepStrictEqual(
     rows.map((r) => r.tablename),
-    ['codigos_email', 'cuentas', 'envios_email', 'identidades', 'sesiones', 'uso_diario', 'usuarios'],
+    ['codigos_email', 'copia_secciones', 'cuentas', 'envios_email', 'identidades', 'sesiones', 'uso_diario', 'usuarios'],
   );
 });
 
@@ -66,4 +66,44 @@ test('códigos: uno vigente por email y sin intentos negativos', async () => {
   await db.query(sql, [Buffer.from('e'), Buffer.from('c'), 0]);
   await falla(db, sql, [Buffer.from('e'), Buffer.from('c2'), 0], /duplicate key/);
   await falla(db, sql, [Buffer.from('f'), Buffer.from('c'), -1], /check/);
+});
+
+// Una fila válida de la copia, para cambiarle lo que haga falta.
+const filaCopia = (cambios = {}) => {
+  const f = { cuenta: CUENTA, seccion: 'perfil', version: 1, datos: Buffer.from('cifrado'), iv: Buffer.alloc(12), clave: 1, ...cambios };
+  return [f.cuenta, f.seccion, f.version, f.datos, f.iv, f.clave, f.bytes ?? f.datos.length];
+};
+const SQL_COPIA = `INSERT INTO copia_secciones (cuenta, seccion, version, datos, iv, clave_version, bytes)
+  VALUES ($1, $2, $3, $4, $5, $6, $7)`;
+
+test('copia: una fila por cuenta y sección, con nombres de sección válidos', async () => {
+  const db = await baseMigrada();
+  await db.query('INSERT INTO cuentas (id) VALUES ($1), ($2)', [CUENTA, OTRA]);
+  await db.query(SQL_COPIA, filaCopia());
+  await db.query(SQL_COPIA, filaCopia({ cuenta: OTRA }));
+  await db.query(SQL_COPIA, filaCopia({ seccion: 'comidas:2026-12' }));
+  await falla(db, SQL_COPIA, filaCopia(), /duplicate key/);
+  for (const seccion of ['Perfil', 'comidas:2026-1', '../perfil', '', 'a'.repeat(31), 'comidas:2026-12:x']) {
+    await falla(db, SQL_COPIA, filaCopia({ seccion }), /check/);
+  }
+});
+
+test('copia: versión desde 1, IV de 12 bytes y bytes igual al largo de los datos', async () => {
+  const db = await baseMigrada();
+  await db.query('INSERT INTO cuentas (id) VALUES ($1)', [CUENTA]);
+  await falla(db, SQL_COPIA, filaCopia({ version: 0 }), /check/);
+  await falla(db, SQL_COPIA, filaCopia({ iv: Buffer.alloc(16) }), /check/);
+  await falla(db, SQL_COPIA, filaCopia({ clave: 0 }), /check/);
+  await falla(db, SQL_COPIA, filaCopia({ bytes: 1 }), /check/);
+  await falla(db, SQL_COPIA, filaCopia({ cuenta: OTRA }), /foreign key/);
+});
+
+test('borrar una cuenta borra su copia, y no la de otra', async () => {
+  const db = await baseMigrada();
+  await db.query('INSERT INTO cuentas (id) VALUES ($1), ($2)', [CUENTA, OTRA]);
+  await db.query(SQL_COPIA, filaCopia());
+  await db.query(SQL_COPIA, filaCopia({ cuenta: OTRA }));
+  await db.query('DELETE FROM cuentas WHERE id = $1', [CUENTA]);
+  const { rows } = await db.query('SELECT cuenta FROM copia_secciones');
+  assert.deepStrictEqual(rows.map((r) => r.cuenta), [OTRA]);
 });

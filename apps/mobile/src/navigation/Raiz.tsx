@@ -14,6 +14,7 @@ import { BuscarAlimentoScreen } from '../screens/BuscarAlimentoScreen';
 import { CrearAlimentoScreen } from '../screens/CrearAlimentoScreen';
 import { EscanearCodigoScreen } from '../screens/EscanearCodigoScreen';
 import { FotoComidaScreen } from '../screens/FotoComidaScreen';
+import { VozComidaScreen } from '../screens/VozComidaScreen';
 import { ResumenSesionScreen } from '../screens/ResumenSesionScreen';
 import { SesionArmadaScreen } from '../screens/SesionArmadaScreen';
 import { SesionEnCursoScreen } from '../screens/SesionEnCursoScreen';
@@ -109,7 +110,7 @@ function BuscarAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizPa
       comida={comida}
       onVolver={() => navigation.goBack()}
       onEscanear={() => navigation.replace('EscanearCodigo', { dia, comida })}
-      onCrear={(datos) => navigation.navigate('CrearAlimento', { dia, comida, ...datos })}
+      onCrear={(datos, conFoto) => navigation.navigate('CrearAlimento', { dia, comida, ...datos, conFoto })}
     />
   );
 }
@@ -122,7 +123,7 @@ function EscanearCodigoRuta({ navigation, route }: NativeStackScreenProps<RaizPa
       comida={comida}
       onCerrar={() => navigation.goBack()}
       onBuscarPorNombre={() => navigation.replace('BuscarAlimento', { dia, comida })}
-      onCrear={(datos) => navigation.replace('CrearAlimento', { dia, comida, ...datos })}
+      onCrear={(datos, conFoto) => navigation.replace('CrearAlimento', { dia, comida, ...datos, conFoto })}
     />
   );
 }
@@ -140,10 +141,18 @@ function FotoComidaRuta({ navigation, route }: NativeStackScreenProps<RaizParamL
   );
 }
 
+function VozComidaRuta({ navigation, route }: NativeStackScreenProps<RaizParamList, 'VozComida'>) {
+  const { dia, comida } = route.params;
+  return (
+    <VozComidaScreen dia={dia} comida={comida} onVolver={() => navigation.goBack()} onListo={() => navigation.popTo('Tabs')} />
+  );
+}
+
 function CrearAlimentoRuta({ navigation, route }: NativeStackScreenProps<RaizParamList, 'CrearAlimento'>) {
-  const { dia, comida, nombre, marca, codigo } = route.params;
+  const { dia, comida, nombre, marca, codigo, conFoto } = route.params;
   return (
     <CrearAlimentoScreen
+      conFoto={conFoto}
       dia={dia}
       comida={comida}
       nombreInicial={nombre}
@@ -208,6 +217,7 @@ export function Raiz() {
       <Stack.Screen name="TuSemana" component={TuSemanaRuta} options={{ headerShown: false }} />
       <Stack.Screen name="BuscarAlimento" component={BuscarAlimentoRuta} options={{ headerShown: false }} />
       <Stack.Screen name="FotoComida" component={FotoComidaRuta} options={{ headerShown: false }} />
+      <Stack.Screen name="VozComida" component={VozComidaRuta} options={{ headerShown: false }} />
       <Stack.Screen
         name="EscanearCodigo"
         component={EscanearCodigoRuta}

@@ -9,6 +9,7 @@ import { leerRespuestaConsejo, type Consejo, type PedidoConsejo } from './coach/
 import type { PedidoCoach } from './coach/contexto';
 import type { Comida } from './comida/diario';
 import { leerResultadoFoto, type ItemFoto } from './comida/respuestaFoto';
+import { leerRespuestaTabla, type TablaFoto } from './comida/respuestaTabla';
 
 export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? '';
 // El coach y la foto tardan unos segundos; con mala señal, un poco más.
@@ -110,6 +111,10 @@ export interface ClienteApi {
   // La foto ya en JPEG. comida: una pista para la IA (de qué comida del día es). Una lista vacía es que
   // no encontró comida en la foto.
   fotoComida: (foto: Blob, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
+  // Comida por voz: lo dictado con el teclado. Misma respuesta que la foto.
+  comidaDicha: (texto: string, comida: Comida | null, senal?: AbortSignal) => Promise<ItemFoto[]>;
+  // La foto de la tabla nutricional, ya en JPEG: los valores cada 100 g o 100 ml. null si no se pudo leer.
+  tablaNutricional: (foto: Blob, senal?: AbortSignal) => Promise<TablaFoto | null>;
   consejo: (pedido: PedidoConsejo, senal?: AbortSignal) => Promise<Consejo>;
   // "Borrar mis datos": borra lo que la API guarda de este dispositivo (DELETE /usuario).
   borrarUsuario: (senal?: AbortSignal) => Promise<void>;
@@ -117,7 +122,7 @@ export interface ClienteApi {
 
 // Lo que se manda: JSON (el coach), la foto tal cual (image/jpeg) o nada (GET y DELETE).
 export type Cuerpo = { json: unknown } | { jpeg: Blob } | null;
-export type Metodo = 'GET' | 'POST' | 'DELETE';
+export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 // conSesion: el pedido lleva "Authorization: Bearer <token>"; sin sesión no se manda (error 'sesion').
 export type Enviar = (
   metodo: Metodo,
@@ -189,6 +194,17 @@ export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
       const items = leerResultadoFoto(await enviar('POST', ruta, { jpeg: foto }, senal));
       if (!items) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
       return items;
+    },
+    async comidaDicha(texto, comida, senal) {
+      const json = { texto, ...(comida && { comida }) };
+      const items = leerResultadoFoto(await enviar('POST', '/comida/texto', { json }, senal));
+      if (!items) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
+      return items;
+    },
+    async tablaNutricional(foto, senal) {
+      const tabla = leerRespuestaTabla(await enviar('POST', '/comida/tabla', { jpeg: foto }, senal));
+      if (tabla === undefined) throw new ErrorApi('respuesta', MENSAJES.respuesta, 200);
+      return tabla;
     },
     async consejo(pedido, senal) {
       const consejo = leerRespuestaConsejo(await enviar('POST', '/coach/consejo', { json: pedido }, senal));

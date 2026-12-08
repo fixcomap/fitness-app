@@ -63,3 +63,13 @@ export function mensajeErrorEntrar(error: unknown): string {
 export function hayQuePedirOtro(error: unknown): boolean {
   return error instanceof ErrorApi && (error.motivo === 'agotado' || error.motivo === 'vencido');
 }
+
+// El error al entrar con Google en la API (token rechazado, sin email verificado, Google apagado…).
+export function mensajeErrorGoogle(error: unknown): string {
+  if (esConexion(error)) return MENSAJES_ENTRAR.sinConexion;
+  if (!(error instanceof ErrorApi)) return MENSAJES_ENTRAR.generico;
+  if (error.motivo) return error.message;
+  if (error.tipo === 'limite') return 'Probaste muchas veces seguidas. Esperá un minuto y probá de nuevo.';
+  if (error.tipo === 'no-disponible') return MENSAJES_ENTRAR.apagadas;
+  return MENSAJES_ENTRAR.generico;
+}

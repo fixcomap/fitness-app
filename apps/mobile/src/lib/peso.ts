@@ -18,6 +18,7 @@ export interface RegistroPeso {
   kg: number; // con un decimal
   origen: OrigenPeso;
   idExterno?: string; // el id en Apple Health o Health Connect
+  modificado?: string; // ISO: la última vez que se cambió (para juntar la copia en la nube)
 }
 
 export interface PuntoPeso {

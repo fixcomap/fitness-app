@@ -1,0 +1,27 @@
+// La guía de la app (src/ia/guias/app.md): lo que el coach sabe de la app, para que no prometa lo que no hace.
+const test = require('node:test');
+const assert = require('node:assert');
+const { GUIA_APP, MANUAL_COACH, MANUAL_FUENTES, SISTEMA_COACH } = require('../src/ia/prompts');
+
+test('el coach recibe el manual y, después, la guía de la app', () => {
+  assert.ok(MANUAL_COACH.startsWith(MANUAL_FUENTES));
+  assert.ok(MANUAL_COACH.endsWith(GUIA_APP));
+  assert.match(SISTEMA_COACH, /"Guía de la app"/);
+});
+
+test('cubre lo nuevo de la app', () => {
+  const temas = ['## Peso y su tendencia', '## Agua', '## Tu semana', '## Meta que se ajusta sola', '## Cargar comidas', '## Sin TACC', '## Cuenta y copia en la nube'];
+  for (const tema of temas) assert.ok(GUIA_APP.includes(tema), tema);
+  assert.match(GUIA_APP, /De la tabla/);
+});
+
+test('pone límites: no prometer, no cambiar la meta, no dar por seguro un sin TACC', () => {
+  assert.match(GUIA_APP, /no digas que la app lo hace/);
+  assert.match(GUIA_APP, /No prometas funciones nuevas/);
+  assert.match(GUIA_APP, /Nunca cambia la meta sola/);
+  assert.match(GUIA_APP, /No le digas que un producto es seguro para un celíaco/);
+});
+
+test('la guía de la app no tiene datos de nutrición con fuente (esos van en el manual)', () => {
+  assert.doesNotMatch(GUIA_APP, /\((ISSN|IUSCA|ACSM|OMS|AASM|Libro)\b/);
+});

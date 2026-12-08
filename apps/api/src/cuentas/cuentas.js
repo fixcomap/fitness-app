@@ -22,6 +22,34 @@ function crearCuentas(pool) {
       return rows[0];
     },
 
+    // La cuenta de un usuario de Google (ya verificado el token): la que ya tiene ese sub; si no, la del mismo
+    // email (verificado por Google), a la que se suma Google como otra forma de entrar; si no, una nueva.
+    // { id, email, nueva }. En una sola consulta, como entrarConEmail.
+    async entrarConGoogle({ sub, email }) {
+      const { rows } = await pool.query(
+        `WITH existente AS (
+           SELECT cuenta FROM identidades WHERE proveedor = 'google' AND sujeto = $1
+         ), tocada AS (
+           UPDATE cuentas SET ultimo_ingreso = now() WHERE id IN (SELECT cuenta FROM existente)
+           RETURNING id, email, false AS nueva
+         ), cuenta AS (
+           INSERT INTO cuentas (id, email)
+           SELECT gen_random_uuid(), $2 WHERE NOT EXISTS (SELECT 1 FROM existente)
+           ON CONFLICT (email) DO UPDATE SET ultimo_ingreso = now()
+           RETURNING id, email, (xmax = 0) AS nueva
+         ), identidad AS (
+           INSERT INTO identidades (cuenta, proveedor, sujeto)
+           SELECT id, 'google', $1 FROM cuenta
+           ON CONFLICT (proveedor, sujeto) DO NOTHING
+         )
+         SELECT id, email, nueva FROM tocada
+         UNION ALL
+         SELECT id, email, nueva FROM cuenta`,
+        [sub, email],
+      );
+      return rows[0];
+    },
+
     // Lo que ve el usuario en la pantalla Cuenta, o null si la cuenta ya no existe.
     async ver(cuenta) {
       const { rows } = await pool.query(
@@ -34,7 +62,7 @@ function crearCuentas(pool) {
       return rows[0] ?? null;
     },
 
-    // Borra la cuenta y, en cascada, sus identidades y sesiones (y la copia, cuando exista). No falla si no existía.
+    // Borra la cuenta y, en cascada, sus identidades, sesiones y su copia en la nube. No falla si no existía.
     async borrar(cuenta) {
       await pool.query('DELETE FROM cuentas WHERE id = $1', [cuenta]);
     },
