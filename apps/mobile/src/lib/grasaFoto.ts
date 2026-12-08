@@ -82,7 +82,7 @@ const FALLO = 'No pudimos estimar la grasa. Probá de nuevo en un momento.';
 const SIN_CONEXION = 'No pudimos conectarnos. Revisá tu conexión y probá de nuevo.';
 
 // Qué mostrar si falla. Los motivos de la API (fotos sin ropa, alguien que parece menor, sin una persona, el
-// límite del mes) llegan con su mensaje y se muestran tal cual.
+// límite del mes, el tope de intentos rechazados) llegan con su mensaje y se muestran tal cual.
 export function errorGrasaFoto(error: unknown): string {
   if (!(error instanceof ErrorApi)) return FALLO;
   switch (error.tipo) {

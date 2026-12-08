@@ -40,3 +40,8 @@ test('premium: dónde se ve y cómo se restauran las compras', () => {
   assert.match(GUIA_APP, /Perfil › Suscripción/);
   assert.match(GUIA_APP, /Restaurar compras/);
 });
+
+test('grasa con foto: qué intentos cuentan y el tope de rechazos', () => {
+  assert.match(GUIA_APP, /no hay una persona o no se ve bien, ese intento no cuenta/);
+  assert.match(GUIA_APP, /tope de 6 intentos rechazados por mes/);
+});

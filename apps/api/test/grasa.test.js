@@ -1,6 +1,14 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { leerResultadoGrasa, MENSAJES_SIN_ESTIMAR, SinEstimar } = require('../src/ia/grasa');
+const {
+  LIMITE_RECHAZOS_GRASA_MES,
+  MENSAJE_MAXIMO_INTENTOS,
+  MENSAJES_SIN_ESTIMAR,
+  MOTIVOS_SIN_CONTAR,
+  SinEstimar,
+  leerResultadoGrasa,
+  rechazoCuentaParaElLimite,
+} = require('../src/ia/grasa');
 const { ErrorIa } = require('../src/ia/proveedor');
 const { esquemaSalidaGrasa, jsonSchema } = require('../src/ia/esquemas');
 const { SISTEMA_GRASA, TEXTO_GRASA } = require('../src/ia/prompts');
@@ -154,45 +162,124 @@ test('estima con las dos fotos y devuelve el rango', async () => {
   });
 });
 
-test('si la IA no estima (desnudez, menor, sin persona), aunque mande números: 422 solo con el mensaje, y el intento cuenta', async () => {
+const limites = { fotos: 10, mensajes: 30, consejos: 2, grasa: 2 };
+const pedirGrasa = (pedir) => pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
+
+test('qué rechazos cuentan para el límite: desnudez, menor y la negativa del modelo sí; sin persona y no se ve, no', () => {
+  assert.deepStrictEqual(MOTIVOS_SIN_CONTAR, ['sin-persona', 'no-se-ve']);
+  for (const motivo of ['desnudez', 'menor']) assert.strictEqual(rechazoCuentaParaElLimite(new SinEstimar(motivo)), true);
+  for (const motivo of ['sin-persona', 'no-se-ve']) assert.strictEqual(rechazoCuentaParaElLimite(new SinEstimar(motivo)), false);
+  assert.strictEqual(rechazoCuentaParaElLimite(new ErrorIa('rechazo', 'no')), true);
+  assert.strictEqual(LIMITE_RECHAZOS_GRASA_MES, 6);
+  assert.strictEqual(MENSAJE_MAXIMO_INTENTOS, 'Llegaste al máximo de intentos de este mes');
+});
+
+test('si la IA no estima, aunque mande números: 422 solo con el mensaje, y el intento queda como rechazado', async () => {
   for (const motivo of ['desnudez', 'menor', 'sin-persona', 'no-se-ve']) {
     const uso = usoEnMemoria();
     await conApp({ ia: iaFalsa({ grasa: { estado: motivo, desde: 15, hasta: 19 } }), uso }, async (pedir) => {
-      const r = await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
+      const r = await pedirGrasa(pedir);
       assert.strictEqual(r.status, 422);
       // Ni el rango ni los números: solo el mensaje.
       assert.deepStrictEqual(r.body, { error: MENSAJES_SIN_ESTIMAR[motivo] });
       assert.doesNotMatch(JSON.stringify(r.body), /15|19/);
-      assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), 1);
+      assert.strictEqual(uso.usados(DISPOSITIVO, 'grasaRechazos'), 1, motivo);
+      // Desnudez y menor cuentan para el límite de 2; sin persona y no se ve, no.
+      assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), MOTIVOS_SIN_CONTAR.includes(motivo) ? 0 : 1, motivo);
     });
   }
 });
 
-test('con fotos rechazadas también se llega al límite del mes', async () => {
+test('con desnudez o menor también se llega al límite de 2 del mes', async () => {
   const ia = iaFalsa({ grasa: { estado: 'desnudez', desde: 15, hasta: 19 } });
-  await conApp({ ia, uso: usoEnMemoria(), limitesDiarios: { fotos: 10, mensajes: 30, consejos: 2, grasa: 2 } }, async (pedir) => {
-    for (let i = 0; i < 2; i++) assert.strictEqual((await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() })).status, 422);
-    assert.strictEqual((await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() })).status, 429);
+  await conApp({ ia, uso: usoEnMemoria(), limitesDiarios: limites }, async (pedir) => {
+    for (let i = 0; i < 2; i++) assert.strictEqual((await pedirGrasa(pedir)).status, 422);
+    const r = await pedirGrasa(pedir);
+    assert.strictEqual(r.status, 429);
+    assert.match(r.body.error, /límite de 2 estimaciones/);
     assert.strictEqual(ia.llamadas.length, 2);
   });
 });
 
-test('si el modelo se niega: 422 genérico y cuenta; si falla: 502 y no cuenta; con la IA apagada: 503', async () => {
+test('fotos que no sirven (sin persona, no se ve) no gastan las 2 estimaciones del mes', async () => {
+  const uso = usoEnMemoria();
+  await conApp({ ia: iaFalsa({ grasa: { estado: 'no-se-ve', desde: 0, hasta: 0 } }), uso, limitesDiarios: limites }, async (pedir) => {
+    for (let i = 0; i < 3; i++) assert.strictEqual((await pedirGrasa(pedir)).status, 422);
+  });
+  await conApp({ ia: iaFalsa({ grasa: GRASA }), uso, limitesDiarios: limites }, async (pedir) => {
+    for (let i = 0; i < 2; i++) assert.strictEqual((await pedirGrasa(pedir)).status, 200);
+    assert.strictEqual((await pedirGrasa(pedir)).status, 429);
+  });
+  assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), 2);
+  assert.strictEqual(uso.usados(DISPOSITIVO, 'grasaRechazos'), 3);
+});
+
+test('tope de 6 intentos rechazados por mes, de cualquier tipo: el séptimo es 429 sin llamar a la IA', async () => {
+  const uso = usoEnMemoria();
+  const motivos = ['no-se-ve', 'sin-persona', 'no-se-ve', 'sin-persona', 'no-se-ve', 'no-se-ve'];
+  for (const motivo of motivos) {
+    await conApp({ ia: iaFalsa({ grasa: { estado: motivo, desde: 0, hasta: 0 } }), uso, limitesDiarios: limites }, async (pedir) => {
+      assert.strictEqual((await pedirGrasa(pedir)).status, 422);
+    });
+  }
+  const ia = iaFalsa({ grasa: GRASA });
+  await conApp({ ia, uso, limitesDiarios: limites }, async (pedir) => {
+    const r = await pedirGrasa(pedir);
+    assert.strictEqual(r.status, 429);
+    assert.strictEqual(r.body.error, 'Llegaste al máximo de intentos de este mes');
+    assert.strictEqual(ia.llamadas.length, 0);
+  });
+  // El bloqueo no gasta una estimación.
+  assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), 0);
+  assert.strictEqual(uso.usados(DISPOSITIVO, 'grasaRechazos'), 6);
+});
+
+test('el tope de intentos suma rechazos de todo tipo: desnudez, menor y la negativa del modelo también', async () => {
+  const uso = usoEnMemoria();
+  const casos = [
+    iaFalsa({ grasa: { estado: 'desnudez', desde: 15, hasta: 19 } }),
+    iaFalsa({ error: new ErrorIa('rechazo', 'no') }),
+    ...Array.from({ length: 4 }, () => iaFalsa({ grasa: { estado: 'sin-persona', desde: 0, hasta: 0 } })),
+  ];
+  for (const ia of casos) {
+    await conApp({ ia, uso, limitesDiarios: { ...limites, grasa: 10 } }, async (pedir) => {
+      assert.strictEqual((await pedirGrasa(pedir)).status, 422);
+    });
+  }
+  await conApp({ ia: iaFalsa({ grasa: GRASA }), uso, limitesDiarios: { ...limites, grasa: 10 } }, async (pedir) => {
+    const r = await pedirGrasa(pedir);
+    assert.strictEqual(r.status, 429);
+    assert.strictEqual(r.body.error, MENSAJE_MAXIMO_INTENTOS);
+  });
+});
+
+test('una estimación que sale bien no cuenta como intento rechazado', async () => {
+  const uso = usoEnMemoria();
+  await conApp({ ia: iaFalsa({ grasa: GRASA }), uso }, async (pedir) => {
+    assert.strictEqual((await pedirGrasa(pedir)).status, 200);
+  });
+  assert.strictEqual(uso.usados(DISPOSITIVO, 'grasa'), 1);
+  assert.strictEqual(uso.usados(DISPOSITIVO, 'grasaRechazos'), 0);
+});
+
+test('si el modelo se niega: 422 genérico y cuenta; si falla: 502 y no cuenta nada; con la IA apagada: 503', async () => {
   const usoRechazo = usoEnMemoria();
   await conApp({ ia: iaFalsa({ error: new ErrorIa('rechazo', 'no') }), uso: usoRechazo }, async (pedir) => {
-    const r = await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
+    const r = await pedirGrasa(pedir);
     assert.strictEqual(r.status, 422);
     assert.match(r.body.error, /No pudimos estimar la grasa con estas fotos/);
     assert.strictEqual(usoRechazo.usados(DISPOSITIVO, 'grasa'), 1);
+    assert.strictEqual(usoRechazo.usados(DISPOSITIVO, 'grasaRechazos'), 1);
   });
   const usoFalla = usoEnMemoria();
   await conApp({ ia: iaFalsa({ error: new Error('timeout') }), uso: usoFalla }, async (pedir) => {
-    const r = await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() });
+    const r = await pedirGrasa(pedir);
     assert.strictEqual(r.status, 502);
     assert.strictEqual(usoFalla.usados(DISPOSITIVO, 'grasa'), 0);
+    assert.strictEqual(usoFalla.usados(DISPOSITIVO, 'grasaRechazos'), 0);
   });
   await conApp({ ia: null, uso: usoEnMemoria() }, async (pedir) => {
-    assert.strictEqual((await pedir('POST', '/cuerpo/grasa', { headers: json, cuerpo: fotos() })).status, 503);
+    assert.strictEqual((await pedirGrasa(pedir)).status, 503);
   });
 });
 
@@ -265,4 +352,20 @@ test('en la base: cuenta los usos de todo el mes (no solo del día) y no toca la
   // Devolver resta del día.
   await uso.devolver(DISPOSITIVO, 'grasa');
   assert.deepStrictEqual(await uso.consumir(DISPOSITIVO, 'grasa', 2), { permitido: true, usados: 1 });
+});
+
+test('en la base: los intentos rechazados se cuentan en el mes, aparte de las estimaciones', async () => {
+  const db = await baseMigrada();
+  const uso = crearUsoDiario(poolDe(db));
+  for (let i = 1; i <= 6; i++) {
+    assert.deepStrictEqual(await uso.consumir(DISPOSITIVO, 'grasaRechazos', 6), { permitido: true, usados: i });
+  }
+  assert.deepStrictEqual(await uso.consumir(DISPOSITIVO, 'grasaRechazos', 6), { permitido: false, usados: 6 });
+  // Las estimaciones van aparte.
+  assert.deepStrictEqual(await uso.consumir(DISPOSITIVO, 'grasa', 2), { permitido: true, usados: 1 });
+  await uso.devolver(DISPOSITIVO, 'grasaRechazos');
+  assert.deepStrictEqual(await uso.consumir(DISPOSITIVO, 'grasaRechazos', 6), { permitido: true, usados: 6 });
+  // El mes pasado no cuenta.
+  await db.query(`UPDATE uso_diario SET fecha = fecha - 40 WHERE usuario = $1`, [DISPOSITIVO]);
+  assert.deepStrictEqual(await uso.consumir(DISPOSITIVO, 'grasaRechazos', 6), { permitido: true, usados: 1 });
 });
