@@ -34,6 +34,8 @@ import {
 import type { DatosIniciales } from '../lib/comida/propios';
 import { cantidadInicial, type Cantidad } from '../lib/comida/porciones';
 import { colores, radios } from '../theme/tema';
+import { AVISO_SIN_TACC, filtrarSinTacc, TEXTO_SIN_TACC } from '../lib/comida/sinTacc';
+import { SelloSinTacc } from '../components/comida/SelloSinTacc';
 
 // Se busca en Open Food Facts después de dejar de escribir un rato, y desde 3 letras.
 const ESPERA_BUSQUEDA_MS = 400;
@@ -79,6 +81,8 @@ export function BuscarAlimentoScreen({
   const { registros, productos, propios, favoritos, agregar, recordar, crearPropio } = useComidas();
   const [texto, setTexto] = useState('');
   const [pestana, setPestana] = useState<PestanaBuscador>(() => pestanaInicial(favoritos.length > 0));
+  // El filtro "Sin TACC": solo los productos que Open Food Facts marca sin gluten.
+  const [soloSinTacc, setSoloSinTacc] = useState(false);
   const pestanas = pestanasBuscador(favoritos.length > 0);
   const [elegido, setElegido] = useState<{ alimento: Alimento; cantidad: Cantidad } | null>(null);
   // Se sale del buscador recién cuando la hoja terminó de cerrarse: si el buscador está en un modal (al
@@ -155,12 +159,13 @@ export function BuscarAlimentoScreen({
   const hayMas = pestana === 'resultados' && !verMas && resultados.mas.length > 0;
 
   const buscando = consulta.length >= MINIMO_LETRAS && (!actual || envasados.tipo === 'buscando');
-  const lista: FilaBuscador[] =
+  const todas: FilaBuscador[] =
     pestana === 'resultados'
       ? filasBuscador(resultados, texto, verMas)
       : pestana === 'recientes'
         ? recientes
         : listaFavoritos;
+  const lista = soloSinTacc ? filtrarSinTacc(todas) : todas;
   const abrir = (alimento: Alimento) => setElegido({ alimento, cantidad: cantidadInicial(alimento) });
 
   // Un producto sin datos: la búsqueda a veces no trae las kcal que el producto sí tiene, así que
@@ -260,6 +265,20 @@ export function BuscarAlimentoScreen({
         ))}
       </View>
 
+      <View style={styles.filtros}>
+        <Pressable
+          onPress={() => setSoloSinTacc((s) => !s)}
+          style={[styles.filtro, soloSinTacc && styles.filtroActivo]}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: soloSinTacc }}
+          accessibilityLabel="Mostrar solo productos Sin TACC"
+        >
+          <Ionicons name={soloSinTacc ? 'checkmark' : 'filter-outline'} size={14} color={soloSinTacc ? colores.verde : colores.textoSecundario} />
+          <Text style={[styles.textoFiltro, soloSinTacc && styles.textoFiltroActivo]}>{TEXTO_SIN_TACC}</Text>
+        </Pressable>
+      </View>
+      {soloSinTacc && <Text style={styles.avisoFiltro}>{AVISO_SIN_TACC}</Text>}
+
       {avisoProducto && (
         <Text style={styles.aviso} accessibilityLiveRegion="polite">
           {avisoProducto}
@@ -339,7 +358,9 @@ export function BuscarAlimentoScreen({
         }
         ListEmptyComponent={
           <Text style={styles.textoVacio}>
-            {pestana === 'favoritos'
+            {soloSinTacc && todas.length > 0
+              ? 'Ninguno de estos está marcado Sin TACC.'
+              : pestana === 'favoritos'
               ? 'Tocá la estrella de un alimento para tenerlo siempre a mano acá.'
               : pestana === 'recientes'
                 ? 'Acá aparecen los últimos alimentos que cargaste.'
@@ -412,6 +433,7 @@ function Fila({ alimento, dudoso, onPress }: { alimento: Alimento; dudoso: boole
           {subtituloAlimento(alimento)}
           {dudoso && <Text style={styles.sinDatos}> · Datos dudosos</Text>}
         </Text>
+        <SelloSinTacc alimento={alimento} />
       </View>
       <BotonFavorito alimento={alimento} tamano={20} />
       <View style={styles.mas}>
@@ -485,6 +507,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
   },
   entrada: { flex: 1, color: colores.texto, fontSize: 17, padding: 0 },
+  filtros: { flexDirection: 'row', gap: 8, marginTop: 4, marginBottom: 8 },
+  filtro: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colores.borde,
+  },
+  filtroActivo: { borderColor: colores.verde, backgroundColor: colores.verdeFondo },
+  textoFiltro: { color: colores.textoSecundario, fontSize: 13, fontWeight: '700' },
+  textoFiltroActivo: { color: colores.verde },
+  avisoFiltro: { color: colores.textoSecundario, fontSize: 12, lineHeight: 17, marginBottom: 8 },
   pestanas: {
     flexDirection: 'row',
     backgroundColor: colores.tarjeta,

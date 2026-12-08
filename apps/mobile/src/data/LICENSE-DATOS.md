@@ -31,6 +31,19 @@ Esta base derivada se distribuye bajo la misma licencia, **Open Database License
 Para regenerarla: `npm run off-argentina` (desde `apps/mobile`); deja el resultado en `scripts/salida/` para
 revisarlo antes de copiarlo acá.
 
+## sinTacc.json — Open Food Facts (ODbL)
+
+También es información de [Open Food Facts](https://world.openfoodfacts.org/), bajo la
+[Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+
+`sinTacc.json` es una base derivada: los códigos de barras de los productos de `offArgentina.json` y de
+`comunesArgentina.json` que en Open Food Facts tienen la etiqueta "No gluten" o "Sin TACC", sin los que dicen gluten
+entre los alérgenos o las trazas (ver `scripts/sin-tacc.mjs` y `src/lib/comida/reglaSinTacc.ts`). No se deduce nada
+de los ingredientes. Esta base derivada se distribuye bajo la misma licencia, **Open Database License (ODbL) 1.0**.
+
+Para regenerarla: `npm run sin-tacc` (desde `apps/mobile`, después de `off-argentina` y `comunes-argentina`); deja
+el resultado en `scripts/salida/` para revisarlo antes de copiarlo acá.
+
 ## alimentosCaseros.json — USDA FoodData Central (dominio público)
 
 Los valores de las comidas caseras salen de [USDA FoodData Central](https://fdc.nal.usda.gov/) (SR Legacy y
