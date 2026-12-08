@@ -143,7 +143,7 @@ export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => 
               <Ionicons name="camera-outline" size={22} color={colores.texto} />
               <View style={styles.flex}>
                 <Text style={styles.nombrePunto}>Estimar con foto</Text>
-                <Text style={styles.ayuda}>Dos fotos, de frente y de costado. No se guardan.</Text>
+                <Text style={styles.ayuda}>Dos fotos, de frente y de costado. No las guardamos.</Text>
               </View>
               <Ionicons name="chevron-forward" size={18} color={colores.textoSecundario} />
             </Pressable>
@@ -270,7 +270,7 @@ export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => 
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.ayuda}>Solo guardamos el rango y la fecha: las fotos no se guardan.</Text>
+            <Text style={styles.ayuda}>Solo guardamos el rango y la fecha: las fotos, no.</Text>
           </View>
         )}
       </ScrollView>

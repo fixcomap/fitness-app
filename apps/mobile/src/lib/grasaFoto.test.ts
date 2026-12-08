@@ -27,6 +27,13 @@ test('mostrarGrasaFoto: solo con 18 años o más según el perfil', () => {
   expect(mostrarGrasaFoto(Number.NaN)).toBe(false);
 });
 
+test('leerRespuestaGrasa: si la respuesta marca desnudez (o trae un error), nunca da el número aunque venga', () => {
+  expect(leerRespuestaGrasa({ estado: 'desnudez', grasa: { desde: 15, hasta: 19 } })).toBeNull();
+  expect(leerRespuestaGrasa({ estado: 'menor', grasa: { desde: 15, hasta: 19 } })).toBeNull();
+  expect(leerRespuestaGrasa({ error: 'No podemos usar estas fotos.', grasa: { desde: 15, hasta: 19 } })).toBeNull();
+  expect(leerRespuestaGrasa({ estado: 'ok', grasa: { desde: 15, hasta: 19 } })).toEqual({ desde: 15, hasta: 19 });
+});
+
 test('leerRespuestaGrasa: el rango de la API, o null si no es posible', () => {
   expect(leerRespuestaGrasa({ grasa: { desde: 15, hasta: 19 } })).toEqual({ desde: 15, hasta: 19 });
   for (const malo of [null, {}, { grasa: null }, { grasa: { desde: 19, hasta: 15 } }, { grasa: { desde: 1, hasta: 5 } }, { grasa: { desde: 15.5, hasta: 19 } }]) {
@@ -73,11 +80,15 @@ test('textos neutrales: el rango sin "bien" ni "mal"', () => {
 
 test('la pantalla de antes: ropa (nunca sin ropa), frente y costado, luz y que la foto no se guarda', () => {
   const texto = PASOS_FOTO_GRASA.map((p) => p.texto).join(' ');
-  expect(texto).toMatch(/ropa de gimnasio o de playa/);
+  expect(texto).toMatch(/ropa de gimnasio, de playa o ropa interior/);
+  expect(texto).toMatch(/un hombre puede estar sin remera/);
+  expect(texto).toMatch(/corpiño, top o bikini/);
   expect(texto).toMatch(/Nunca sin ropa/);
   expect(texto).toMatch(/de frente y otra de costado/);
   expect(texto).toMatch(/buena luz/);
-  expect(texto).toMatch(/no se guardan/);
+  expect(texto).toContain(
+    'Nosotros no guardamos las fotos. Las procesa nuestro proveedor de IA (Anthropic), que puede conservarlas hasta 30 días por seguridad y después las borra.',
+  );
 });
 
 test('errorGrasaFoto: el motivo de la API (422) y el límite del mes, tal cual; sin conexión, reintentar', () => {

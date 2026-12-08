@@ -1,6 +1,6 @@
 // Grasa corporal con foto (Premium, solo mayores de 18): dos fotos, de frente y de costado, que la IA mira para
-// estimar un rango (POST /cuerpo/grasa). Las fotos se achican en el celu, se mandan y se borran: no se guardan
-// en el celu, ni en el servidor, ni en la copia en la nube. Se guarda solo el rango y la fecha, en este celu.
+// estimar un rango (POST /cuerpo/grasa). Las fotos se achican en el celu, se mandan y se borran: no las guardamos
+// en el celu, ni en el servidor, ni en la copia en la nube (el proveedor de IA puede conservarlas hasta 30 días). Se guarda solo el rango y la fecha, en este celu.
 // Se muestra junto a la de la cinta (Marina + Deurenberg), como una estimación más, sin "bien" ni "mal".
 // Funciones puras; lo nativo (achicar y borrar las fotos) está en grasaFotoNativo.ts.
 import { ErrorApi } from './api';
@@ -64,12 +64,17 @@ export const ACLARACION_GRASA_FOTO = 'Estimación de la IA con tus fotos: es apr
 
 // La pantalla de antes de sacar las fotos.
 export const PASOS_FOTO_GRASA: readonly { icono: 'shirt-outline' | 'body-outline' | 'sunny-outline' | 'trash-outline'; texto: string }[] = [
-  { icono: 'shirt-outline', texto: 'Con ropa de gimnasio o de playa, ajustada. Nunca sin ropa.' },
+  {
+    icono: 'shirt-outline',
+    texto:
+      'Con ropa de gimnasio, de playa o ropa interior: un hombre puede estar sin remera y una mujer, en corpiño, top o bikini. Nunca sin ropa.',
+  },
   { icono: 'body-outline', texto: 'Dos fotos: una de frente y otra de costado, parado derecho y relajado, con el torso entero.' },
   { icono: 'sunny-outline', texto: 'Con buena luz, de frente a la luz, y un fondo despejado.' },
   {
     icono: 'trash-outline',
-    texto: 'Las fotos no se guardan: se mandan para estimar y se borran. Solo queda el resultado en tu celu.',
+    texto:
+      'Nosotros no guardamos las fotos. Las procesa nuestro proveedor de IA (Anthropic), que puede conservarlas hasta 30 días por seguridad y después las borra.',
   },
 ];
 
