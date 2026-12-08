@@ -45,3 +45,8 @@ test('grasa con foto: qué intentos cuentan y el tope de rechazos', () => {
   assert.match(GUIA_APP, /no hay una persona o no se ve bien, ese intento no cuenta/);
   assert.match(GUIA_APP, /tope de 6 intentos rechazados por mes/);
 });
+
+test('agua: apagada para los usuarios nuevos y dónde se prende', () => {
+  assert.match(GUIA_APP, /viene \*\*apagado\*\* para los usuarios nuevos/);
+  assert.match(GUIA_APP, /Perfil › Agua › Registrar el agua/);
+});

@@ -14,7 +14,7 @@ export interface Configuracion {
   metaPasos: number;
   mostrarPesoEnInicio: boolean; // hay quien prefiere no verlo todos los días
   recordatorioPeso: RecordatorioPeso; // apagado por defecto
-  registrarAgua: boolean; // si se apaga, no se ven las tarjetas de agua (lo anotado queda guardado)
+  registrarAgua: boolean; // si se apaga, no se ven las tarjetas de agua (lo anotado queda guardado); apagado para los nuevos
   metaAguaMl: number | null; // null: la calcula el peso (35 ml/kg); con un número, queda fija
   pesoEnResumen: boolean; // el peso en "Tu semana" (cambio, estancamiento, recomposición); se puede apagar
   recordatorioResumen: RecordatorioResumen; // aviso de los lunes, apagado por defecto
@@ -30,6 +30,8 @@ export const CONFIGURACION_POR_DEFECTO: Configuracion = {
   metaPasos: 10000,
   mostrarPesoEnInicio: true,
   recordatorioPeso: RECORDATORIO_PESO_POR_DEFECTO,
+  // Prendido para quien no lo tiene guardado: así quedan los usuarios de antes. A los nuevos se les apaga al
+  // terminar el onboarding (configuracionUsuarioNuevo).
   registrarAgua: true,
   metaAguaMl: null,
   pesoEnResumen: true,
@@ -90,4 +92,13 @@ export function leerConfiguracion(guardada: unknown): Configuracion {
     Object.assign(config, leerModificado(g.modificado));
   }
   return config;
+}
+
+// La configuración de un usuario nuevo, al terminar el onboarding: "Registrar el agua" apagado. Si ya había un
+// valor guardado (por ejemplo, de la copia en la nube), se respeta.
+export function configuracionUsuarioNuevo(guardada: unknown): Configuracion {
+  const config = leerConfiguracion(guardada);
+  const tieneAgua =
+    !!guardada && typeof guardada === 'object' && typeof (guardada as { registrarAgua?: unknown }).registrarAgua === 'boolean';
+  return tieneAgua ? config : { ...config, registrarAgua: false };
 }

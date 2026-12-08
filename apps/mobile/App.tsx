@@ -17,6 +17,8 @@ import { ProveedorPerfil, usePerfil } from './src/estado/Perfil';
 import { ProveedorPeso } from './src/estado/Peso';
 import { ProveedorPremium } from './src/estado/Premium';
 import { ProveedorReinicio } from './src/estado/Reinicio';
+import { prepararConfiguracionNueva } from './src/lib/almacenamiento';
+import type { PerfilUsuario } from './src/lib/perfil';
 import { Raiz } from './src/navigation/Raiz';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { archivosFuentes } from './src/theme/estilo';
@@ -40,7 +42,15 @@ function Puerta() {
   // Si la tipografía de los títulos no carga, se sigue igual con la del sistema.
   const [fuentesCargadas, errorFuentes] = useFonts(archivosFuentes);
   if (!listo || (!fuentesCargadas && !errorFuentes)) return <View style={{ flex: 1, backgroundColor: colores.fondo }} />;
-  if (!perfil) return <OnboardingScreen onListo={guardar} />;
+  if (!perfil) {
+    // Usuario nuevo: antes de entrar, su configuración inicial ("Registrar el agua" apagado). Si no se pudo
+    // guardar, se entra igual.
+    const empezar = (nuevo: PerfilUsuario) =>
+      prepararConfiguracionNueva()
+        .catch(() => {})
+        .then(() => guardar(nuevo));
+    return <OnboardingScreen onListo={empezar} />;
+  }
   return (
     <ProveedorDatosDelDia>
       <ProveedorEntreno>
