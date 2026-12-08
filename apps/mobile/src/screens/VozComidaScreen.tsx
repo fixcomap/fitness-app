@@ -19,7 +19,8 @@ import { useComidas } from '../estado/Comidas';
 import { leerIdDispositivo } from '../lib/almacenamiento';
 import { crearClienteApi } from '../lib/api';
 import { DESHACER_MS } from '../lib/coach/acciones';
-import { crearDictado, moduloDictado, puedeDictar, type Dictado } from '../lib/comida/dictado';
+import { BotonDictar } from '../components/comida/BotonDictar';
+import { crearDictado, moduloDictado, puedeDictar, soportaContinuo, type Dictado } from '../lib/comida/dictado';
 import { alimentosRecientes, NOMBRE_COMIDA, type Comida, type RegistroComida } from '../lib/comida/diario';
 import { baseDeFoto, registrosConFoto, resolverItemsFoto, type ItemResultado } from '../lib/comida/fotoIa';
 import { nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
@@ -90,7 +91,7 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
         if (evento.tipo === 'fin') setAvisoMicrofono(evento.aviso);
         else setConBoton(false);
       }
-    });
+    }, { continuo: soportaContinuo(Platform.OS, Platform.Version) });
     dictado.current = d;
     return () => {
       vivo = false;
@@ -161,24 +162,7 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
         <View style={styles.decir}>
           <Text style={styles.texto}>{conBoton ? AYUDA_VOZ_BOTON : AYUDA_VOZ}</Text>
           {conBoton && (
-            <View style={styles.dictar}>
-              <Pressable
-                onPress={tocarMicrofono}
-                style={({ pressed }) => [
-                  styles.microfono,
-                  escuchando && styles.microfonoEscuchando,
-                  pressed && styles.presionado,
-                ]}
-                accessibilityRole="button"
-                accessibilityLabel={escuchando ? 'Terminar de dictar' : 'Dictar lo que comiste'}
-                accessibilityState={{ busy: escuchando }}
-              >
-                <Ionicons name={escuchando ? 'stop' : 'mic'} size={38} color={colores.texto} />
-              </Pressable>
-              <Text style={styles.nota} accessibilityLiveRegion="polite">
-                {escuchando ? 'Te escucho… Tocá de nuevo para terminar.' : 'Tocá para dictar'}
-              </Text>
-            </View>
+            <BotonDictar escuchando={escuchando} onPress={tocarMicrofono} />
           )}
           <TextInput
             value={texto}
@@ -196,7 +180,7 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
           />
           <BotonGrande
             icono="sparkles-outline"
-            titulo={estado.reintentar ? 'Probar de nuevo' : 'Ver qué entendió'}
+            titulo={estado.reintentar ? 'Probar de nuevo' : 'Listo'}
             onPress={analizar}
             principal
           />
@@ -275,19 +259,6 @@ const styles = StyleSheet.create({
   agregarA: { color: colores.textoSecundario, fontSize: 13 },
   titulo: { color: colores.texto, fontSize: 22, fontWeight: '800' },
   decir: { gap: 14, paddingTop: 8 },
-  dictar: { alignItems: 'center', gap: 8 },
-  microfono: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colores.tarjeta,
-    borderWidth: 2,
-    borderColor: colores.acento,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  microfonoEscuchando: { backgroundColor: colores.acento },
-  presionado: { opacity: 0.7 },
   texto: { color: colores.texto, fontSize: 16, lineHeight: 23 },
   textoCentrado: { textAlign: 'center' },
   nota: { color: colores.textoSecundario, fontSize: 13, lineHeight: 19 },
