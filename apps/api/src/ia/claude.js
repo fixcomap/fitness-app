@@ -1,8 +1,19 @@
 // Claude, con clave de Anthropic o en Vertex AI (cuenta de servicio). Misma forma de pedido para los dos.
 const { AnthropicError, APIError } = require('@anthropic-ai/sdk');
 const { zodOutputFormat } = require('@anthropic-ai/sdk/helpers/zod');
-const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto } = require('./esquemas');
-const { SISTEMA_COACH, SISTEMA_CONSEJO, SISTEMA_FOTO, MANUAL_COACH, contextoCoach, textoFoto } = require('./prompts');
+const { esquemaSalidaCoach, esquemaSalidaConsejo, esquemaSalidaFoto, esquemaSalidaTabla } = require('./esquemas');
+const {
+  SISTEMA_COACH,
+  SISTEMA_CONSEJO,
+  SISTEMA_FOTO,
+  SISTEMA_TEXTO,
+  SISTEMA_TABLA,
+  TEXTO_TABLA,
+  MANUAL_COACH,
+  contextoCoach,
+  textoFoto,
+  textoTexto,
+} = require('./prompts');
 const { PEDIDO_CONSEJO, contextoConsejo } = require('./consejo');
 const { TEXTO_CATALOGO } = require('./catalogo');
 const { TEXTO_CASEROS } = require('./caseros');
@@ -99,6 +110,27 @@ function crearProveedorClaude({ clientePara, modeloFoto, modeloCoach, nombre = '
         { type: 'text', text: TEXTO_CASEROS, cache_control: { type: 'ephemeral' } },
       ];
       return pedir(modeloFoto, system, messages, esquemaSalidaFoto);
+    },
+    analizarTexto(texto, { comida = null } = {}) {
+      const messages = [{ role: 'user', content: [{ type: 'text', text: textoTexto(texto, comida) }] }];
+      const system = [
+        { type: 'text', text: SISTEMA_TEXTO },
+        { type: 'text', text: TEXTO_CASEROS, cache_control: { type: 'ephemeral' } },
+      ];
+      return pedir(modeloFoto, system, messages, esquemaSalidaFoto);
+    },
+    leerTabla(imagen) {
+      const messages = [
+        {
+          role: 'user',
+          content: [
+            { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imagen.toString('base64') } },
+            { type: 'text', text: TEXTO_TABLA },
+          ],
+        },
+      ];
+      // Las instrucciones son cortas (menos que el mínimo para cachear): van sin punto de caché.
+      return pedir(modeloFoto, [{ type: 'text', text: SISTEMA_TABLA }], messages, esquemaSalidaTabla);
     },
     responderCoach(mensajes, contexto) {
       const messages = historialDesdeUsuario(mensajes).map((m) => ({

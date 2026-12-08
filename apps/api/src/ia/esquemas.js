@@ -31,6 +31,23 @@ const esquemaSalidaFoto = z.object({
   ),
 });
 
+// La tabla nutricional de una etiqueta, copiada como está: la cuenta a 100 g la hace el servidor (tabla.js).
+const esquemaSalidaTabla = z.object({
+  esTabla: z.boolean().describe('true si en la foto hay una tabla de información nutricional que se puede leer'),
+  nombre: z.string().describe('Nombre del producto si se ve en la foto (sin la marca); si no, vacío'),
+  marca: z.string().describe('Marca del producto si se ve en la foto; si no, vacío'),
+  unidad: z.enum(['g', 'ml']).describe('g si es un sólido; ml si la etiqueta da la porción en ml (una bebida)'),
+  base: z
+    .enum(['cada100', 'porcion'])
+    .describe('cada100 si copiaste la columna "cada 100 g" o "cada 100 ml"; porcion si copiaste la de la porción'),
+  porcion: z.number().nullable().describe('Cuántos g o ml tiene la porción según la etiqueta; null si no lo dice'),
+  kcal: z.number().nullable().describe('Valor energético en kcal de la columna copiada; null si solo figura en kJ'),
+  kj: z.number().nullable().describe('Valor energético en kJ de la columna copiada; null si no figura'),
+  proteinas: z.number().describe('Gramos de proteínas de la columna copiada; 0 si no figura'),
+  carbos: z.number().describe('Gramos de carbohidratos totales de la columna copiada; 0 si no figura'),
+  grasas: z.number().describe('Gramos de grasas totales de la columna copiada; 0 si no figura'),
+});
+
 const dia = z.number().int().describe('0 = lunes … 6 = domingo');
 const fechaDia = z.string().describe('AAAA-MM-DD: hoy o uno de los 6 días anteriores');
 const ejercicioNuevo = z.object({
@@ -119,4 +136,4 @@ function jsonSchema(esquema) {
   return resultado;
 }
 
-module.exports = { esquemaSalidaFoto, esquemaSalidaCoach, esquemaSalidaConsejo, DESTINOS_CONSEJO, jsonSchema };
+module.exports = { esquemaSalidaFoto, esquemaSalidaTabla, esquemaSalidaCoach, esquemaSalidaConsejo, DESTINOS_CONSEJO, jsonSchema };

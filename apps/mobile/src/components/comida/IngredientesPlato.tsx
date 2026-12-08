@@ -14,6 +14,8 @@ interface IngredientesPlatoProps {
   onAgregar?: () => void; // abre el buscador para sumar un ingrediente (sin esto, no se ofrece)
   onCorregir?: (indice: number) => void; // en el diario: corregir los valores de un ingrediente aproximado
   textoAproximado?: string; // debajo de un ingrediente aproximado
+  // En la foto del plato: "De la tabla · …" debajo de los que usan los valores de una tabla y no los de la IA.
+  marcarTabla?: (alimento: Ingrediente['alimento']) => boolean;
 }
 
 // "Ver ingredientes (5)": desplegable con cada ingrediente del plato, sus gramos (− y +) y un tacho, y al
@@ -25,6 +27,7 @@ export function IngredientesPlato({
   onAgregar,
   onCorregir,
   textoAproximado = 'Aproximado: estimado de la foto',
+  marcarTabla,
 }: IngredientesPlatoProps) {
   const [abierto, setAbierto] = useState(false);
   return (
@@ -47,7 +50,9 @@ export function IngredientesPlato({
               <View style={styles.flex}>
                 <Text style={styles.nombre}>{ingrediente.alimento.nombre}</Text>
                 <Text style={styles.subtitulo}>
-                  {esAproximado(ingrediente.alimento) ? textoAproximado : subtituloAlimento(ingrediente.alimento)}
+                  {esAproximado(ingrediente.alimento)
+                    ? textoAproximado
+                    : `${marcarTabla?.(ingrediente.alimento) ? 'De la tabla · ' : ''}${subtituloAlimento(ingrediente.alimento)}`}
                 </Text>
                 {onCorregir && esAproximado(ingrediente.alimento) && (
                   <Pressable onPress={() => onCorregir(j)} hitSlop={6} accessibilityRole="button">

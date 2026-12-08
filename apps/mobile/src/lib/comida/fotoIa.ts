@@ -18,6 +18,7 @@ import {
   type Ingrediente,
   type Plato,
 } from './alimentos';
+import { COMUNES_VERIFICADOS } from './comunes';
 import { agregarRegistro, nuevoRegistro, type Comida, type RegistroComida } from './diario';
 import type { OpcionExtra } from './extrasFoto';
 import { gramosDe, type Cantidad } from './porciones';
@@ -81,6 +82,39 @@ export interface ItemResultado {
   extra?: OpcionExtra; // sumado en "¿Tenía algo de esto?" (no lo encontró la IA)
 }
 
+// ── La tabla en vez de la IA ──
+// Cuando lo que vio la IA coincide con una casera o con un común verificado a mano, se usan los valores de
+// esa tabla (por gramo, con los gramos que estimó la IA) y no las kcal y los macros que estimó la IA. Por eso
+// los estimados de antes que hay en Recientes (valores de la IA) no cuentan: no le pueden ganar a la tabla.
+
+const IDS_VERIFICADOS = new Set(COMUNES_VERIFICADOS.map((a) => a.id));
+
+// La base en la que se buscan los alimentos de la foto.
+export function baseDeFoto(base: BaseLocal): BaseLocal {
+  return {
+    ...base,
+    recientes: base.recientes.filter((a) => a.origen !== 'estimado'),
+    comunes: base.comunes ?? COMUNES_VERIFICADOS,
+  };
+}
+
+// Si sus valores salen de una tabla (casera o común verificado), no de lo que estimó la IA.
+export const esDeLaTabla = (alimento: Alimento): boolean => alimento.origen === 'casera' || IDS_VERIFICADOS.has(alimento.id);
+
+export const TEXTO_DE_LA_TABLA = 'De la tabla';
+
+// Qué salió de la tabla, para mostrarlo arriba del resultado: los alimentos sueltos y los ingredientes de
+// los platos. null si nada.
+export function textoTabla(items: readonly Pick<ItemResultado, 'alimento'>[]): string | null {
+  const todos = items.flatMap(({ alimento }) => (esPlato(alimento) ? alimento.ingredientes.map((i) => i.alimento) : [alimento]));
+  const deTabla = todos.filter(esDeLaTabla);
+  if (deTabla.length === 0) return null;
+  const nombres = [...new Set(deTabla.map((a) => a.nombre))].join(', ');
+  return deTabla.length === todos.length
+    ? `Todo con los valores de la tabla: ${nombres}.`
+    : `Con los valores de la tabla: ${nombres}. Lo demás lo estimó la IA.`;
+}
+
 // Un ingrediente se toma de la base sólo con el mismo nombre o con una palabra de más ("Arroz" → "Arroz
 // blanco"); si no, queda aproximado con lo que estimó la IA ("Lentejas" no es "Guiso de lentejas").
 export const PALABRAS_DE_MAS_INGREDIENTE = 1;
@@ -96,7 +130,8 @@ function resolverIngredientes(ingredientes: readonly IngredienteFoto[], base: Ba
   });
 }
 
-export function resolverItemsFoto(items: readonly ItemFoto[], base: BaseLocal): ItemResultado[] {
+export function resolverItemsFoto(items: readonly ItemFoto[], baseCelu: BaseLocal): ItemResultado[] {
+  const base = baseDeFoto(baseCelu);
   return items.map((item) => {
     if (item.ingredientes) {
       const ingredientes = resolverIngredientes(item.ingredientes, base);

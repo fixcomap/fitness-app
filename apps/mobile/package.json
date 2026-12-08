@@ -8,6 +8,7 @@
     "@kingstinct/react-native-healthkit": "^16.2.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
+    "@react-native-google-signin/google-signin": "^17.0.0",
     "@react-navigation/bottom-tabs": "^7.22.0",
     "@react-navigation/native": "^7.5.2",
     "@react-navigation/native-stack": "^7.21.1",
@@ -57,7 +58,8 @@
     "test": "jest",
     "verificar-videos": "node scripts/verificar-videos.mjs",
     "comunes-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/comunes-argentina.mjs",
-    "off-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/off-argentina.mjs"
+    "off-argentina": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/off-argentina.mjs",
+    "sin-tacc": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/sin-tacc.mjs"
   },
   "private": true,
   "jest": {

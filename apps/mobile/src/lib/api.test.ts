@@ -139,6 +139,18 @@ describe('cliente', () => {
     expect(otro.pedidos[0].url).toBe('http://192.168.0.10:3000/comida/foto');
   });
 
+  test('POST /comida/texto con lo dictado en JSON y la comida como pista; devuelve los alimentos', async () => {
+    const item = { nombre: 'Empanada de carne', gramos: 160, kcal: 450, proteinas: 18, carbos: 40, grasas: 24, confianza: 0.7 };
+    const { falso, pedidos } = fetchFalso(200, { items: [item], total: {} });
+    expect(await cliente(falso).comidaDicha('dos empanadas', 'cena')).toEqual([item]);
+    expect(pedidos[0].url).toBe('http://192.168.0.10:3000/comida/texto');
+    expect(JSON.parse(pedidos[0].init.body as string)).toEqual({ texto: 'dos empanadas', comida: 'cena' });
+    const sinComida = fetchFalso(200, { items: [] });
+    await cliente(sinComida.falso).comidaDicha('pan', null);
+    expect(JSON.parse(sinComida.pedidos[0].init.body as string)).toEqual({ texto: 'pan' });
+    expect(await errorDe(cliente(fetchFalso(200, {}).falso).comidaDicha('pan', null))).toMatchObject({ tipo: 'respuesta' });
+  });
+
   test('foto: 429 con el mensaje de la API, 422 y una respuesta sin lista', async () => {
     const foto = {} as Blob;
     const limite = { error: 'Llegaste al límite de 10 fotos por hoy. Mañana tenés 10 fotos de nuevo.' };

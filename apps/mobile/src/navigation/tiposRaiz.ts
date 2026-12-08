@@ -26,7 +26,9 @@ export type RaizParamList = {
   BuscarAlimento: { dia: string; comida: Comida };
   EscanearCodigo: { dia: string; comida: Comida };
   FotoComida: { dia: string; comida: Comida };
-  CrearAlimento: { dia: string; comida: Comida } & DatosIniciales;
+  VozComida: { dia: string; comida: Comida };
+  // conFoto: se tocó "Sacale foto a la tabla nutricional" (abre la cámara al entrar).
+  CrearAlimento: { dia: string; comida: Comida; conFoto?: boolean } & DatosIniciales;
 };
 
 export type NavegacionRaiz = NativeStackNavigationProp<RaizParamList>;
