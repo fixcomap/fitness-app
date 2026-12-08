@@ -1,7 +1,7 @@
 import { ErrorApi } from '../api';
 import { crearClienteCuenta, leerMetodos } from './apiCuenta';
 import { mensajeErrorGoogle } from './entrar';
-import { MENSAJES_GOOGLE, mostrarGoogle, pedirTokenGoogle } from './google';
+import { MENSAJES_GOOGLE, googleDisponible, pedirTokenGoogle } from './google';
 
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn() }));
 
@@ -54,24 +54,69 @@ describe('pedirTokenGoogle', () => {
   });
 });
 
-test('mostrarGoogle: solo Android, con Google en la API y el módulo en el build', () => {
+describe('googleDisponible: solo Android, con Google en la API y el módulo en el build', () => {
   const metodos = { email: true, google: { clienteWeb: WEB } };
-  expect(mostrarGoogle('android', metodos, true)).toBe(true);
-  expect(mostrarGoogle('ios', metodos, true)).toBe(false);
-  expect(mostrarGoogle('android', { email: true, google: null }, true)).toBe(false);
-  expect(mostrarGoogle('android', null, true)).toBe(false); // la API no respondió
-  expect(mostrarGoogle('android', metodos, false)).toBe(false); // dev build sin el módulo
+  const { modulo } = moduloFalso(async () => ({ type: 'cancelled', data: null }));
+
+  test('con todo: el módulo', () => {
+    expect(googleDisponible('android', metodos, () => modulo)).toBe(modulo);
+  });
+
+  test('sin el módulo en el build (Expo Go, dev build viejo): null', () => {
+    expect(googleDisponible('android', metodos, () => null)).toBeNull();
+  });
+
+  test('en iOS, sin Google en la API (GOOGLE_CLIENT_IDS vacío) o sin respuesta: null, y ni intenta cargarlo', () => {
+    const cargar = jest.fn(() => modulo);
+    expect(googleDisponible('ios', metodos, cargar)).toBeNull();
+    expect(googleDisponible('android', { email: true, google: null }, cargar)).toBeNull();
+    expect(googleDisponible('android', null, cargar)).toBeNull(); // la API no respondió
+    expect(cargar).not.toHaveBeenCalled();
+  });
 });
 
-test('moduloGoogle: si el build no tiene el módulo, null (y no rompe)', () => {
-  jest.isolateModules(() => {
+describe('moduloGoogle', () => {
+  // Cada test con el módulo recién cargado: moduloGoogle recuerda el resultado.
+  const nuevo = () => {
+    let fn!: typeof import('./google').moduloGoogle;
+    jest.isolateModules(() => {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      fn = (require('./google') as typeof import('./google')).moduloGoogle;
+    });
+    return fn;
+  };
+  const { modulo } = moduloFalso(async () => ({ type: 'cancelled', data: null }));
+
+  test('sin el módulo nativo (Expo Go): null, sin requerir el paquete', () => {
+    const cargar = jest.fn(() => modulo);
+    expect(nuevo()(cargar, () => false)).toBeNull();
+    expect(cargar).not.toHaveBeenCalled();
+  });
+
+  test('si el paquete tira al cargarse: null (y no rompe)', () => {
+    const tira = () => {
+      throw new Error("TurboModuleRegistry.getEnforcing(...): 'RNGoogleSignin' could not be found");
+    };
+    expect(nuevo()(tira, () => true)).toBeNull();
+  });
+
+  test('con el módulo nativo: lo carga una sola vez', () => {
+    const moduloGoogle = nuevo();
+    const cargar = jest.fn(() => modulo);
+    expect(moduloGoogle(cargar, () => true)).toBe(modulo);
+    expect(moduloGoogle(cargar, () => true)).toBe(modulo);
+    expect(cargar).toHaveBeenCalledTimes(1);
+  });
+
+  test('por defecto pregunta por RNGoogleSignin con TurboModuleRegistry.get (sin getEnforcing)', () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { moduloGoogle } = require('./google') as typeof import('./google');
-    expect(
-      moduloGoogle(() => {
-        throw new Error("TurboModuleRegistry.getEnforcing(...): 'RNGoogleSignin' could not be found");
-      }),
-    ).toBeNull();
+    const rn = require('react-native') as typeof import('react-native');
+    const get = jest.spyOn(rn.TurboModuleRegistry, 'get').mockReturnValue(null);
+    const cargar = jest.fn(() => modulo);
+    expect(nuevo()(cargar)).toBeNull();
+    expect(get).toHaveBeenCalledWith('RNGoogleSignin');
+    expect(cargar).not.toHaveBeenCalled();
+    get.mockRestore();
   });
 });
 
