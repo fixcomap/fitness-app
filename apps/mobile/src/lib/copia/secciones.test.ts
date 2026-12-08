@@ -52,7 +52,7 @@ describe('armar las secciones', () => {
     ];
     datos.pesos = [...datos.pesos, ...deSalud];
     datos.perfil = { ...PERFIL_EJEMPLO, esPremium: true };
-    datos.config = { ...datos.config, pesoAppleSalud: true };
+    datos.config = { ...datos.config, pesoAppleSalud: true, avisoSinPasosCerrado: true };
     const secciones = armarSecciones(datos);
 
     const pesos = secciones.pesos as RegistroPeso[];
@@ -60,6 +60,7 @@ describe('armar las secciones', () => {
     expect(pesos.every((p) => p.origen === 'app')).toBe(true);
     expect(secciones.perfil).not.toHaveProperty('esPremium');
     expect(secciones.config).not.toHaveProperty('pesoAppleSalud');
+    expect(secciones.config).not.toHaveProperty('avisoSinPasosCerrado'); // el aviso de pasos es de cada celu
     // Ni chat, ni consejos, ni el historial de pasos de Salud, ni fotos: no hay sección para eso.
     const texto = JSON.stringify(secciones);
     for (const nada of ['chat', 'consejo', 'actividad', 'historial', 'foto', 'imagen":"file']) {
@@ -96,6 +97,16 @@ describe('aplicar lo de la nube', () => {
     expect(aplicados.perfil).toEqual({ ...PERFIL_EJEMPLO, nombre: 'Ana María', esPremium: true });
     expect([aplicados.config.metaPasos, aplicados.config.pesoAppleSalud]).toEqual([12000, true]);
     expect(aplicados.pesos.map((p) => p.id)).toEqual(['hk1']);
+  });
+
+  test('el aviso sin pasos cerrado es de cada celu: lo de la nube no lo cambia, ni para cerrarlo ni para abrirlo', () => {
+    for (const enElCelu of [true, false]) {
+      const local = datosDeEjemplo();
+      local.config = { ...local.config, avisoSinPasosCerrado: enElCelu };
+      const nube = { config: { ...local.config, avisoSinPasosCerrado: !enElCelu, metaPasos: 12000 } };
+      const aplicados = aplicarSecciones(local, ida(nube));
+      expect([aplicados.config.metaPasos, aplicados.config.avisoSinPasosCerrado]).toEqual([12000, enElCelu]);
+    }
   });
 
   test('un peso anotado gana al de Salud del mismo día', () => {

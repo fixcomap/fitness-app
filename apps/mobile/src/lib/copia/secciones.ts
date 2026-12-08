@@ -95,6 +95,18 @@ function sin<T extends object, K extends keyof T>(objeto: T, clave: K): Omit<T, 
   return copia;
 }
 
+// La configuración que es de cada celu: no sube a la copia y, al aplicar lo de la nube, queda la del celu.
+export const CONFIG_DE_CADA_CELU = ['pesoAppleSalud', 'avisoSinPasosCerrado'] as const satisfies readonly (keyof Configuracion)[];
+
+function configParaCopiar(config: Configuracion): Partial<Configuracion> {
+  const copia: Partial<Configuracion> = { ...config };
+  for (const clave of CONFIG_DE_CADA_CELU) delete copia[clave];
+  return copia;
+}
+
+const configDelCelu = (config: Configuracion) =>
+  Object.fromEntries(CONFIG_DE_CADA_CELU.map((clave) => [clave, config[clave]]));
+
 function porMes<T extends { dia: string }>(base: PorMes, registros: readonly T[], secciones: Secciones) {
   for (const r of registros) {
     const nombre = `${base}:${r.dia.slice(0, 7)}`;
@@ -107,7 +119,7 @@ function porMes<T extends { dia: string }>(base: PorMes, registros: readonly T[]
 export function armarSecciones(datos: DatosCopiables): Secciones {
   const secciones: Secciones = {};
   if (datos.perfil) secciones.perfil = sin(datos.perfil, 'esPremium');
-  secciones.config = sin(datos.config, 'pesoAppleSalud');
+  secciones.config = configParaCopiar(datos.config);
   const listas: Record<(typeof LISTAS)[number], readonly ConId[]> = {
     rutinas: datos.rutinas,
     entrenos: datos.entrenos,
@@ -127,7 +139,7 @@ const comoLista = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
 
 // Lo del celu con las secciones que vinieron de la nube (ya juntadas) en lugar de las suyas. Pasa todo por
 // las mismas validaciones que lo que se lee del almacenamiento: un dato roto de la nube no entra. Lo que no se
-// copia (los pesos de Salud, Premium, el peso con Apple Salud) queda como estaba en el celu.
+// copia (los pesos de Salud, Premium y la configuración de cada celu) queda como estaba en el celu.
 export function aplicarSecciones(local: DatosCopiables, secciones: Secciones): DatosCopiables {
   const datos: DatosCopiables = { ...local };
   const tiene = (nombre: string) => Object.prototype.hasOwnProperty.call(secciones, nombre);
@@ -137,7 +149,7 @@ export function aplicarSecciones(local: DatosCopiables, secciones: Secciones): D
     if (perfil) datos.perfil = perfil;
   }
   if (tiene('config') && secciones.config) {
-    datos.config = leerConfiguracion({ ...(secciones.config as object), pesoAppleSalud: local.config.pesoAppleSalud });
+    datos.config = leerConfiguracion({ ...(secciones.config as object), ...configDelCelu(local.config) });
   }
   if (tiene('rutinas')) datos.rutinas = leerRutinasGuardadas(comoLista(secciones.rutinas));
   if (tiene('entrenos')) datos.entrenos = leerSesionesGuardadas(comoLista(secciones.entrenos));
