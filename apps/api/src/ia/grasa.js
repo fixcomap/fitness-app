@@ -10,14 +10,15 @@ const GRASA_POSIBLE = { min: 3, max: 60 };
 const ANCHO = { min: 2, max: 12 };
 
 const MENSAJES_SIN_ESTIMAR = {
-  desnudez: 'No podemos usar estas fotos. Sacalas con ropa de gimnasio o de playa, nunca sin ropa.',
+  desnudez: 'No podemos usar estas fotos. Sacalas con ropa de gimnasio, de playa o ropa interior.',
   menor: 'No podemos estimar con estas fotos: la estimación con foto es solo para mayores de 18 años.',
   'sin-persona':
     'No encontramos a una persona en las fotos. Sacá una de frente y otra de costado, solo vos y con el torso a la vista.',
   'no-se-ve': 'No se te ve bien en las fotos. Probá con buena luz, ropa ajustada y el torso entero en la foto.',
 };
 
-// La IA miró las fotos y no estima. tipo 'rechazo' (422, el uso se devuelve) con el mensaje para el usuario.
+// La IA miró las fotos y no estima. tipo 'rechazo' (422) con el mensaje para el usuario. El intento cuenta para el
+// límite del mes (la IA ya las revisó): ver rutasIa.js.
 class SinEstimar extends ErrorIa {
   constructor(motivo) {
     super('rechazo', `La IA no estimó la grasa (${motivo})`);

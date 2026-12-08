@@ -174,7 +174,7 @@ export function GrasaFotoScreen({ onVolver }: { onVolver: () => void }) {
                 {textoRangoFoto(estado.rango)}
               </Text>
               <Text style={styles.ayuda}>{ACLARACION_GRASA_FOTO}</Text>
-              <Text style={styles.ayuda}>Las fotos ya se borraron. Guardamos solo este rango y la fecha.</Text>
+              <Text style={styles.ayuda}>Las fotos ya se borraron del celu. Guardamos solo este rango y la fecha.</Text>
             </View>
             <AvisoIa texto="Estimado con IA: tomalo como una referencia más, junto con la cinta." />
             <Boton icono="checkmark" texto="Listo" onPress={onVolver} />

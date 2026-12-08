@@ -157,12 +157,21 @@ describe('cliente', () => {
     expect(pedidos[0].url).toBe('http://192.168.0.10:3000/cuerpo/grasa');
     expect((pedidos[0].init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
     expect(JSON.parse(pedidos[0].init.body as string)).toEqual({ frente: 'AAAA', costado: 'BBBB' });
-    const desnudez = { error: 'No podemos usar estas fotos. Sacalas con ropa de gimnasio o de playa, nunca sin ropa.' };
+    const desnudez = { error: 'No podemos usar estas fotos. Sacalas con ropa de gimnasio, de playa o ropa interior.' };
     expect(await errorDe(cliente(fetchFalso(422, desnudez).falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({
       tipo: 'pedido',
       status: 422,
       message: desnudez.error,
     });
+    // Desnudez con números: el 422 trae solo el mensaje para mostrar, nunca un rango.
+    const conNumeros = { ...desnudez, estado: 'desnudez', grasa: { desde: 15, hasta: 19 } };
+    const error = await errorDe(cliente(fetchFalso(422, conNumeros).falso).grasaFoto({ frente: 'A', costado: 'B' }));
+    expect(error).toBeInstanceOf(ErrorApi);
+    expect((error as ErrorApi).message).toBe(desnudez.error);
+    expect((error as ErrorApi).message).not.toMatch(/\d/);
+    // Y si llegara un 200 que marca desnudez con números, tampoco.
+    const raro200 = fetchFalso(200, { estado: 'desnudez', grasa: { desde: 15, hasta: 19 } });
+    expect(await errorDe(cliente(raro200.falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({ tipo: 'respuesta' });
     const rara = fetchFalso(200, { grasa: { desde: 30, hasta: 10 } });
     expect(await errorDe(cliente(rara.falso).grasaFoto({ frente: 'A', costado: 'B' }))).toMatchObject({ tipo: 'respuesta' });
   });
