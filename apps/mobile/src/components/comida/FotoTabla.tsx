@@ -7,17 +7,19 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { AvisoIa, AVISO_TABLA } from '../AvisoIa';
+import { ReportarRespuesta } from '../ReportarRespuesta';
 import { leerIdDispositivo } from '../../lib/almacenamiento';
 import { crearClienteApi } from '../../lib/api';
 import { prepararFoto } from '../../lib/comida/jpegFoto';
 import { detalleCandado } from '../../lib/compras/compras';
 import { errorTabla, SIN_TABLA, textoLeido, type TablaFoto } from '../../lib/comida/tablaFoto';
+import { contenidoTabla } from '../../lib/reporte';
 import { colores, radios } from '../../theme/tema';
 
 type Estado =
   | { fase: 'elegir'; aviso: string | null } // aviso: por qué no se pudo (permiso, foto ilegible, error de la API)
   | { fase: 'leyendo' }
-  | { fase: 'leida'; texto: string };
+  | { fase: 'leida'; texto: string; tabla: TablaFoto }; // tabla: lo que leyó la IA, para "Reportar respuesta"
 
 interface FotoTablaProps {
   habilitada: boolean; // Premium (o el desbloqueo de desarrollo), como la foto del plato
@@ -60,7 +62,7 @@ export function FotoTabla({ habilitada, onDesbloquearDev, onVerPlanes = null, ab
       if (control.signal.aborted) return;
       if (!tabla) return setEstado({ fase: 'elegir', aviso: SIN_TABLA });
       onLeida(tabla);
-      setEstado({ fase: 'leida', texto: textoLeido(tabla) });
+      setEstado({ fase: 'leida', texto: textoLeido(tabla), tabla });
     } catch (e) {
       if (control.signal.aborted) return;
       setEstado({ fase: 'elegir', aviso: errorTabla(e) });
@@ -128,6 +130,9 @@ export function FotoTabla({ habilitada, onDesbloquearDev, onVerPlanes = null, ab
           </View>
         )}
         <AvisoIa texto={AVISO_TABLA} />
+        {estado.fase === 'leida' && (
+          <ReportarRespuesta origen="tabla" contenido={() => contenidoTabla(estado.tabla)} />
+        )}
       </View>
     </View>
   );

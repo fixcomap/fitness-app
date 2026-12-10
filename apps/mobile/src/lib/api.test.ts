@@ -231,4 +231,27 @@ describe('cliente', () => {
     expect(await errorDe(cliente(sinRed).borrarUsuario())).toMatchObject({ tipo: 'red' });
     expect(await errorDe(cliente(fetchFalso(204, undefined).falso, '').borrarUsuario())).toMatchObject({ tipo: 'sin-url' });
   });
+
+  test('reportar: POST /reportes con el reporte en JSON; 204 es que salió', async () => {
+    const { falso, pedidos } = fetchFalso(204, undefined);
+    const reporte = { origen: 'coach', motivo: 'ofensiva', respuesta: 'R' } as const;
+    await expect(cliente(falso).reportar(reporte)).resolves.toBeUndefined();
+    expect(pedidos[0].url).toBe('http://192.168.0.10:3000/reportes');
+    expect(pedidos[0].init.method).toBe('POST');
+    expect(JSON.parse(pedidos[0].init.body as string)).toEqual(reporte);
+  });
+
+  test('reportar: el límite del día y el "no pudimos mandarlo" traen el mensaje de la API', async () => {
+    const reporte = { origen: 'foto', motivo: 'otra', respuesta: 'R' } as const;
+    const limite = 'Llegaste al límite de 5 reportes por hoy. Mañana tenés 5 reportes de nuevo.';
+    expect(await errorDe(cliente(fetchFalso(429, { error: limite }).falso).reportar(reporte))).toMatchObject({
+      tipo: 'limite',
+      message: limite,
+    });
+    const noSalio = 'No pudimos mandar el reporte ahora. Probá más tarde.';
+    expect(await errorDe(cliente(fetchFalso(503, { error: noSalio }).falso).reportar(reporte))).toMatchObject({
+      tipo: 'no-disponible',
+      message: noSalio,
+    });
+  });
 });
