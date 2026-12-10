@@ -23,7 +23,11 @@
       }
     },
     "production": {
-      "environment": "production"
+      "environment": "production",
+      "autoIncrement": true,
+      "env": {
+        "EXPO_PUBLIC_API_URL": "https://api-fitness.fixcomap.com"
+      }
     }
   }
 }
