@@ -10,6 +10,7 @@ import type { PedidoCoach } from './coach/contexto';
 import type { Comida } from './comida/diario';
 import { leerResultadoFoto, type ItemFoto } from './comida/respuestaFoto';
 import { leerRespuestaTabla, type TablaFoto } from './comida/respuestaTabla';
+import type { PedidoReporte } from './reporte';
 import { leerRespuestaGrasa, type RangoGrasaFoto } from './respuestaGrasa';
 
 export const URL_API = process.env.EXPO_PUBLIC_API_URL ?? '';
@@ -121,6 +122,8 @@ export interface ClienteApi {
   consejo: (pedido: PedidoConsejo, senal?: AbortSignal) => Promise<Consejo>;
   // "Borrar mis datos": borra lo que la API guarda de este dispositivo (DELETE /usuario).
   borrarUsuario: (senal?: AbortSignal) => Promise<void>;
+  // "Reportar respuesta": nos llega por mail (POST /reportes). Sin fotos.
+  reportar: (reporte: PedidoReporte, senal?: AbortSignal) => Promise<void>;
 }
 
 // Lo que se manda: JSON (el coach), la foto tal cual (image/jpeg) o nada (GET y DELETE).
@@ -221,6 +224,9 @@ export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
     },
     async borrarUsuario(senal) {
       await enviar('DELETE', '/usuario', null, senal);
+    },
+    async reportar(reporte, senal) {
+      await enviar('POST', '/reportes', { json: reporte }, senal);
     },
   };
 }

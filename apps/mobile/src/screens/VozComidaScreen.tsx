@@ -27,6 +27,7 @@ import { nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
 import { AYUDA_VOZ, AYUDA_VOZ_BOTON, errorDicho, LARGO_DICHO, limpiarDicho, SIN_COMIDA_DICHA } from '../lib/comida/vozIa';
 import { formatearNumero } from '../lib/formato';
 import { claveDia } from '../lib/pasosManuales';
+import type { ItemFoto } from '../lib/comida/respuestaFoto';
 import { colores, radios } from '../theme/tema';
 import { BotonGrande, Resultado } from './FotoComidaScreen';
 
@@ -57,6 +58,8 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
   const [estado, setEstado] = useState<Fase>({ fase: 'decir', aviso: null, reintentar: false });
   const [texto, setTexto] = useState('');
   const [comida, setComida] = useState<Comida>(comidaInicial);
+  // Lo que respondió la IA, tal como vino: es lo que se manda si se reporta (los items se pueden editar).
+  const [respuestaIa, setRespuestaIa] = useState<ItemFoto[]>([]);
   const pedido = useRef<AbortController | null>(null);
   const dicho = limpiarDicho(texto);
   // El botón del micrófono: solo si el build tiene el reconocedor y no se negó el permiso. Si no, el teclado.
@@ -126,6 +129,7 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
     try {
       const items = await cliente.comidaDicha(dicho, comidaInicial, control.signal);
       if (control.signal.aborted) return;
+      setRespuestaIa(items);
       if (items.length === 0) setEstado({ fase: 'decir', aviso: SIN_COMIDA_DICHA, reintentar: false });
       else setEstado({ fase: 'resultado', items: resolverItemsFoto(items, base) });
     } catch (e) {
@@ -214,6 +218,7 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
           onCambiarItems={(items) => setEstado({ ...estado, items })}
           onAgregar={() => agregar(estado.items)}
           margenAbajo={insets.bottom}
+          reporte={{ origen: 'texto', items: respuestaIa }}
           aviso={AVISO_VOZ}
           vacio="Quitaste todo. Volvé atrás para decirlo de nuevo."
           estimado="Aproximado: estimado por la IA"

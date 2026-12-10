@@ -1,6 +1,6 @@
 # Política de privacidad de UnaMás
 
-Última actualización: 8 de diciembre de 2026
+Última actualización: 9 de diciembre de 2026
 
 UnaMás es una app para entrenar, registrar lo que comés y tu actividad diaria, con un coach que funciona con inteligencia artificial. Podés usarla sin cuenta o crear una, que es opcional. Esta política explica qué datos usa la app, para qué y con quién se comparten.
 
@@ -52,6 +52,7 @@ Solo cuando usás alguna de estas funciones:
 | **Comprar Premium o restaurar compras** | A **RevenueCat**: el identificador con el que te reconoce (uno aleatorio que genera la app o, si tenés cuenta, el identificador de tu cuenta de UnaMás, nunca tu email), los datos de la compra que da la tienda (producto, precio, fechas y el comprobante) y datos técnicos del celu (modelo, sistema, versión de la app, idioma e IP) | Procesar y verificar la suscripción, saber si tenés Premium y que lo recuperes en otro celu con tu cuenta o con **Restaurar compras**. El pago lo cobra Google Play o la App Store: ni nosotros ni RevenueCat vemos tu tarjeta |
 | **Escanear o buscar un producto** | El código de barras o el texto que buscaste | Traer los valores nutricionales de Open Food Facts |
 | **Ver el video de un ejercicio** | Lo que YouTube recibe de cualquier reproductor (tu IP y datos técnicos del dispositivo) | Mostrar el video |
+| **Reportar una respuesta de la IA** (en el coach, la foto del plato, Decilo con IA y la foto de la tabla) | La respuesta de la IA que reportás (en el coach, también tu mensaje anterior), el motivo que elegís, tu comentario si escribís uno, la versión de la app y el tipo de celu (iPhone o Android). Nunca las fotos, tu identificador del dispositivo ni tu email | Revisar la respuesta. Nos llega por mail a nuestra dirección de contacto, mandado con Resend |
 
 Cada pedido al coach y a la foto lleva un **identificador aleatorio del dispositivo**: un código que genera la app la primera vez que la usás. No está ligado a tu nombre, a tu cuenta de UnaMás, a tu cuenta de Google o Apple ni a tu número de teléfono. Lo usamos solo para contar cuántos usos diarios del coach y de la foto llevás.
 
@@ -71,7 +72,7 @@ En nuestra base de datos guardamos solamente:
 - cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir;
 - si tenés cuenta, la copia en la nube de tus datos (sección 2), comprimida y cifrada: es una copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups. De cada parte de la copia guardamos también cuánto ocupa, su número de versión y cuándo cambió.
 
-**No guardamos** tus fotos (tampoco las de la grasa corporal), lo que decís que comiste, tus mensajes ni las respuestas del coach. Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos, lo que decís que comiste y los mensajes se procesan en el momento y se descartan.
+**No guardamos** tus fotos (tampoco las de la grasa corporal), lo que decís que comiste, tus mensajes ni las respuestas del coach. Si reportás una respuesta de la IA, en la base solo queda cuántos reportes mandaste ese día: el reporte nos llega por mail (ver la sección 3). Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos, lo que decís que comiste y los mensajes se procesan en el momento y se descartan.
 
 Los registros técnicos del servidor (logs) guardan la IP, la fecha, la dirección pedida, el resultado y el modelo de celular o navegador que hizo el pedido. Los usamos para que el servicio funcione y para frenar abusos. No guardan el texto de tus mensajes, tus fotos, tu email ni los códigos para entrar.
 
@@ -82,7 +83,7 @@ Los registros técnicos del servidor (logs) guardan la IP, la fecha, la direcci�
   - **A través de la API de Anthropic** (Anthropic, PBC, Estados Unidos): Anthropic procesa los pedidos en cualquiera de sus regiones disponibles, también fuera de la Unión Europea y de Argentina, y guarda los datos en Estados Unidos. Según sus términos actuales, borra los pedidos y las respuestas dentro de los 30 días, salvo que necesite guardarlos más para hacer cumplir su política de uso (hasta 2 años, si un pedido se marca por un posible abuso) o que la ley lo exija. No los usa para entrenar sus modelos.
   - **A través de Vertex AI de Google Cloud**: Google procesa los pedidos con el endpoint global, en cualquier región donde tenga capacidad, también fuera de la Unión Europea y de Argentina. Según sus términos actuales, Google no usa estos datos para entrenar modelos, y con el modelo que usamos (Claude Haiku) no guarda los pedidos ni las respuestas para su control de abusos.
 - **Neon** (Neon Inc.): aloja nuestra base de datos (en AWS, región eu-central-1, Fráncfort, Alemania), con el identificador del dispositivo, los contadores de uso y, si tenés cuenta, lo de la cuenta y la copia cifrada que se listan en la sección 4.
-- **Resend** (Resend, Inc., Estados Unidos): manda el mail con el código para entrar. Recibe tu email y el código. Es una empresa de Estados Unidos, pero los mails salen de su región de Irlanda (eu-west-1).
+- **Resend** (Resend, Inc., Estados Unidos): manda el mail con el código para entrar y nos manda a nosotros los reportes de respuestas de la IA. Recibe tu email y el código o, en un reporte, lo que dice la sección 3. Es una empresa de Estados Unidos, pero los mails salen de su región de Irlanda (eu-west-1).
 - **Google** (Google LLC), solo si elegís **Entrar con Google**: tu celu le pide a Google que confirme tu cuenta, y Google sabe que entraste a UnaMás con ella, según su propia [política de privacidad](https://policies.google.com/privacy). Nuestro servidor solo le pide a Google sus claves públicas para verificar el comprobante; no le manda datos tuyos.
 - **RevenueCat** (RevenueCat, Inc., Estados Unidos), solo si comprás Premium o restaurás compras: gestiona las suscripciones con Google Play y la App Store. Recibe lo que dice la sección 3 y lo trata según su propia [política de privacidad](https://www.revenuecat.com/privacy/). No le mandamos tus datos de salud, tus comidas ni tu email. Si querés que se borren esos datos, escribinos y se lo pedimos.
 - **Open Food Facts** (asociación sin fines de lucro, Francia): recibe el código de barras o el texto que buscás. No le mandamos tu identificador.
@@ -101,6 +102,7 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 - **En tu celular:** hasta que los borres desde la app o la desinstales.
 - **Fotos, lo que decís que comiste y mensajes enviados al coach:** nosotros no los guardamos: se procesan y se descartan. El proveedor de IA los conserva según sus términos (ver la sección 5): con la API de Anthropic, hasta 30 días.
 - **Contadores de uso:** 90 días. Después se borran solos, y también el identificador si no usaste el coach ni la foto en ese tiempo.
+- **Reportes de respuestas de la IA:** el mail lo guardamos hasta revisarlo, como mucho 90 días, y después lo borramos.
 - **Logs del servidor:** 30 días. No incluyen tu peso, tu resumen semanal ni ningún otro dato del contexto que se manda al coach.
 - **Cuenta:** hasta que la borres desde la app.
 - **Compras de Premium:** las guarda RevenueCat según sus términos, porque son parte de la suscripción y de su comprobante. "Borrar mis datos" no las borra: escribinos y se lo pedimos.

@@ -29,34 +29,46 @@ function textoMail(codigo, minutos) {
 }
 
 // config: la de cuentas.mail (config.js). fetch y log se pasan para los tests.
+// enviarCodigo: el mail con el código para entrar. enviar: cualquier otro mail, solo texto (los reportes de
+// respuestas de la IA, ver reportes.js).
 function crearMailer(config, { fetch: pedir = fetch, log = console.log } = {}) {
   if (config.proveedor === 'consola') {
     return {
       async enviarCodigo(email, codigo) {
         log(`[mail de desarrollo] código para ${email}: ${codigo}`);
       },
+      async enviar({ para, asunto, texto }) {
+        log(`[mail de desarrollo] para ${para}: ${asunto}\n${texto}`);
+      },
     };
   }
   if (config.proveedor !== 'resend') return null;
 
+  async function mandar(cuerpo) {
+    let res;
+    try {
+      res = await pedir(URL_RESEND, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${config.clave}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: config.remitente, ...cuerpo }),
+        signal: AbortSignal.timeout(ESPERA_MS),
+      });
+    } catch (error) {
+      throw new ErrorMail('falla', `Resend no respondió: ${error.name}`);
+    }
+    if (res.ok) return;
+    if (res.status === 429) throw new ErrorMail('sinCupo', 'Resend: sin cupo de mails');
+    const detalle = await detalleError(res, config.clave);
+    throw new ErrorMail('falla', `Resend respondió ${res.status}${detalle ? `: ${detalle}` : ''}`);
+  }
+
   return {
     async enviarCodigo(email, codigo, { minutos = 10 } = {}) {
       const { asunto, texto, html } = textoMail(codigo, minutos);
-      let res;
-      try {
-        res = await pedir(URL_RESEND, {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${config.clave}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ from: config.remitente, to: [email], subject: asunto, text: texto, html }),
-          signal: AbortSignal.timeout(ESPERA_MS),
-        });
-      } catch (error) {
-        throw new ErrorMail('falla', `Resend no respondió: ${error.name}`);
-      }
-      if (res.ok) return;
-      if (res.status === 429) throw new ErrorMail('sinCupo', 'Resend: sin cupo de mails');
-      const detalle = await detalleError(res, config.clave);
-      throw new ErrorMail('falla', `Resend respondió ${res.status}${detalle ? `: ${detalle}` : ''}`);
+      await mandar({ to: [email], subject: asunto, text: texto, html });
+    },
+    async enviar({ para, asunto, texto }) {
+      await mandar({ to: [para], subject: asunto, text: texto });
     },
   };
 }

@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Tex
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvisoIa, AVISO_FOTO } from '../components/AvisoIa';
+import { ReportarRespuesta } from '../components/ReportarRespuesta';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { ControlPorcion } from '../components/comida/ControlPorcion';
 import { IngredientesPlato } from '../components/comida/IngredientesPlato';
@@ -42,9 +43,11 @@ import {
   type ItemResultado,
 } from '../lib/comida/fotoIa';
 import { prepararFoto, type FotoLista } from '../lib/comida/jpegFoto';
+import type { ItemFoto } from '../lib/comida/respuestaFoto';
 import { gramosDe, nutrientesCantidad, sumarNutrientes } from '../lib/comida/porciones';
 import { formatearNumero } from '../lib/formato';
 import { claveDia } from '../lib/pasosManuales';
+import { contenidoItems, type OrigenReporte } from '../lib/reporte';
 import { colores, radios } from '../theme/tema';
 
 interface FotoComidaScreenProps {
@@ -81,6 +84,8 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
   const base = useMemo(() => baseDeFoto({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
   const [estado, setEstado] = useState<Fase>({ fase: 'elegir', aviso: null });
   const [comida, setComida] = useState<Comida>(comidaInicial);
+  // Lo que respondió la IA, tal como vino: es lo que se manda si se reporta (los items se pueden editar).
+  const [respuestaIa, setRespuestaIa] = useState<ItemFoto[]>([]);
   const pedido = useRef<AbortController | null>(null);
 
   // Si se va de la pantalla mientras analiza, se corta el pedido.
@@ -94,6 +99,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
     try {
       const items = await cliente.fotoComida(foto.jpeg, comidaInicial, control.signal);
       if (control.signal.aborted) return;
+      setRespuestaIa(items);
       if (items.length === 0) setEstado({ fase: 'error', foto, mensaje: SIN_COMIDA, reintentar: false });
       else setEstado({ fase: 'resultado', foto, items: resolverItemsFoto(items, base) });
     } catch (e) {
@@ -213,6 +219,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
           onCambiarItems={(items) => setEstado({ ...estado, items })}
           onAgregar={() => agregar(estado.foto, estado.items)}
           margenAbajo={insets.bottom}
+          reporte={{ origen: 'foto', items: respuestaIa }}
         />
       )}
 
@@ -255,8 +262,11 @@ export function Resultado({
   aviso = AVISO_FOTO,
   vacio = 'Quitaste todo. Volvé atrás para probar con otra foto.',
   estimado = 'Aproximado: estimado de la foto',
+  reporte,
 }: {
   estimado?: string;
+  // Para "Reportar respuesta": de dónde viene y lo que respondió la IA, sin las ediciones.
+  reporte?: { origen: OrigenReporte; items: readonly ItemFoto[] };
   foto?: FotoLista;
   aviso?: string;
   vacio?: string;
@@ -310,6 +320,7 @@ export function Resultado({
 
         <Text style={styles.etiqueta}>Lo que encontré</Text>
         <AvisoIa texto={aviso} />
+        {reporte && <ReportarRespuesta origen={reporte.origen} contenido={() => contenidoItems(reporte.items)} />}
         {textoTabla(items) && (
           <View style={styles.tabla}>
             <Ionicons name="checkmark-circle-outline" size={16} color={colores.verde} />

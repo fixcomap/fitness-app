@@ -17,6 +17,8 @@ const LIMITES = {
   auth: { ventanaMs: MINUTO_MS, maximo: 10 },
   // /copia: la primera copia de una cuenta sube una sección por pedido (perfil, rutinas, cada mes del diario…)
   copia: { ventanaMs: MINUTO_MS, maximo: 60 },
+  // /reportes: cada reporte es un mail, del mismo cupo diario de Resend que los códigos
+  reportes: { ventanaMs: MINUTO_MS, maximo: 5 },
 };
 
 const MENSAJE_LIMITE = { error: 'Demasiados pedidos, probá en un momento' };

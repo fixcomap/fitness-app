@@ -14,6 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoIa, AVISO_COACH } from '../components/AvisoIa';
+import { ReportarRespuesta } from '../components/ReportarRespuesta';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { EditorAccion, prepararEdicion, type Edicion } from '../components/coach/EditorAccion';
@@ -24,6 +25,7 @@ import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import type { AccionGuardada, ErrorChat, MensajeGuardado } from '../lib/coach/chat';
 import { editorDe } from '../lib/coach/editar';
 import { cambiarGramosPorUnidad, pideConfirmacion, vistaTarjeta } from '../lib/coach/tarjeta';
+import { contenidoCoach, type ContenidoReporte } from '../lib/reporte';
 import { colores, radios } from '../theme/tema';
 
 // Lo mismo que acepta la API por mensaje.
@@ -75,7 +77,14 @@ function Chat({ borrador, pedido }: { borrador?: string; pedido?: number }) {
           keyExtractor={(m) => m.id}
           // Las tarjetas dependen de las rutinas, el diario y las cargas: se redibujan si cambian.
           extraData={acciones}
-          renderItem={({ item }) => <Burbuja mensaje={item} acciones={acciones} onEditar={setEdicion} />}
+          renderItem={({ item }) => (
+            <Burbuja
+              mensaje={item}
+              acciones={acciones}
+              onEditar={setEdicion}
+              reporte={() => contenidoCoach(mensajes, item.id)}
+            />
+          )}
           // Con la lista dada vuelta, el encabezado queda abajo de todo: debajo del último mensaje.
           ListHeaderComponent={<Estado enviando={enviando} error={error} onReintentar={reintentar} />}
           // Y el pie queda arriba de todo: el aviso de IA, encima del primer mensaje del historial.
@@ -131,9 +140,10 @@ interface PropsBurbuja {
   mensaje: MensajeGuardado;
   acciones: AccionesCoach;
   onEditar: (edicion: Edicion) => void;
+  reporte: () => ContenidoReporte | null; // lo que se manda al reportar esta respuesta
 }
 
-function Burbuja({ mensaje, acciones, onEditar }: PropsBurbuja) {
+function Burbuja({ mensaje, acciones, onEditar, reporte }: PropsBurbuja) {
   const deUsuario = mensaje.rol === 'usuario';
   return (
     <View style={styles.mensaje}>
@@ -147,6 +157,11 @@ function Burbuja({ mensaje, acciones, onEditar }: PropsBurbuja) {
       {mensaje.acciones.map((guardada) => (
         <Tarjeta key={guardada.accion.id} mensajeId={mensaje.id} guardada={guardada} acciones={acciones} onEditar={onEditar} />
       ))}
+      {!deUsuario && (
+        <View style={styles.reportar}>
+          <ReportarRespuesta origen="coach" contenido={reporte} />
+        </View>
+      )}
     </View>
   );
 }
@@ -294,6 +309,7 @@ const styles = StyleSheet.create({
   avisoIa: { paddingHorizontal: 8, paddingBottom: 6 },
   avisoBienvenida: { marginTop: 8 },
   mensaje: { gap: 8 },
+  reportar: { paddingLeft: 6, marginTop: -2 },
   fila: { flexDirection: 'row' },
   filaUsuario: { justifyContent: 'flex-end' },
   burbuja: { maxWidth: '85%', borderRadius: 20, paddingHorizontal: 14, paddingVertical: 10 },

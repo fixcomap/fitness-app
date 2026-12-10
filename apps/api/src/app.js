@@ -7,6 +7,7 @@ const { crearRutasIa } = require('./rutasIa');
 const { crearRutasUsuario } = require('./rutasUsuario');
 const { crearRutasCuentas } = require('./rutasCuentas');
 const { crearRutasCopia } = require('./rutasCopia');
+const { crearRutasReportes } = require('./reportes');
 const { LIMITES_DIARIOS_POR_DEFECTO } = require('./ia/config');
 
 // limites: para que los tests usen otros números; por defecto, los de limites.js.
@@ -14,6 +15,7 @@ const { LIMITES_DIARIOS_POR_DEFECTO } = require('./ia/config');
 // uso: el uso diario de la IA (uso.js); por defecto, en la base.
 // auth: las cuentas ({ codigos, mailer, sesiones, cuentas }, ver cuentas/), o null si están apagadas.
 // copia: la copia en la nube (ver copia/), o null si está apagada.
+// reportes: los reportes de respuestas de la IA (reportes.js), o null si no hay con qué mandar mails.
 function crearApp({
   pool,
   limites = {},
@@ -22,6 +24,7 @@ function crearApp({
   limitesDiarios = LIMITES_DIARIOS_POR_DEFECTO,
   auth = null,
   copia = null,
+  reportes = null,
 }) {
   const todosLosLimites = { ...LIMITES, ...limites };
   const app = express();
@@ -40,6 +43,8 @@ function crearApp({
   app.use(crearRutasUsuario({ uso }));
   // La copia también: una sección puede pesar más de 10 kb.
   app.use(crearRutasCopia({ auth, copia, limites: todosLosLimites }));
+  // Y el reporte: la respuesta del coach que se reporta puede pasar de 10 kb.
+  app.use(crearRutasReportes({ reportes, uso, limites: todosLosLimites }));
 
   app.use(express.json({ limit: '10kb' }));
 
