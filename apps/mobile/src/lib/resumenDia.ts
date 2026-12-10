@@ -1,8 +1,11 @@
 // Resumen del día: lo que muestra la pantalla Inicio.
 // Es el punto de encuentro de todas las secciones (Comida, Actividad, Entreno).
-// Ya son reales: los pasos y los minutos activos (sensor + manuales) y las kcal de actividad.
-// Siguen de ejemplo: objetivo y comido, macros y entreno.
+// Ya son reales: los pasos y los minutos activos (sensor + manuales), las kcal de
+// actividad (caminata + entrenamientos), el entreno de hoy, las metas de kcal y
+// macros (del perfil) y lo comido (del diario de comidas).
 import { kcalCaminata } from './actividad/calculos';
+import type { Nutrientes } from './comida/alimentos';
+import type { MetasNutricion } from './perfil';
 
 // Recomendación de la OMS para adultos: 150 minutos de actividad moderada por semana.
 export const META_MINUTOS_SEMANA_OMS = 150;
@@ -33,7 +36,15 @@ export interface ResumenDia {
     hoy: number;
     metaSemana: number;
   };
-  entreno: { nombre: string; duracionMin: number } | null;
+  entreno: EntrenoDeHoy | null; // null: todavía no se armó la sesión
+}
+
+// Lo que toca entrenar hoy: la sesión en curso, la rutina del día o la sesión armada.
+export interface EntrenoDeHoy {
+  nombre: string;
+  ejercicios: number;
+  enCurso: boolean;
+  rutinaId: string | null; // si es la rutina del día (todavía sin empezar)
 }
 
 export interface DatosDelDia {
@@ -42,17 +53,43 @@ export interface DatosDelDia {
   pasosManuales: number; // cargados a mano hoy
   minutos: { hoy: number; semana: number }; // minutos activos reales (sensor + manuales)
   perfil: { alturaCm: number; pesoKg: number };
+  kcalEntreno?: number; // de los entrenamientos terminados hoy (estimadas)
+  entreno?: EntrenoDeHoy | null;
+  metas?: MetasNutricion; // del perfil; sin metas, las de ejemplo
+  comido?: Nutrientes; // del diario de comidas; sin diario, lo de ejemplo
 }
 
 // Arma el resumen con los datos reales que ya hay y completa el resto con ejemplos.
-export function armarResumenDia({ metaPasos, pasosAutomaticos, pasosManuales, minutos, perfil }: DatosDelDia): ResumenDia {
+export function armarResumenDia({
+  metaPasos,
+  pasosAutomaticos,
+  pasosManuales,
+  minutos,
+  perfil,
+  kcalEntreno = 0,
+  entreno = null,
+  metas,
+  comido,
+}: DatosDelDia): ResumenDia {
   const pasosDelDia = pasosAutomaticos + pasosManuales;
   const base = resumenDeEjemplo(metaPasos);
+  const actividad = kcalCaminata(pasosDelDia, perfil.alturaCm, perfil.pesoKg) + Math.max(0, Math.round(kcalEntreno));
+  const macro = (clave: 'proteinas' | 'carbos' | 'grasas'): Meta => ({
+    actual: comido ? comido[clave] : base.macros[clave].actual,
+    meta: metas ? metas[clave] : base.macros[clave].meta,
+  });
+  const macros = { proteinas: macro('proteinas'), carbos: macro('carbos'), grasas: macro('grasas') };
   return {
     ...base,
-    kcal: { ...base.kcal, actividad: kcalCaminata(pasosDelDia, perfil.alturaCm, perfil.pesoKg) },
+    kcal: {
+      objetivo: metas?.kcal ?? base.kcal.objetivo,
+      actividad,
+      comidas: comido ? Math.round(comido.kcal) : base.kcal.comidas,
+    },
+    macros,
     pasos: { automaticos: pasosAutomaticos, manuales: pasosManuales, meta: metaPasos },
     minutosActivos: { ...base.minutosActivos, hoy: minutos.hoy, semana: minutos.semana },
+    entreno,
   };
 }
 
@@ -67,7 +104,7 @@ export function resumenDeEjemplo(metaPasos: number): ResumenDia {
     },
     pasos: { automaticos: 7842, manuales: 0, meta: metaPasos },
     minutosActivos: { semana: 110, hoy: 34, metaSemana: META_MINUTOS_SEMANA_OMS },
-    entreno: { nombre: 'Empuje: pecho y hombros', duracionMin: 45 },
+    entreno: { nombre: 'Empuje: pecho y hombros', ejercicios: 5, enCurso: false, rutinaId: null },
   };
 }
 

@@ -77,6 +77,32 @@ describe('resumenDeEjemplo', () => {
 describe('armarResumenDia', () => {
   const perfil = { alturaCm: 175, pesoKg: 75 };
 
+  test('lo comido sale del diario: kcal y macros', () => {
+    const r = armarResumenDia({
+      metaPasos: 10000,
+      pasosAutomaticos: 0,
+      pasosManuales: 0,
+      minutos: { hoy: 0, semana: 0 },
+      perfil,
+      metas: { kcal: 2000, proteinas: 135, carbos: 250, grasas: 56 },
+      comido: { kcal: 1480.4, proteinas: 96.5, carbos: 160, grasas: 48 },
+    });
+    expect(r.kcal).toEqual({ objetivo: 2000, actividad: 0, comidas: 1480 });
+    expect(r.macros).toEqual({
+      proteinas: { actual: 96.5, meta: 135 },
+      carbos: { actual: 160, meta: 250 },
+      grasas: { actual: 48, meta: 56 },
+    });
+    expect(kcalRestantes(r.kcal)).toBe(520);
+  });
+
+  test('un día sin comidas cargadas: 0 comido', () => {
+    const nada = { kcal: 0, proteinas: 0, carbos: 0, grasas: 0 };
+    const r = armarResumenDia({ metaPasos: 10000, pasosAutomaticos: 0, pasosManuales: 0, minutos: { hoy: 0, semana: 0 }, perfil, comido: nada });
+    expect(r.kcal.comidas).toBe(0);
+    expect(r.macros.proteinas.actual).toBe(0);
+  });
+
   test('usa los pasos del sensor y suma los manuales', () => {
     const r = armarResumenDia({ metaPasos: 10000, pasosAutomaticos: 6000, pasosManuales: 2700, minutos: { hoy: 34, semana: 110 }, perfil });
     expect(r.pasos).toEqual({ automaticos: 6000, manuales: 2700, meta: 10000 });
@@ -94,6 +120,35 @@ describe('armarResumenDia', () => {
   test('sin pasos no hay actividad', () => {
     const r = armarResumenDia({ metaPasos: 10000, pasosAutomaticos: 0, pasosManuales: 0, minutos: { hoy: 0, semana: 0 }, perfil });
     expect(r.kcal.actividad).toBe(0);
+  });
+
+  test('las kcal del entreno se suman a la actividad', () => {
+    const r = armarResumenDia({
+      metaPasos: 10000,
+      pasosAutomaticos: 7300,
+      pasosManuales: 2700,
+      minutos: { hoy: 34, semana: 110 },
+      perfil,
+      kcalEntreno: 375,
+    });
+    expect(r.kcal.actividad).toBe(272 + 375);
+  });
+
+  test('entreno de hoy: la sesión armada o nada', () => {
+    const datos = { metaPasos: 10000, pasosAutomaticos: 0, pasosManuales: 0, minutos: { hoy: 0, semana: 0 }, perfil };
+    expect(armarResumenDia(datos).entreno).toBeNull();
+    const entreno = { nombre: 'Pecho y hombros', ejercicios: 4, enCurso: false, rutinaId: null };
+    expect(armarResumenDia({ ...datos, entreno }).entreno).toEqual(entreno);
+  });
+
+  test('las metas de kcal y macros salen del perfil; lo comido sigue de ejemplo', () => {
+    const metas = { kcal: 2633, proteinas: 135, grasas: 73, carbos: 359 };
+    const r = armarResumenDia({ metaPasos: 10000, pasosAutomaticos: 0, pasosManuales: 0, minutos: { hoy: 0, semana: 0 }, perfil, metas });
+    expect(r.kcal.objetivo).toBe(2633);
+    expect(r.macros.proteinas).toEqual({ actual: 96, meta: 135 });
+    expect(r.macros.carbos.meta).toBe(359);
+    expect(r.macros.grasas.meta).toBe(73);
+    expect(r.kcal.comidas).toBe(1480);
   });
 
   test('usa los minutos activos reales y la meta de la OMS', () => {

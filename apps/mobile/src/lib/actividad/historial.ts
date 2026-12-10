@@ -14,8 +14,8 @@ export interface TotalesDia {
 
 export interface RegistroDia extends TotalesDia {
   dia: string; // 'AAAA-MM-DD'
-  // true: el total incluye el podómetro y ya no cambia.
-  // false: sólo cargas manuales (Android o sin permiso); se puede corregir si aparece el sensor.
+  // true: el total incluye la fuente del celu (podómetro o Health Connect) y ya no cambia.
+  // false: sólo cargas manuales (fuente no disponible o sin permiso); se puede corregir si aparece la fuente.
   conSensor: boolean;
 }
 

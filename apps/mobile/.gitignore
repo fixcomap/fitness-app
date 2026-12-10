@@ -39,3 +39,6 @@ yarn-error.*
 # generated native folders
 /ios
 /android
+
+# salida del script de los comunes de Argentina (se revisa y se copia a src/data)
+/scripts/salida/

@@ -5,11 +5,20 @@ import { avisoPara } from '../../lib/actividad/avisos';
 import type { EstadoFuente } from '../../lib/actividad/consultas';
 import { colores } from '../../theme/tema';
 
-export function AvisoFuenteActividad({ estado, onPermitir }: { estado: EstadoFuente; onPermitir: () => void }) {
-  const aviso = avisoPara(estado, Platform.OS);
+interface Props {
+  estado: EstadoFuente;
+  fuente: string; // el nombre de la fuente: en iOS, "Apple Salud" o "Podómetro" cambia los textos
+  onPermitir: () => void;
+  // Ajustes propios de la fuente (Health Connect, Apple Salud). Si no hay, se abren los Ajustes de la app.
+  onAbrirAjustes?: () => void;
+}
+
+export function AvisoFuenteActividad({ estado, fuente, onPermitir, onAbrirAjustes }: Props) {
+  const aviso = avisoPara(estado, Platform.OS, fuente);
   if (!aviso) return null;
 
-  const alTocar = aviso.boton?.accion === 'ajustes' ? () => Linking.openSettings() : onPermitir;
+  const abrirAjustes = onAbrirAjustes ?? (() => Linking.openSettings());
+  const alTocar = aviso.boton?.accion === 'ajustes' ? abrirAjustes : onPermitir;
 
   return (
     <View style={styles.tarjeta}>

@@ -48,12 +48,24 @@ export async function pasosPorDia(fuente: FuenteActividad, ahora: Date, dias = 7
   return Promise.all(consultas);
 }
 
-// Minutos activos de un día según el podómetro, hasta `fin` (o el día entero).
-// Primero pide los pasos por hora y después el detalle de 10 min sólo en las horas
-// que pueden tener intervalos activos, para no hacer 144 consultas por día.
+// Minutos activos de un día según la fuente, hasta `fin` (o el día entero).
+// Si la fuente da los intervalos de una vez (Health Connect), es una sola consulta.
+// Si no (podómetro), primero pide los pasos por hora y después el detalle de 10 min
+// sólo en las horas que pueden tener intervalos activos, para no hacer 144 consultas por día.
 export async function minutosActivosDelDia(fuente: FuenteActividad, dia: Date, fin: Date): Promise<number> {
   const inicio = inicioDelDia(dia);
   const limite = Math.min(fin.getTime(), sumarDias(inicio, 1).getTime());
+
+  if (fuente.pasosPorIntervalos) {
+    if (limite <= inicio.getTime()) return 0;
+    try {
+      const intervalos = await fuente.pasosPorIntervalos(inicio, new Date(limite), MINUTOS_INTERVALO);
+      return minutosActivosDeIntervalos(intervalos.map((p) => (Number.isFinite(p) && p > 0 ? p : 0)));
+    } catch {
+      return 0;
+    }
+  }
+
   const horas = Math.max(0, Math.ceil((limite - inicio.getTime()) / 3_600_000));
   const desde = (minutos: number) => new Date(inicio.getTime() + minutos * 60_000);
   const hasta = (minutos: number) => new Date(Math.min(inicio.getTime() + minutos * 60_000, limite));

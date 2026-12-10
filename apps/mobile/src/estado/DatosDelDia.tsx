@@ -11,11 +11,13 @@ import { usePasosManuales } from '../hooks/usePasosManuales';
 import { leerPasos, pasosDeHoy, type EstadoFuente } from '../lib/actividad/consultas';
 import { fuenteActividad } from '../lib/actividad/fuente';
 import { crearTotalDelDia, serieDePasos, totalesVivos } from '../lib/actividad/historial';
+import { sinPasosRecientes } from '../lib/actividad/avisos';
 import { minutosActivos, type MinutosActivos, type TotalDelDia } from '../lib/actividad/semana';
 import { inicioDelDia, mismoDia } from '../lib/fechas';
 import type { FuenteActividad } from '../lib/actividad/FuenteActividad';
 import type { CargaPasos, Franja, TipoCarga } from '../lib/pasosManuales';
-import { PERFIL_EJEMPLO, type PerfilUsuario } from '../lib/perfil';
+import type { PerfilUsuario } from '../lib/perfil';
+import { usePerfilActual } from './Perfil';
 
 // Cada cuánto se vuelven a pedir los pasos de hoy mientras la app está abierta.
 const REFRESCO_MS = 60_000;
@@ -23,12 +25,14 @@ const REFRESCO_MS = 60_000;
 type Configuracion = ReturnType<typeof useConfiguracion>;
 type PasosManuales = ReturnType<typeof usePasosManuales>;
 
-export interface DatosDelDiaValor extends Configuracion, Omit<PasosManuales, 'agregar' | 'listo'> {
+export interface DatosDelDiaValor extends Configuracion, Omit<PasosManuales, 'agregar' | 'listo' | 'reemplazar'> {
   perfil: PerfilUsuario;
   fuente: FuenteActividad;
   estadoFuente: EstadoFuente;
   pedirPermiso: () => Promise<void>;
   pasosSensorHoy: number; // 0 si la fuente no está activa
+  // La fuente está activa pero no dio ni un paso en los últimos días (ver sinPasosRecientes).
+  sinPasosRecibidos: boolean;
   refrescarPasos: () => void;
   // Total de pasos y minutos de un día ('AAAA-MM-DD'): historial + sensor + manuales.
   totalDelDia: TotalDelDia;
@@ -39,12 +43,14 @@ export interface DatosDelDiaValor extends Configuracion, Omit<PasosManuales, 'ag
   // Carga manual inteligente: le pregunta a la fuente cuántos pasos ya contó en
   // esa franja y suma sólo la diferencia.
   agregarCarga: (tipo: TipoCarga, valor: number, franja: Franja) => Promise<CargaPasos>;
+  // Todas las cargas de una vez (acciones del coach y su deshacer).
+  reemplazarCargas: (cargas: CargaPasos[]) => void;
 }
 
 const Contexto = createContext<DatosDelDiaValor | null>(null);
 
 export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
-  const perfil = PERFIL_EJEMPLO;
+  const perfil = usePerfilActual();
   const fuente = fuenteActividad;
   const configuracion = useConfiguracion();
   const manuales = usePasosManuales(perfil);
@@ -84,7 +90,7 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
     };
   }, [refrescarPasos]);
 
-  const { cargas, listo: manualesListos, cargasDeHoy, totalesDeHoy, borrar } = manuales;
+  const { cargas, listo: manualesListos, cargasDeHoy, totalesDeHoy, borrar, reemplazar: reemplazarCargas } = manuales;
   const actividadSensor = useActividadSensor(fuente, activa, pasosSensorHoy);
 
   // Totales en vivo de los últimos días. Hoy siempre usa los pasos de pasosSensorHoy.
@@ -103,6 +109,11 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
     listoParaCerrar: manualesListos && estadoFuente !== 'cargando' && (!activa || actividadSensor.pasosPorDia.length > 0),
   });
 
+  const sinPasosRecibidos = useMemo(
+    () => activa && sinPasosRecientes(actividadSensor.pasosPorDia, pasosSensorHoy, new Date()),
+    [activa, actividadSensor, pasosSensorHoy],
+  );
+
   const { totalDelDia, minutos, serie } = useMemo(() => {
     const ahora = new Date();
     const total = crearTotalDelDia(ahora, historial, vivos);
@@ -117,11 +128,13 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
       totalesDeHoy,
       borrar,
       agregarCarga,
+      reemplazarCargas,
       perfil,
       fuente,
       estadoFuente,
       pedirPermiso,
       pasosSensorHoy,
+      sinPasosRecibidos,
       refrescarPasos,
       totalDelDia,
       serieDePasos: serie,
@@ -134,11 +147,13 @@ export function ProveedorDatosDelDia({ children }: { children: ReactNode }) {
       totalesDeHoy,
       borrar,
       agregarCarga,
+      reemplazarCargas,
       perfil,
       fuente,
       estadoFuente,
       pedirPermiso,
       pasosSensorHoy,
+      sinPasosRecibidos,
       refrescarPasos,
       totalDelDia,
       serie,

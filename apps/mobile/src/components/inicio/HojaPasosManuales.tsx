@@ -14,7 +14,6 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { META_PASOS_MAXIMA, META_PASOS_MINIMA } from '../../lib/configuracion';
 import { formatearNumero } from '../../lib/formato';
 import {
   convertir,
@@ -40,14 +39,23 @@ interface HojaPasosManualesProps {
   onCerrar: () => void;
   perfil: DatosPaso;
   cargasDeHoy: readonly CargaPasos[];
-  onAgregar: (tipo: TipoCarga, valor: number, franja: Franja) => Promise<CargaPasos>;
+  onAgregar: (tipo: TipoCarga, valor: number, franja: Franja) => Promise<CargaPasos | null>; // null: no se agregó
   conPodometro: boolean; // si se descuenta lo que el celu ya contó
   onBorrar: (id: string) => void;
   metaPasos: number;
-  onCambiarMeta: (valor: number) => number | null;
+  onAbrirPerfil: () => void; // la meta se cambia en el perfil
+  // Desde el coach: la caminata que propone, precargada. Al agregar, la hoja se cierra.
+  inicial?: { tipo: TipoCarga; valor: number; franja: Franja };
 }
 
-const UNIDAD: Record<TipoCarga, string> = { km: 'km', minutos: 'min' };
+const UNIDAD: Record<TipoCarga, string> = { km: 'km', minutos: 'min', pasos: 'pasos' };
+const OPCION: Record<TipoCarga, string> = { km: 'Kilómetros', minutos: 'Minutos', pasos: 'Pasos' };
+const EJEMPLO: Record<TipoCarga, string> = { km: '2,5', minutos: '30', pasos: '3000' };
+const ETIQUETA_ENTRADA: Record<TipoCarga, string> = {
+  km: 'Kilómetros caminados',
+  minutos: 'Minutos caminados',
+  pasos: 'Pasos caminados',
+};
 
 type Extremo = 'inicio' | 'fin';
 
@@ -61,12 +69,12 @@ export function HojaPasosManuales({
   conPodometro,
   onBorrar,
   metaPasos,
-  onCambiarMeta,
+  onAbrirPerfil,
+  inicial,
 }: HojaPasosManualesProps) {
   const insets = useSafeAreaInsets();
   const [tipo, setTipo] = useState<TipoCarga>('km');
   const [texto, setTexto] = useState('');
-  const [textoMeta, setTextoMeta] = useState<string | null>(null); // null = no se está editando
   const [franja, setFranja] = useState<Franja>(() => franjaPorDefecto(new Date()));
   const [agregando, setAgregando] = useState(false);
   const [resultado, setResultado] = useState<string | null>(null);
@@ -83,7 +91,11 @@ export function HojaPasosManuales({
 
   // Cada vez que se abre, el horario vuelve a ser la última hora.
   const alAbrir = () => {
-    setFranja(franjaPorDefecto(new Date()));
+    if (inicial) {
+      setTipo(inicial.tipo);
+      setTexto(String(inicial.valor).replace('.', ','));
+    }
+    setFranja(inicial?.franja ?? franjaPorDefecto(new Date()));
     setResultado(null);
     setAvisoHora(null);
     setEditando(null);
@@ -127,6 +139,8 @@ export function HojaPasosManuales({
     setAgregando(true);
     try {
       const carga = await onAgregar(tipo, valor, franja);
+      if (!carga) return;
+      if (inicial) return onCerrar();
       const descuento = descontarRegistrado(carga.estimado ?? carga.pasos, carga.registrado ?? 0);
       setResultado(textoDescuento(descuento, conPodometro));
       setTexto('');
@@ -135,13 +149,6 @@ export function HojaPasosManuales({
     }
   };
 
-  const guardarMeta = () => {
-    if (textoMeta === null) return;
-    const guardada = onCambiarMeta(Number(textoMeta.replace(/\./g, '')));
-    if (guardada !== null) setTextoMeta(null);
-  };
-  const metaInvalida = textoMeta !== null && textoMeta.trim() !== '' && !/^\d[\d.]*$/.test(textoMeta.trim());
-
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCerrar} onShow={alAbrir}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -149,11 +156,11 @@ export function HojaPasosManuales({
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.manija} />
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.contenido}>
-            <Text style={styles.titulo}>¿Cuánto caminaste sin el celu?</Text>
+            <Text style={styles.titulo}>{inicial ? 'Revisá la caminata' : '¿Cuánto caminaste sin el celu?'}</Text>
 
-            {/* km o minutos */}
+            {/* km, minutos o pasos */}
             <View style={styles.selector}>
-              {(['km', 'minutos'] as const).map((t) => (
+              {(['km', 'minutos', 'pasos'] as const).map((t) => (
                 <Pressable
                   key={t}
                   onPress={() => setTipo(t)}
@@ -162,7 +169,7 @@ export function HojaPasosManuales({
                   accessibilityState={{ selected: tipo === t }}
                 >
                   <Text style={[styles.textoOpcion, tipo === t && styles.textoOpcionActiva]}>
-                    {t === 'km' ? 'Kilómetros' : 'Minutos'}
+                    {OPCION[t]}
                   </Text>
                 </Pressable>
               ))}
@@ -222,11 +229,11 @@ export function HojaPasosManuales({
                     setTexto(t);
                     setResultado(null);
                   }}
-                  placeholder={tipo === 'km' ? '2,5' : '30'}
+                  placeholder={EJEMPLO[tipo]}
                   placeholderTextColor="#5C5C5C"
-                  keyboardType="decimal-pad"
+                  keyboardType={tipo === 'pasos' ? 'number-pad' : 'decimal-pad'}
                   style={styles.input}
-                  accessibilityLabel={tipo === 'km' ? 'Kilómetros caminados' : 'Minutos caminados'}
+                  accessibilityLabel={ETIQUETA_ENTRADA[tipo]}
                   returnKeyType="done"
                   onSubmitEditing={agregar}
                 />
@@ -238,7 +245,7 @@ export function HojaPasosManuales({
                 style={({ pressed }) => [styles.botonAgregar, !puedeAgregar && styles.deshabilitado, pressed && styles.presionado]}
                 accessibilityRole="button"
               >
-                <Text style={styles.textoAgregar}>{agregando ? '…' : 'Agregar'}</Text>
+                <Text style={styles.textoAgregar}>{agregando ? '…' : inicial ? 'Aplicar' : 'Agregar'}</Text>
               </Pressable>
             </View>
 
@@ -251,14 +258,18 @@ export function HojaPasosManuales({
 
             <Text style={[styles.ayuda, marcarError && styles.textoError]}>
               {hayError
-                ? `Poné un número entre 0 y ${MAXIMO[tipo]} ${UNIDAD[tipo]}.`
+                ? tipo === 'pasos'
+                  ? `Poné un número entero de pasos, hasta ${formatearNumero(MAXIMO.pasos)}.`
+                  : `Poné un número entre 0 y ${MAXIMO[tipo]} ${UNIDAD[tipo]}.`
                 : errorFranja
                   ? errorFranja
                 : estimado
-                  ? `≈ ${formatearNumero(estimado.pasos)} pasos estimados${conPodometro ? ' · descontamos lo que el celu ya contó en ese horario' : ''}`
+                  ? `${tipo === 'pasos' ? '' : '≈ '}${formatearNumero(estimado.pasos)} pasos${tipo === 'pasos' ? '' : ' estimados'}${conPodometro ? ' · descontamos lo que el celu ya contó en ese horario' : ''}`
                   : tipo === 'km'
                     ? 'Calculamos los pasos con tu altura y los minutos a 5 km/h.'
-                    : 'Contamos 100 pasos por minuto.'}
+                    : tipo === 'pasos'
+                      ? 'Los pasos se suman tal cual; los minutos activos, a 100 pasos por minuto.'
+                      : 'Contamos 100 pasos por minuto.'}
             </Text>
 
             {/* Cargas de hoy */}
@@ -290,39 +301,18 @@ export function HojaPasosManuales({
               </View>
             )}
 
-            {/* Meta diaria (configurable) */}
-            <View style={styles.meta}>
-              <Text style={styles.subtitulo}>Meta diaria de pasos</Text>
-              {textoMeta === null ? (
-                <Pressable onPress={() => setTextoMeta(String(metaPasos))} accessibilityRole="button" style={styles.filaMeta}>
-                  <Text style={styles.valorMeta}>{formatearNumero(metaPasos)}</Text>
-                  <Text style={styles.cambiar}>Cambiar</Text>
-                </Pressable>
-              ) : (
-                <View style={styles.filaEntrada}>
-                  <View style={[styles.entrada, metaInvalida && styles.entradaError]}>
-                    <TextInput
-                      value={textoMeta}
-                      onChangeText={setTextoMeta}
-                      keyboardType="number-pad"
-                      style={styles.input}
-                      autoFocus
-                      accessibilityLabel="Meta diaria de pasos"
-                      onSubmitEditing={guardarMeta}
-                    />
-                    <Text style={styles.unidad}>pasos</Text>
-                  </View>
-                  <Pressable onPress={guardarMeta} style={styles.botonAgregar} accessibilityRole="button">
-                    <Text style={styles.textoAgregar}>Guardar</Text>
-                  </Pressable>
-                </View>
-              )}
-              {textoMeta !== null && (
-                <Text style={styles.ayuda}>
-                  Entre {formatearNumero(META_PASOS_MINIMA)} y {formatearNumero(META_PASOS_MAXIMA)}.
-                </Text>
-              )}
-            </View>
+            {/* Meta diaria: se cambia en el perfil */}
+            <Pressable
+              onPress={() => {
+                onCerrar();
+                onAbrirPerfil();
+              }}
+              style={styles.filaMeta}
+              accessibilityRole="link"
+            >
+              <Text style={styles.ayuda}>Meta diaria: {formatearNumero(metaPasos)} pasos</Text>
+              <Text style={styles.cambiar}>Cambiar en tu perfil</Text>
+            </Pressable>
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
@@ -452,8 +442,6 @@ const styles = StyleSheet.create({
   },
   textoCarga: { color: colores.texto, fontSize: 15, fontWeight: '700' },
   detalleCarga: { color: colores.textoSecundario, fontWeight: '400' },
-  meta: { gap: 8, marginTop: 4 },
-  filaMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  valorMeta: { color: colores.texto, fontSize: 18, fontWeight: '800' },
+  filaMeta: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, paddingVertical: 6 },
   cambiar: { color: colores.acento, fontWeight: '700' },
 });

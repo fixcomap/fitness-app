@@ -5,55 +5,106 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { AvisoFuenteActividad } from '../components/actividad/AvisoFuenteActividad';
+import { AvisoSinPasos } from '../components/actividad/AvisoSinPasos';
 import { HojaPasosManuales } from '../components/inicio/HojaPasosManuales';
 import { TarjetaCoach } from '../components/inicio/TarjetaCoach';
+import { TarjetaAguaChica } from '../components/inicio/TarjetaAguaChica';
+import { TarjetaPeso } from '../components/inicio/TarjetaPeso';
+import { TarjetaTuSemana } from '../components/inicio/TarjetaTuSemana';
+import { useResumenSemana } from '../hooks/useResumenSemana';
+import { esLunes, semanaConDatos } from '../lib/analisis/semana';
+import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
+import { useConsejoDelDia } from '../hooks/useConsejoDelDia';
+import type { DestinoConsejo } from '../lib/coach/consejo';
+import { TituloPantalla } from '../components/estilo/TituloPantalla';
 import { AnilloProgreso } from '../components/progreso/AnilloProgreso';
 import { BarraProgreso, BarraSegmentada } from '../components/progreso/Barras';
 import { formatearFechaCorta, formatearNumero, inicial } from '../lib/formato';
+import { useComidas } from '../estado/Comidas';
 import { useDatosDelDia } from '../estado/DatosDelDia';
+import { useEntreno } from '../estado/Entreno';
+import { usePeso } from '../estado/Peso';
+import { diaComidas } from '../lib/comida/diario';
+import { kcalEntrenoDelDia } from '../lib/entreno/resumen';
+import { entrenoDeHoy as elegirEntrenoDeHoy, rutinaDelDia } from '../lib/entreno/rutinas';
+import { claveDia } from '../lib/pasosManuales';
+import { metasNutricion, nombreSaludo } from '../lib/perfil';
+import { resumenPeso } from '../lib/peso';
 import {
   armarResumenDia,
   kcalRestantes,
   pasosTotales,
   porcentaje,
   porcentajeKcal,
+  type EntrenoDeHoy,
   type Meta,
 } from '../lib/resumenDia';
+import { letraSistema, numeroGrande } from '../theme/estilo';
 import { colores } from '../theme/tema';
 
 // Consejo de ejemplo hasta que el coach genere los suyos.
+// El que se ve borroso sin premium.
 const CONSEJO_EJEMPLO = 'Ayer te faltaron 40 g de proteína. Sumá un yogur griego en la merienda y llegás.';
 
 // En el diseño cada macro tiene su gris: de más claro a más oscuro.
 const COLOR_MACRO = { proteinas: '#F2F2F2', carbos: '#BDBDBD', grasas: '#8A8A8A' } as const;
 
 interface InicioScreenProps {
-  onEmpezarEntreno: () => void;
+  onEmpezarEntreno: (entreno: EntrenoDeHoy) => void; // la rutina del día, la sesión armada o la que está en curso
+  onArmarSesion: () => void; // lleva a Entreno para elegir ejercicios
   onAbrirCoach: () => void;
+  onAbrirPerfil: () => void;
+  onAbrirPeso: () => void;
+  onAbrirTuSemana: () => void;
+  onIrA: (destino: DestinoConsejo) => void; // a donde lleva el consejo del día
 }
 
-export function InicioScreen({ onEmpezarEntreno, onAbrirCoach }: InicioScreenProps) {
+export function InicioScreen({
+  onEmpezarEntreno,
+  onArmarSesion,
+  onAbrirCoach,
+  onAbrirPerfil,
+  onAbrirPeso,
+  onAbrirTuSemana,
+  onIrA,
+}: InicioScreenProps) {
   const hoy = new Date();
+  const { habilitado: coachHabilitado } = useCoachHabilitado();
+  const { consejo } = useConsejoDelDia(coachHabilitado);
   const {
     perfil,
     config,
-    cambiarMetaPasos,
     cargasDeHoy,
     totalesDeHoy,
     agregarCarga,
     borrar,
+    fuente,
     estadoFuente,
     pedirPermiso,
     pasosSensorHoy,
     refrescarPasos,
     minutos,
+    cambiar,
   } = useDatosDelDia();
+  // Los lunes: la semana que terminó, hasta que se cierre (vuelve el lunes siguiente).
+  const { actual: semana } = useResumenSemana(hoy);
+  const verSemana = esLunes(hoy) && config.resumenCerrado !== semana.desde && semanaConDatos(semana);
   const [hojaAbierta, setHojaAbierta] = useState(false);
 
   // Al volver a esta pestaña, pedimos los pasos actualizados.
   useFocusEffect(refrescarPasos);
 
-  // Pasos y minutos del sensor + cargados a mano; las kcal de actividad salen de esos pasos.
+  const { ejerciciosArmados, enCurso, historial, rutinas } = useEntreno();
+  const { registros } = useComidas();
+  const { pesos } = usePeso();
+  const peso = useMemo(() => resumenPeso(pesos, claveDia(new Date())), [pesos]);
+  const entrenoDeHoy = useMemo(
+    () => elegirEntrenoDeHoy(enCurso, rutinaDelDia(rutinas, new Date()), ejerciciosArmados),
+    [enCurso, rutinas, ejerciciosArmados],
+  );
+
+  // Pasos y minutos del sensor + cargados a mano; las kcal de actividad salen de
+  // esos pasos y de los entrenamientos terminados hoy; lo comido, del diario de comidas.
   const resumen = useMemo(
     () =>
       armarResumenDia({
@@ -62,8 +113,12 @@ export function InicioScreen({ onEmpezarEntreno, onAbrirCoach }: InicioScreenPro
         pasosManuales: totalesDeHoy.pasos,
         minutos,
         perfil,
+        kcalEntreno: kcalEntrenoDelDia(historial, claveDia(new Date())),
+        entreno: entrenoDeHoy,
+        metas: metasNutricion(perfil),
+        comido: diaComidas(registros, claveDia(new Date())).totales,
       }),
-    [config.metaPasos, pasosSensorHoy, totalesDeHoy, minutos, perfil],
+    [config.metaPasos, pasosSensorHoy, totalesDeHoy, minutos, perfil, historial, entrenoDeHoy, registros],
   );
   const { kcal, macros, pasos, minutosActivos, entreno } = resumen;
   const totalPasos = pasosTotales(pasos);
@@ -73,19 +128,26 @@ export function InicioScreen({ onEmpezarEntreno, onAbrirCoach }: InicioScreenPro
       <ScrollView contentContainerStyle={styles.contenido}>
         {/* Saludo */}
         <View style={styles.saludo}>
-          <View>
+          <View style={styles.flex}>
             <Text style={styles.fecha}>{formatearFechaCorta(hoy)}</Text>
-            <Text style={styles.hola}>Hola, {perfil.nombre}</Text>
+            {/* Arriba está la fecha: los cuernos pueden subir hasta casi el borde. */}
+            <TituloPantalla estiloLimpio={styles.hola} tamano={50} subirCuernos={24}>{`Hola, ${nombreSaludo(perfil.nombre)}`}</TituloPantalla>
           </View>
-          <View style={styles.avatar} accessibilityLabel={`Perfil de ${perfil.nombre}`}>
+          <Pressable
+            onPress={onAbrirPerfil}
+            hitSlop={8}
+            style={({ pressed }) => [styles.avatar, pressed && styles.presionado]}
+            accessibilityRole="button"
+            accessibilityLabel={`Perfil de ${perfil.nombre}`}
+          >
             <Text style={styles.inicial}>{inicial(perfil.nombre)}</Text>
-          </View>
+          </Pressable>
         </View>
 
         {/* Calorías y macros */}
         <View style={[styles.tarjeta, styles.tarjetaKcal]}>
           <View style={styles.centrado}>
-            <AnilloProgreso porcentaje={porcentajeKcal(kcal)} tamano={146} grosor={12}>
+            <AnilloProgreso porcentaje={porcentajeKcal(kcal)} tamano={146} grosor={12} textura={{ semilla: 'kcal', colorFondo: colores.tarjeta }}>
               <Text style={styles.kcalNumero}>{formatearNumero(kcalRestantes(kcal))}</Text>
               <Text style={styles.kcalTexto}>kcal restantes</Text>
             </AnilloProgreso>
@@ -132,33 +194,60 @@ export function InicioScreen({ onEmpezarEntreno, onAbrirCoach }: InicioScreenPro
           </View>
         </View>
 
-        {/* Permiso del podómetro o aviso de Android */}
-        <AvisoFuenteActividad estado={estadoFuente} onPermitir={pedirPermiso} />
-
-        {/* Entreno de hoy */}
-        {entreno && (
-          <View style={styles.entreno}>
-            <View style={styles.flex}>
-              <Text style={styles.entrenoEtiqueta}>Entreno de hoy · {entreno.duracionMin} min</Text>
-              <Text style={styles.entrenoNombre}>{entreno.nombre}</Text>
-            </View>
-            <Pressable
-              onPress={onEmpezarEntreno}
-              style={({ pressed }) => [styles.botonEmpezar, pressed && styles.presionado]}
-              accessibilityRole="button"
-            >
-              <Text style={styles.textoEmpezar}>Empezar</Text>
-              <Ionicons name="play" size={14} color={colores.textoSobreAcento} />
-            </Pressable>
-          </View>
+        {verSemana && (
+          <TarjetaTuSemana
+            resumen={semana}
+            onAbrir={onAbrirTuSemana}
+            onCerrar={() => cambiar({ resumenCerrado: semana.desde })}
+          />
         )}
+
+        {/* Peso (se puede ocultar desde Perfil) */}
+        {config.mostrarPesoEnInicio && (
+          <TarjetaPeso tendencia={peso.tendencia} cambioSemana={peso.cambioSemana} onPress={onAbrirPeso} />
+        )}
+
+        {/* Agua (se puede apagar desde Perfil) */}
+        {config.registrarAgua && <TarjetaAguaChica onAbrir={() => onIrA('comida')} />}
+
+        {/* Permiso del podómetro o aviso de Android */}
+        <AvisoFuenteActividad
+          estado={estadoFuente}
+          fuente={fuente.nombre}
+          onPermitir={pedirPermiso}
+          onAbrirAjustes={fuente.abrirAjustes}
+        />
+        <AvisoSinPasos />
+
+        {/* Entreno de hoy: la sesión en curso, la rutina del día o la armada; si no hay, invitación a armarla */}
+        <View style={styles.entreno}>
+          <View style={styles.flex}>
+            <Text style={styles.entrenoEtiqueta}>
+              {entreno
+                ? `Entreno de hoy · ${entreno.ejercicios} ${entreno.ejercicios === 1 ? 'ejercicio' : 'ejercicios'}`
+                : 'Entreno de hoy'}
+            </Text>
+            <Text style={styles.entrenoNombre}>{entreno ? entreno.nombre : 'Armá tu sesión'}</Text>
+          </View>
+          <Pressable
+            onPress={entreno ? () => onEmpezarEntreno(entreno) : onArmarSesion}
+            style={({ pressed }) => [styles.botonEmpezar, pressed && styles.presionado]}
+            accessibilityRole="button"
+          >
+            <Text style={styles.textoEmpezar}>{entreno ? (entreno.enCurso ? 'Seguir' : 'Empezar') : 'Armar'}</Text>
+            <Ionicons name={entreno ? 'play' : 'add'} size={14} color={colores.textoSobreAcento} />
+          </Pressable>
+        </View>
 
         {/* Coach */}
         <TarjetaCoach
-          esPremium={perfil.esPremium}
-          consejo={CONSEJO_EJEMPLO}
-          onResponder={onAbrirCoach}
-          onProbarGratis={() => {}}
+          habilitado={coachHabilitado}
+          consejo={consejo}
+          consejoBloqueado={CONSEJO_EJEMPLO}
+          onHablar={onAbrirCoach}
+          onIrA={onIrA}
+          // TODO(RevenueCat): abrir la compra de la prueba gratis. Por ahora lleva al coach (ahí se ve el premium).
+          onProbarGratis={onAbrirCoach}
         />
       </ScrollView>
 
@@ -171,7 +260,7 @@ export function InicioScreen({ onEmpezarEntreno, onAbrirCoach }: InicioScreenPro
         conPodometro={estadoFuente === 'activa'}
         onBorrar={borrar}
         metaPasos={config.metaPasos}
-        onCambiarMeta={cambiarMetaPasos}
+        onAbrirPerfil={onAbrirPerfil}
       />
     </SafeAreaView>
   );
@@ -212,7 +301,7 @@ function ValorSobreMeta({ valor, meta }: { valor: number; meta: string }) {
   return (
     <Text style={styles.valorGrande}>
       {formatearNumero(valor)}
-      <Text style={styles.valorMeta}> / {meta}</Text>
+      <Text style={[styles.valorMeta, letraSistema]}> / {meta}</Text>
     </Text>
   );
 }
@@ -228,7 +317,7 @@ const styles = StyleSheet.create({
   presionado: { opacity: 0.85 },
   textoAcento: { color: colores.acento },
 
-  saludo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 4 },
+  saludo: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12, paddingHorizontal: 4 },
   fecha: { color: colores.textoSecundario, fontSize: 13 },
   hola: { color: colores.texto, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 },
   avatar: {
@@ -243,7 +332,7 @@ const styles = StyleSheet.create({
 
   tarjeta: { backgroundColor: colores.tarjeta, borderRadius: RADIO_TARJETA },
   tarjetaKcal: { paddingHorizontal: 18, paddingTop: 20, paddingBottom: 16 },
-  kcalNumero: { color: colores.texto, fontSize: 36, fontWeight: '800', letterSpacing: -1 },
+  kcalNumero: numeroGrande({ color: colores.texto, fontSize: 36, fontWeight: '800', letterSpacing: -1 }),
   kcalTexto: { color: colores.textoSecundario, fontSize: 12 },
 
   cuenta: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', marginTop: 18 },
@@ -262,7 +351,7 @@ const styles = StyleSheet.create({
   tarjetaChica: { flex: 1, paddingHorizontal: 16, paddingVertical: 16, gap: 10 },
   tarjetaPresionada: { backgroundColor: colores.tarjetaElevada },
   manuales: { color: colores.textoSecundario, fontSize: 11, marginTop: -6 },
-  valorGrande: { color: colores.texto, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 },
+  valorGrande: numeroGrande({ color: colores.texto, fontSize: 27, fontWeight: '800', letterSpacing: -0.5 }),
   valorMeta: { color: colores.textoSecundario, fontSize: 12, fontWeight: '400', letterSpacing: 0 },
 
   entreno: {

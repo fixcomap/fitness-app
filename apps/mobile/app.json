@@ -1,22 +1,31 @@
 {
   "expo": {
-    "name": "Fitness app",
+    "name": "UnaMás",
     "slug": "fitness-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.fixcomap.unamas"
     },
     "android": {
+      "package": "com.fixcomap.unamas",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#E8361F",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.health.READ_STEPS"
+      ],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.ACTIVITY_RECOGNITION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -25,10 +34,72 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "Usamos el sensor de movimiento para contar tus pasos y tus minutos activos. Los datos no salen de tu celu."
+          "motionPermission": "Usamos el sensor de movimiento para contar tus pasos y tus minutos activos. Si usás el coach, le mandamos tu total de pasos de cada día para personalizar sus respuestas."
         }
       ],
-      "@react-native-community/datetimepicker"
-    ]
+      "@react-native-community/datetimepicker",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Usamos la cámara para leer el código de barras de los alimentos y para sacarle fotos a tus platos.",
+          "microphonePermission": "Usamos el micrófono solo para que dictes lo que comiste. No guardamos el audio.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Usamos tus fotos para que elijas la de tu plato y estimar qué comiste.",
+          "cameraPermission": "Usamos la cámara para leer el código de barras de los alimentos y para sacarle fotos a tus platos.",
+          "microphonePermission": "Usamos el micrófono solo para que dictes lo que comiste. No guardamos el audio."
+        }
+      ],
+      "react-native-health-connect",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#E8361F"
+        }
+      ],
+      "expo-font",
+      [
+        "@kingstinct/react-native-healthkit",
+        {
+          "NSHealthShareUsageDescription": "Leemos tus pasos de Salud para contar tu actividad y, si activás la sincronización del peso en Perfil, tus pesos para seguir tu tendencia. Si usás el coach, le mandamos tu total de pasos de cada día y la tendencia de tu peso.",
+          "NSHealthUpdateUsageDescription": "Si activás la sincronización del peso en Perfil, guardamos en Salud el peso que anotás en la app.",
+          "background": false
+        }
+      ],
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Usamos el micrófono solo para que dictes lo que comiste. No guardamos el audio.",
+          "speechRecognitionPermission": "Usamos el reconocimiento de voz del celular solo para pasar a texto lo que dictás de tu comida. No guardamos el audio."
+        }
+      ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "1be4aa19-75ab-43cc-be74-4193c07faaf1"
+      }
+    },
+    "owner": "fixcomap"
   }
 }

@@ -1,6 +1,10 @@
 // Configuración de la API a partir de variables de entorno (ver .env.example).
 // En producción no hay valores por defecto: si falta una obligatoria, la API no arranca.
 require('dotenv').config({ path: require('path').resolve(__dirname, '../../../.env'), quiet: true });
+const { leerConfigIa } = require('./ia/config');
+const { leerConfigCuentas } = require('./cuentas/config');
+const { leerConfigCopia } = require('./copia/config');
+const { conexionDb } = require('./conexionDb');
 
 const esProduccion = process.env.NODE_ENV === 'production';
 
@@ -17,9 +21,13 @@ module.exports = {
   esProduccion,
   puerto: Number(process.env.PORT) || 3000,
   apiUrl: obligatoria('API_URL', 'http://localhost:3000'),
-  // Neon siempre con SSL verificado; en local, el Postgres del docker-compose.
+  ia: leerConfigIa(process.env, { esProduccion }),
+  cuentas: leerConfigCuentas(process.env, { esProduccion }),
+  copia: leerConfigCopia(process.env),
+  // Con DATABASE_URL, SSL verificado salvo conexión local o sslmode=disable
+  // (ver conexionDb.js); sin ella, el Postgres del docker-compose.
   db: databaseUrl
-    ? { connectionString: databaseUrl, ssl: { rejectUnauthorized: true } }
+    ? conexionDb(databaseUrl)
     : {
         host: 'localhost',
         port: 5432,
