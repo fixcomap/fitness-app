@@ -7,6 +7,7 @@ const { crearLimpieza, programarLimpieza } = require('./limpieza');
 const { crearAuth, crearLimpiezaCuentas } = require('./cuentas');
 const { crearCopia } = require('./copia');
 const { crearReportes } = require('./reportes');
+const { crearPremium, crearConsultaRevenueCat } = require('./premium');
 
 const auth = crearAuth(pool, config.cuentas);
 // La copia necesita las cuentas: sin ellas no hay sesión con qué pedirla.
@@ -15,6 +16,9 @@ const copia = auth && config.copia.activa ? crearCopia(pool, config.copia) : nul
 const reportes = auth?.mailer
   ? crearReportes(pool, { mailer: auth.mailer, topeDia: config.cuentas.mail.topeDia, iaNombre: config.ia.proveedor })
   : null;
+const premium = crearPremium(pool, {
+  revenuecat: config.premium.api ? crearConsultaRevenueCat({ clave: config.premium.api.clave }) : null,
+});
 const app = crearApp({
   pool,
   ia: crearProveedor(config.ia),
@@ -23,6 +27,8 @@ const app = crearApp({
   auth,
   copia,
   reportes,
+  premium,
+  configPremium: config.premium,
 });
 
 const servidor = app.listen(config.puerto, () => {
@@ -45,6 +51,11 @@ const servidor = app.listen(config.puerto, () => {
       ? 'Copia en la nube: prendida'
       : `Copia en la nube apagada: ${config.copia.activa ? 'las cuentas están apagadas' : config.copia.motivo}`,
   );
+  const p = config.premium;
+  console.log(
+    `IA solo Premium: ${p.exigido ? 'sí' : 'no'}; webhook de RevenueCat ${p.webhook ? 'prendido' : `apagado (${p.motivo})`}; ` +
+      `consulta a RevenueCat ${p.api ? 'prendida' : `apagada (${p.motivoApi})`}`,
+  );
 });
 
 // Uso diario de más de 90 días y lo vencido de las cuentas: se borra al arrancar y una vez por día.
@@ -53,6 +64,7 @@ const limpiarCuentas = crearLimpiezaCuentas(pool);
 const frenarLimpieza = programarLimpieza(async () => {
   await limpiarUso();
   await limpiarCuentas();
+  await premium.limpiar();
 });
 
 // Cloud Run manda SIGTERM antes de apagar la instancia: cerrar ordenado

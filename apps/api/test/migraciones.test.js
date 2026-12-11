@@ -13,7 +13,7 @@ test('las migraciones se aplican en orden sobre una base vacía', async () => {
   const { rows } = await db.query(`SELECT tablename FROM pg_tables WHERE schemaname = 'public' ORDER BY 1`);
   assert.deepStrictEqual(
     rows.map((r) => r.tablename),
-    ['codigos_email', 'copia_secciones', 'cuentas', 'envios_email', 'identidades', 'sesiones', 'uso_diario', 'uso_global', 'usuarios'],
+    ['codigos_email', 'copia_secciones', 'cuentas', 'envios_email', 'identidades', 'premium', 'sesiones', 'uso_diario', 'uso_global', 'usuarios'],
   );
 });
 

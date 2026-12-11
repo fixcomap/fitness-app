@@ -8,6 +8,7 @@ const { crearRutasUsuario } = require('./rutasUsuario');
 const { crearRutasCuentas } = require('./rutasCuentas');
 const { crearRutasCopia } = require('./rutasCopia');
 const { crearRutasReportes } = require('./reportes');
+const { crearRutasPremium, crearExigirPremium } = require('./premium');
 const { LIMITES_DIARIOS_POR_DEFECTO, TOPE_DIA_POR_DEFECTO } = require('./ia/config');
 
 // limites: para que los tests usen otros números; por defecto, los de limites.js.
@@ -17,6 +18,8 @@ const { LIMITES_DIARIOS_POR_DEFECTO, TOPE_DIA_POR_DEFECTO } = require('./ia/conf
 // auth: las cuentas ({ codigos, mailer, sesiones, cuentas }, ver cuentas/), o null si están apagadas.
 // copia: la copia en la nube (ver copia/), o null si está apagada.
 // reportes: los reportes de respuestas de la IA (reportes.js), o null si no hay con qué mandar mails.
+// premium: el Premium verificado (premium.js) y configPremium, si se exige y el webhook (leerConfigPremium).
+// Sin ellos (los tests de otras rutas), no se exige Premium.
 function crearApp({
   pool,
   limites = {},
@@ -27,8 +30,12 @@ function crearApp({
   auth = null,
   copia = null,
   reportes = null,
+  premium = null,
+  configPremium = { exigido: false, webhook: null },
 }) {
   const todosLosLimites = { ...LIMITES, ...limites };
+  if (configPremium.exigido && !premium) throw new Error('Se exige Premium pero no hay con qué verificarlo');
+  const exigirPremium = crearExigirPremium({ premium, config: configPremium, sesiones: auth?.sesiones ?? null });
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', SALTOS_PROXY);
@@ -41,7 +48,9 @@ function crearApp({
   app.use(crearLimitador(todosLosLimites.general));
 
   // Las rutas de IA leen su propio cuerpo (la foto pesa más que el límite general).
-  app.use(crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites: todosLosLimites }));
+  app.use(crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, exigirPremium, limites: todosLosLimites }));
+  // El webhook de RevenueCat: lee su propio cuerpo, como las de IA.
+  if (premium) app.use(crearRutasPremium({ premium, config: configPremium }));
   app.use(crearRutasUsuario({ uso }));
   // La copia también: una sección puede pesar más de 10 kb.
   app.use(crearRutasCopia({ auth, copia, limites: todosLosLimites }));

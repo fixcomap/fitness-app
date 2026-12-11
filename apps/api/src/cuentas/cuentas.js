@@ -62,9 +62,12 @@ function crearCuentas(pool) {
       return rows[0] ?? null;
     },
 
-    // Borra la cuenta y, en cascada, sus identidades, sesiones y su copia en la nube. No falla si no existía.
+    // Borra la cuenta y, en cascada, sus identidades, sesiones y su copia en la nube; aparte, el Premium que
+    // RevenueCat ató a su id (premium.js: no tiene clave foránea, porque también guarda ids anónimos). No falla si
+    // no existía.
     async borrar(cuenta) {
       await pool.query('DELETE FROM cuentas WHERE id = $1', [cuenta]);
+      await pool.query('DELETE FROM premium WHERE cliente = $1', [String(cuenta)]);
     },
   };
 }

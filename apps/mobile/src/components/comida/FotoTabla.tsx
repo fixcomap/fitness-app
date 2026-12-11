@@ -15,6 +15,7 @@ import { detalleCandado } from '../../lib/compras/compras';
 import { errorTabla, SIN_TABLA, textoLeido, type TablaFoto } from '../../lib/comida/tablaFoto';
 import { contenidoTabla } from '../../lib/reporte';
 import { colores, radios } from '../../theme/tema';
+import { identidadCompras } from '../../lib/compras/identidad';
 
 type Estado =
   | { fase: 'elegir'; aviso: string | null } // aviso: por qué no se pudo (permiso, foto ilegible, error de la API)
@@ -30,7 +31,7 @@ interface FotoTablaProps {
 }
 
 export function FotoTabla({ habilitada, onDesbloquearDev, onVerPlanes = null, abrirCamara = false, onLeida }: FotoTablaProps) {
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo, compras: identidadCompras }), []);
   const [estado, setEstado] = useState<Estado>({ fase: 'elegir', aviso: null });
   const pedido = useRef<AbortController | null>(null);
 

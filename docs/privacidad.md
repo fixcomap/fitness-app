@@ -70,6 +70,7 @@ En nuestra base de datos guardamos solamente:
 - las sesiones abiertas de tu cuenta: en qué tipo de celu (iPhone o Android), cuándo se abrió y cuándo se usó por última vez. Del código de la sesión guardamos solo una huella (un hash), que no sirve para entrar;
 - mientras dura un código para entrar: el código y tu email, guardados como una huella con clave (HMAC), no en claro, y cuántas veces se probó;
 - cuándo se mandó cada mail con un código (con la misma huella del email, no el email, y una huella con clave de la IP desde la que se pidió, no la IP), para limitar cuántos códigos se pueden pedir por email y por conexión. Se borra a las 24 horas;
+- si compraste Premium: el identificador con el que te reconoce RevenueCat (el aleatorio o, con cuenta, el de tu cuenta) y hasta cuándo tenés Premium, que nos avisa RevenueCat o, si todavía no nos avisó (por ejemplo, justo después de comprar), le preguntamos nosotros con ese identificador. Lo usamos para verificar el Premium cuando pedís algo a la IA; la app manda ese identificador en cada pedido a la IA;
 - si tenés cuenta, la copia en la nube de tus datos (sección 2), comprimida y cifrada: es una copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups. De cada parte de la copia guardamos también cuánto ocupa, su número de versión y cuándo cambió.
 
 **No guardamos** tus fotos (tampoco las de la grasa corporal), lo que decís que comiste, tus mensajes ni las respuestas del coach. Si reportás una respuesta de la IA, en la base solo queda cuántos reportes mandaste ese día: el reporte nos llega por mail (ver la sección 3). Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos, lo que decís que comiste y los mensajes se procesan en el momento y se descartan.
@@ -105,7 +106,7 @@ Para esas transferencias nos apoyamos en las garantías de esos proveedores: las
 - **Reportes de respuestas de la IA:** el mail lo guardamos hasta revisarlo, como mucho 90 días, y después lo borramos.
 - **Logs del servidor:** 30 días. No incluyen tu peso, tu resumen semanal ni ningún otro dato del contexto que se manda al coach.
 - **Cuenta:** hasta que la borres desde la app.
-- **Compras de Premium:** las guarda RevenueCat según sus términos, porque son parte de la suscripción y de su comprobante. "Borrar mis datos" no las borra: escribinos y se lo pedimos.
+- **Compras de Premium:** las guarda RevenueCat según sus términos, porque son parte de la suscripción y de su comprobante. "Borrar mis datos" no las borra: escribinos y se lo pedimos. Lo que guardamos nosotros para verificar el Premium se borra 90 días después de que se termina, o al borrar la cuenta si estaba ligado a ella.
 - **Sesiones:** hasta que cierres la sesión; si no la usás, vence a los 90 días, y como mucho dura un año. Después se borran solas.
 - **Códigos para entrar:** vencen a los 10 minutos y se borran una vez usados o vencidos. El registro de cada mail mandado se borra pasado un día.
 - **Copia en la nube:** hasta que borres la cuenta. Lo que borrás en la app se borra de la copia en la copia siguiente. El celu guarda el diario de comidas y el agua de los últimos 120 días, y la copia guarda lo mismo: lo más viejo se borra también de la copia en la copia siguiente. La copia nunca guarda más que tu celu.

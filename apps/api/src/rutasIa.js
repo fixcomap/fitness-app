@@ -1,5 +1,5 @@
 // Rutas de IA: la foto del plato, la de la tabla nutricional, la grasa con foto y el coach. La app nunca llama a la IA directo: siempre por acá.
-// Cada ruta tiene, en orden: límite por IP, ID de dispositivo, IA disponible, cuerpo, límite diario y tope global
+// Cada ruta tiene, en orden: límite por IP, ID de dispositivo, Premium, IA disponible, cuerpo, límite diario y tope global
 // del día (entre todos los dispositivos: es el techo del gasto).
 const express = require('express');
 const { z } = require('zod');
@@ -49,7 +49,8 @@ const MENSAJES_ERROR = {
   rechazoGrasa: 'No pudimos estimar la grasa con estas fotos. Probá con otras',
 };
 
-function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
+// exigirPremium: el middleware de premium.js (todas las funciones de IA son Premium); sin él, no se exige.
+function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, exigirPremium = (_req, _res, next) => next(), limites }) {
   const router = express.Router();
   const limitadorIa = crearLimitador(limites.ia);
 
@@ -161,6 +162,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
   const recibirFoto = [
     limitadorIa,
     exigirDispositivo,
+    exigirPremium,
     iaDisponible,
     express.raw({ type: ['image/jpeg', 'image/png'], limit: MAXIMO_FOTO }),
     leerFoto,
@@ -193,6 +195,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
     '/comida/texto',
     limitadorIa,
     exigirDispositivo,
+    exigirPremium,
     iaDisponible,
     express.json({ limit: '10kb' }),
     async (req, res) => {
@@ -234,6 +237,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
     '/cuerpo/grasa',
     limitadorIa,
     exigirDispositivo,
+    exigirPremium,
     iaDisponible,
     express.json({ limit: MAXIMO_GRASA }),
     async (req, res) => {
@@ -254,6 +258,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
     '/coach',
     limitadorIa,
     exigirDispositivo,
+    exigirPremium,
     iaDisponible,
     express.json({ limit: MAXIMO_COACH }),
     async (req, res) => {
@@ -282,6 +287,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
     '/coach/consejo',
     limitadorIa,
     exigirDispositivo,
+    exigirPremium,
     iaDisponible,
     express.json({ limit: MAXIMO_COACH }),
     async (req, res) => {

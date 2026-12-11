@@ -55,6 +55,8 @@ export interface ModuloCompras {
   logOut: () => Promise<Pick<CustomerInfo, 'entitlements'>>;
   isAnonymous: () => Promise<boolean>;
   restorePurchases: () => Promise<Pick<CustomerInfo, 'entitlements'>>;
+  isConfigured: () => Promise<boolean>;
+  getAppUserID: () => Promise<string>;
 }
 
 export type ResultadoPaywall = 'NOT_PRESENTED' | 'ERROR' | 'CANCELLED' | 'PURCHASED' | 'RESTORED';
