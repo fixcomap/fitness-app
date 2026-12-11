@@ -109,7 +109,37 @@ function crearUsoDiario(pool) {
         [usuario],
       );
     },
+    // Tope global: suma un pedido de IA del día entre todos los dispositivos si no llegó al tope. { permitido }
+    async consumirGlobal(tope) {
+      const { rows } = await pool.query(
+        `INSERT INTO uso_global (fecha, pedidos_ia) VALUES (${HOY}, 1)
+         ON CONFLICT (fecha) DO UPDATE SET pedidos_ia = uso_global.pedidos_ia + 1
+         WHERE uso_global.pedidos_ia < $1
+         RETURNING pedidos_ia`,
+        [tope],
+      );
+      return { permitido: rows.length > 0 };
+    },
+    // Devuelve un pedido del tope global (la IA falló sin cobrar o no se llegó a llamarla).
+    async devolverGlobal() {
+      await pool.query(`UPDATE uso_global SET pedidos_ia = pedidos_ia - 1 WHERE fecha = ${HOY} AND pedidos_ia > 0`);
+    },
   };
 }
 
-module.exports = { HOY, INICIO_MES, POR_MES, leerDispositivo, exigirDispositivo, respuestaLimiteDiario, crearUsoDiario };
+// La respuesta 503 al llegar al tope global del día: no es culpa de quien la usa, así que no habla de límites suyos.
+const RESPUESTA_TOPE_GLOBAL = {
+  error: 'La IA tiene mucha demanda hoy y no puede responder más pedidos. Probá de nuevo mañana.',
+  motivo: 'topeGlobal',
+};
+
+module.exports = {
+  HOY,
+  INICIO_MES,
+  POR_MES,
+  RESPUESTA_TOPE_GLOBAL,
+  leerDispositivo,
+  exigirDispositivo,
+  respuestaLimiteDiario,
+  crearUsoDiario,
+};
