@@ -66,9 +66,10 @@ function crearRutasCuentas({ auth, limites }) {
     if (!email) return res.status(400).json({ error: MENSAJES.emailInvalido });
     if (!auth.mailer) return res.status(503).json({ error: MENSAJES.sinMail, motivo: 'mails' });
 
-    const pedido = await auth.codigos.pedir(email);
+    // req.ip: la IP del cliente que pone el frontal de Cloud Run (ver SALTOS_PROXY en limites.js).
+    const pedido = await auth.codigos.pedir(email, { ip: req.ip });
     if (!pedido.permitido) {
-      return pedido.motivo === 'email'
+      return pedido.motivo === 'email' || pedido.motivo === 'ip'
         ? res.status(429).json({ error: MENSAJES.muchosCodigos, motivo: 'codigos' })
         : res.status(503).json({ error: MENSAJES.sinMail, motivo: 'mails' });
     }

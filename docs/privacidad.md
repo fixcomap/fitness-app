@@ -69,7 +69,7 @@ En nuestra base de datos guardamos solamente:
 - si creaste una cuenta: tu email, cómo entrás (con código por mail o con Google; con Google, también el identificador de tu cuenta de Google), cuándo se creó la cuenta y cuándo entraste por última vez;
 - las sesiones abiertas de tu cuenta: en qué tipo de celu (iPhone o Android), cuándo se abrió y cuándo se usó por última vez. Del código de la sesión guardamos solo una huella (un hash), que no sirve para entrar;
 - mientras dura un código para entrar: el código y tu email, guardados como una huella con clave (HMAC), no en claro, y cuántas veces se probó;
-- cuándo se mandó cada mail con un código (con la misma huella del email, no el email), para limitar cuántos códigos se pueden pedir;
+- cuándo se mandó cada mail con un código (con la misma huella del email, no el email, y una huella con clave de la IP desde la que se pidió, no la IP), para limitar cuántos códigos se pueden pedir por email y por conexión. Se borra a las 24 horas;
 - si tenés cuenta, la copia en la nube de tus datos (sección 2), comprimida y cifrada: es una copia cifrada en nuestros servidores, con la clave en nuestro servidor; protege ante filtraciones de la base y de los backups. De cada parte de la copia guardamos también cuánto ocupa, su número de versión y cuándo cambió.
 
 **No guardamos** tus fotos (tampoco las de la grasa corporal), lo que decís que comiste, tus mensajes ni las respuestas del coach. Si reportás una respuesta de la IA, en la base solo queda cuántos reportes mandaste ese día: el reporte nos llega por mail (ver la sección 3). Tus datos de perfil, solo si tenés cuenta y dentro de la copia cifrada. Las fotos, lo que decís que comiste y los mensajes se procesan en el momento y se descartan.
