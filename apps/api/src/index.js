@@ -19,6 +19,7 @@ const app = crearApp({
   pool,
   ia: crearProveedor(config.ia),
   limitesDiarios: config.ia.limitesDiarios,
+  topeIaDia: config.ia.topeDia,
   auth,
   copia,
   reportes,
@@ -29,7 +30,7 @@ const servidor = app.listen(config.puerto, () => {
   const { ia } = config;
   console.log(
     ia.proveedor
-      ? `IA: ${ia.proveedor} (foto: ${ia.modeloFoto}, coach: ${ia.modeloCoach})`
+      ? `IA: ${ia.proveedor} (foto: ${ia.modeloFoto}, coach: ${ia.modeloCoach}; tope: ${ia.topeDia} pedidos por día)`
       : `IA apagada: ${ia.motivo}`,
   );
   const { cuentas } = config;
