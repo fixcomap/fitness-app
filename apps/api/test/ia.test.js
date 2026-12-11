@@ -80,6 +80,7 @@ test('claude en producción: con ANTHROPIC_API_KEY arranca con la API de Anthrop
   const env = { IA_PROVEEDOR: 'claude', ANTHROPIC_API_KEY: 'clave-de-prueba' };
   const c = leerConfigIa(env, { esProduccion: true });
   delete c.limitesDiarios;
+  delete c.topeDia;
   assert.deepStrictEqual(c, {
     proveedor: 'claude',
     familia: 'claude',
@@ -127,6 +128,7 @@ test('vertex-claude: la configuración de producción, sin clave aunque haya ANT
   const env = { IA_PROVEEDOR: 'vertex-claude', IA_VERTEX_PROYECTO: 'fixcomap-core', ANTHROPIC_API_KEY: 'no-se-usa' };
   const c = leerConfigIa(env, { esProduccion: true });
   delete c.limitesDiarios;
+  delete c.topeDia;
   assert.deepStrictEqual(c, {
     proveedor: 'vertex-claude',
     familia: 'claude',

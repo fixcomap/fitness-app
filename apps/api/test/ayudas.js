@@ -41,7 +41,7 @@ function iaFalsa({ foto, texto, tabla, grasa, coach, consejo, error } = {}) {
   };
 }
 
-// Misma interfaz que crearUsoDiario(pool), en memoria.
+// Misma interfaz que crearUsoDiario(pool), en memoria (global: los pedidos del tope global de hoy).
 function usoEnMemoria() {
   const usos = new Map();
   const clave = (usuario, tipo) => `${usuario}:${tipo}`;
@@ -59,6 +59,16 @@ function usoEnMemoria() {
     },
     // Como en la base: lo de hoy se conserva (acá todo es de hoy), así borrar no reinicia el límite del día.
     async borrar() {},
+    // El tope global del día, entre todos los dispositivos.
+    global: 0,
+    async consumirGlobal(tope) {
+      if (this.global >= tope) return { permitido: false };
+      this.global += 1;
+      return { permitido: true };
+    },
+    async devolverGlobal() {
+      this.global = Math.max(0, this.global - 1);
+    },
   };
 }
 
