@@ -52,6 +52,19 @@ test('pedir el código: email inválido es 400 y no manda nada', async () => {
   });
 });
 
+test('pedir el código: desde una misma IP, al sexto en 15 minutos es 429 aunque cada email sea distinto', async () => {
+  await conCuentas(async ({ post, mailer, db }) => {
+    for (let i = 0; i < 5; i++) assert.strictEqual((await post('/auth/email/codigo', { email: `a${i}@m.com` })).status, 204);
+    const r = await post('/auth/email/codigo', { email: 'nuevo@m.com' });
+    assert.strictEqual(r.status, 429);
+    assert.deepStrictEqual(r.body, { error: M.muchosCodigos, motivo: 'codigos' });
+    assert.strictEqual(mailer.ultimo('nuevo@m.com'), undefined);
+    // Cada envío quedó con el HMAC de la IP del pedido.
+    const { rows } = await db.query('SELECT count(DISTINCT ip_hmac)::int AS ips, count(*)::int AS n FROM envios_email');
+    assert.deepStrictEqual(rows[0], { ips: 1, n: 5 });
+  });
+});
+
 test('entrar: con el código correcto crea la cuenta y abre una sesión', async () => {
   await conCuentas(async ({ post, mailer, db, auth }) => {
     await post('/auth/email/codigo', { email: ANA });

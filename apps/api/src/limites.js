@@ -13,7 +13,7 @@ const LIMITES = {
   salud: { ventanaMs: MINUTO_MS, maximo: 30 },
   // Rutas de IA (foto y coach, compartido): cada pedido cuesta plata
   ia: { ventanaMs: MINUTO_MS, maximo: 10 },
-  // /auth: pedir códigos y entrar (además de los límites por email, que se cuentan en la base)
+  // /auth: pedir códigos y entrar (además de los límites por email y por IP de los códigos, que se cuentan en la base)
   auth: { ventanaMs: MINUTO_MS, maximo: 10 },
   // /copia: la primera copia de una cuenta sube una sección por pedido (perfil, rutinas, cada mes del diario…)
   copia: { ventanaMs: MINUTO_MS, maximo: 60 },
