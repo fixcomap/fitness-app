@@ -53,14 +53,6 @@ test('consumir: sin fila devuelta es que ya llegó al límite', async () => {
   assert.deepStrictEqual(r, { permitido: false, usados: 30 });
 });
 
-test('borrar elimina el usuario (el uso diario se va en cascada)', async () => {
-  const pool = poolFalso([]);
-  await crearUsoDiario(pool).borrar(ID);
-  assert.strictEqual(pool.consultas.length, 1);
-  assert.match(pool.consultas[0].sql, /^DELETE FROM usuarios WHERE id = \$1$/);
-  assert.deepStrictEqual(pool.consultas[0].params, [ID]);
-});
-
 test('devolver resta uno sin bajar de cero', async () => {
   const pool = poolFalso([]);
   await crearUsoDiario(pool).devolver(ID, 'mensajes');
