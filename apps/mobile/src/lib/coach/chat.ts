@@ -3,6 +3,7 @@
 // dos veces (ni al volver a abrir la app).
 // Funciones puras.
 import { ErrorApi } from '../api';
+import { esBuildInterno } from '../perfilBuild';
 import { leerAccion, type AccionCoach, type RespuestaCoach } from './acciones';
 import { MAXIMO_MENSAJES_GUARDADOS, type MensajeChat } from './contexto';
 
@@ -142,8 +143,14 @@ export function errorDeChat(e: unknown): ErrorChat {
 
 // Premium de prueba: sólo lo definen los perfiles preview y development de eas.json (eas.test.ts
 // controla que production no lo tenga). Expo pone el valor al armar el bundle, por eso se lee
-// así, literal; sin la variable queda false.
-const PREMIUM_PRUEBA = process.env.EXPO_PUBLIC_PREMIUM_PRUEBA === '1';
+// así, literal; sin la variable queda false. Además solo vale en un build interno (perfilBuild.ts):
+// si alguien la carga por error en las variables de production de EAS, no da Premium gratis.
+export const premiumPruebaActivo = (
+  valor: string | undefined = process.env.EXPO_PUBLIC_PREMIUM_PRUEBA,
+  interno: boolean = esBuildInterno(),
+): boolean => interno && valor === '1';
+
+const PREMIUM_PRUEBA = premiumPruebaActivo();
 
 // El coach es premium. En desarrollo (Expo Go) se puede desbloquear para probarlo; en un build de
 // producción __DEV__ es false y el desbloqueo no cuenta nunca. Los builds internos de prueba

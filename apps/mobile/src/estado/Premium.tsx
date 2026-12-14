@@ -4,7 +4,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Platform } from 'react-native';
 
-import { crearCompras, keyCompras, moduloCompras, moduloPaywall, ofrecerCuenta, type Compras } from '../lib/compras/compras';
+import { avisoSinCompras, crearCompras, keyCompras, moduloCompras, moduloPaywall, ofrecerCuenta, type Compras } from '../lib/compras/compras';
 import { useCuenta } from './Cuenta';
 
 export interface PremiumValor {
@@ -33,6 +33,8 @@ let key: string | null = null;
 function obtenerCompras(): Compras | null {
   if (compras !== undefined) return compras;
   key = keyCompras(Platform.OS);
+  const aviso = avisoSinCompras(Platform.OS);
+  if (aviso) console.warn(aviso);
   const sdk = key ? moduloCompras() : null;
   compras = sdk ? crearCompras(sdk, moduloPaywall()) : null;
   return compras;

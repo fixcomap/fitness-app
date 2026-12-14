@@ -12,6 +12,7 @@ import {
   leerChatGuardado,
   mensajeCoach,
   mensajeUsuario,
+  premiumPruebaActivo,
   type MensajeGuardado,
 } from './chat';
 import { mensajesParaApi } from './contexto';
@@ -166,6 +167,22 @@ describe('candado premium', () => {
   test('sin la variable de entorno, el premium de prueba está apagado', () => {
     expect(process.env.EXPO_PUBLIC_PREMIUM_PRUEBA).toBeUndefined();
     expect(coachHabilitado(false, false, false)).toBe(false);
+  });
+});
+
+describe('premium de prueba', () => {
+  test('vale en un build interno (desarrollo, preview) con la variable en "1"', () => {
+    expect(premiumPruebaActivo('1', true)).toBe(true);
+  });
+
+  test('cargada por error en production (build que no es interno), no da Premium', () => {
+    expect(premiumPruebaActivo('1', false)).toBe(false);
+  });
+
+  test('sin la variable o con otro valor, apagado aunque sea interno', () => {
+    expect(premiumPruebaActivo(undefined, true)).toBe(false);
+    expect(premiumPruebaActivo('0', true)).toBe(false);
+    expect(premiumPruebaActivo('true', true)).toBe(false);
   });
 });
 
