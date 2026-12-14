@@ -8,11 +8,12 @@ const { crearRutasUsuario } = require('./rutasUsuario');
 const { crearRutasCuentas } = require('./rutasCuentas');
 const { crearRutasCopia } = require('./rutasCopia');
 const { crearRutasReportes } = require('./reportes');
-const { LIMITES_DIARIOS_POR_DEFECTO } = require('./ia/config');
+const { LIMITES_DIARIOS_POR_DEFECTO, TOPE_DIA_POR_DEFECTO } = require('./ia/config');
 
 // limites: para que los tests usen otros números; por defecto, los de limites.js.
 // ia: el proveedor de IA (ia/index.js), o null si está apagada.
 // uso: el uso diario de la IA (uso.js); por defecto, en la base.
+// topeIaDia: pedidos de IA por día entre todos los dispositivos (IA_TOPE_DIA).
 // auth: las cuentas ({ codigos, mailer, sesiones, cuentas }, ver cuentas/), o null si están apagadas.
 // copia: la copia en la nube (ver copia/), o null si está apagada.
 // reportes: los reportes de respuestas de la IA (reportes.js), o null si no hay con qué mandar mails.
@@ -22,6 +23,7 @@ function crearApp({
   ia = null,
   uso = crearUsoDiario(pool),
   limitesDiarios = LIMITES_DIARIOS_POR_DEFECTO,
+  topeIaDia = TOPE_DIA_POR_DEFECTO,
   auth = null,
   copia = null,
   reportes = null,
@@ -39,7 +41,7 @@ function crearApp({
   app.use(crearLimitador(todosLosLimites.general));
 
   // Las rutas de IA leen su propio cuerpo (la foto pesa más que el límite general).
-  app.use(crearRutasIa({ ia, uso, limitesDiarios, limites: todosLosLimites }));
+  app.use(crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites: todosLosLimites }));
   app.use(crearRutasUsuario({ uso }));
   // La copia también: una sección puede pesar más de 10 kb.
   app.use(crearRutasCopia({ auth, copia, limites: todosLosLimites }));

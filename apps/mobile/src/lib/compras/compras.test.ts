@@ -1,4 +1,5 @@
 import {
+  avisoSinCompras,
   crearCompras,
   detalleCandado,
   ENTITLEMENT_PREMIUM,
@@ -38,6 +39,27 @@ describe('keyCompras', () => {
 
   test('en web no hay compras', () => {
     expect(keyCompras('web', keys, false)).toBeNull();
+  });
+});
+
+describe('avisoSinCompras', () => {
+  test('en release sin key: avisa que falta, sin datos sensibles', () => {
+    expect(avisoSinCompras('android', {}, false)).toBe('[compras] Premium no disponible: falta la key de RevenueCat (android)');
+    expect(avisoSinCompras('ios', { android: 'goog_abc' }, false)).toBe(
+      '[compras] Premium no disponible: falta la key de RevenueCat (ios)',
+    );
+  });
+
+  test('en release con una key del Test Store en la variable de la tienda: avisa sin mostrarla', () => {
+    const aviso = avisoSinCompras('android', { android: 'test_abc' }, false);
+    expect(aviso).toBe('[compras] Premium no disponible: la key de la tienda es del Test Store (android)');
+    expect(aviso).not.toContain('test_abc');
+  });
+
+  test('con key, en desarrollo o en web, no avisa', () => {
+    expect(avisoSinCompras('android', { android: 'goog_abc' }, false)).toBeNull();
+    expect(avisoSinCompras('android', {}, true)).toBeNull();
+    expect(avisoSinCompras('web', {}, false)).toBeNull();
   });
 });
 

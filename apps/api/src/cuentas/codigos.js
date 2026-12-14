@@ -5,8 +5,12 @@
 // - 6 dígitos, vence a los 10 minutos y sirve una sola vez. Pedir otro reemplaza al anterior.
 // - 5 intentos: al quinto error el código se borra y hay que pedir otro.
 // - Por email: 3 mails cada 15 minutos y 10 en 24 horas. Entre todos: el tope diario de la config.
-// Los límites se cuentan en la base (envios_email): el limitador por IP es por instancia de Cloud Run.
+// - Por IP: 5 cada 15 minutos y 10 en 24 horas, así una sola conexión no agota el tope diario de todos pidiendo
+//   códigos para emails inventados. En IPv6 cuenta la red /64 (cada conexión suele tener una entera).
+// Los límites se cuentan en la base (envios_email): el limitador en memoria es por instancia de Cloud Run. La IP
+// se guarda como HMAC con AUTH_SECRETO, nunca en claro, y se borra con el resto a las 24 horas.
 const crypto = require('node:crypto');
+const net = require('node:net');
 const { z } = require('zod');
 
 const LIMITES_CODIGOS = {
@@ -14,6 +18,8 @@ const LIMITES_CODIGOS = {
   intentos: 5,
   porEmailCada15Min: 3,
   porEmailPorDia: 10,
+  porIpCada15Min: 5,
+  porIpPorDia: 10,
 };
 
 const esquemaEmail = z.email().max(254);
@@ -34,33 +40,71 @@ function leerCodigo(texto) {
   return /^\d{6}$/.test(codigo) ? codigo : null;
 }
 
+// Los grupos de una IPv6 (8 números), o null. Acepta la forma corta (::) y una IPv4 al final (64:ff9b::1.2.3.4).
+function gruposIpv6(ip) {
+  let texto = ip;
+  const ipv4 = /(\d+\.\d+\.\d+\.\d+)$/.exec(texto);
+  if (ipv4) {
+    const [a, b, c, d] = ipv4[1].split('.').map(Number);
+    texto = texto.slice(0, -ipv4[1].length) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}`;
+  }
+  const partes = (t) => (t ? t.split(':') : []);
+  const [izquierda, derecha] = texto.split('::');
+  const grupos =
+    derecha === undefined
+      ? partes(izquierda)
+      : [...partes(izquierda), ...Array(8 - partes(izquierda).length - partes(derecha).length).fill('0'), ...partes(derecha)];
+  return grupos.length === 8 ? grupos.map((g) => parseInt(g, 16)) : null;
+}
+
+// De qué conexión viene un pedido, para el límite por IP: la IPv4 tal cual o la red /64 de una IPv6. Una IPv4
+// escrita como IPv6 (::ffff:1.2.3.4, como la da Node a veces) cuenta como la IPv4. null si no es una IP.
+function claveIp(ip) {
+  if (typeof ip !== 'string') return null;
+  let limpia = ip.trim().toLowerCase().replace(/%.*$/, '');
+  const mapeada = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(limpia);
+  if (mapeada) limpia = mapeada[1];
+  if (net.isIPv4(limpia)) return limpia;
+  if (!net.isIPv6(limpia)) return null;
+  const grupos = gruposIpv6(limpia);
+  return grupos ? `${grupos.slice(0, 4).map((g) => g.toString(16)).join(':')}::/64` : null;
+}
+
 const hmac = (secreto, texto) => crypto.createHmac('sha256', secreto).update(texto, 'utf8').digest();
 
 function crearCodigos(pool, { secreto, topeDia, limites = LIMITES_CODIGOS }) {
   const hmacEmail = (email) => hmac(secreto, `email:${email}`);
   const hmacCodigo = (email, codigo) => hmac(secreto, `codigo:${email}:${codigo}`);
+  const hmacIp = (ip) => {
+    const clave = claveIp(ip);
+    return clave ? hmac(secreto, `ip:${clave}`) : null;
+  };
 
   return {
-    // Si se puede mandar otro mail a ese email: { permitido: true, codigo } (ya guardado y contado) o
-    // { permitido: false, motivo: 'email' | 'total' }.
-    async pedir(email) {
+    // Si se puede mandar otro mail a ese email desde esa IP: { permitido: true, codigo } (ya guardado y contado) o
+    // { permitido: false, motivo: 'email' | 'ip' | 'total' }. Sin IP (o una que no es IP) no hay límite por IP.
+    async pedir(email, { ip = null } = {}) {
       const emailHmac = hmacEmail(email);
+      const ipHmac = hmacIp(ip);
       const { rows } = await pool.query(
         `SELECT
            count(*) FILTER (WHERE email_hmac = $1 AND enviado > now() - interval '15 minutes')::int AS ultimos,
            count(*) FILTER (WHERE email_hmac = $1)::int AS del_email,
+           count(*) FILTER (WHERE ip_hmac = $2 AND enviado > now() - interval '15 minutes')::int AS ultimos_ip,
+           count(*) FILTER (WHERE ip_hmac = $2)::int AS de_ip,
            count(*)::int AS total
          FROM envios_email WHERE enviado > now() - interval '1 day'`,
-        [emailHmac],
+        [emailHmac, ipHmac],
       );
-      const { ultimos, del_email: delEmail, total } = rows[0];
+      const { ultimos, del_email: delEmail, ultimos_ip: ultimosIp, de_ip: deIp, total } = rows[0];
       if (ultimos >= limites.porEmailCada15Min || delEmail >= limites.porEmailPorDia) {
         return { permitido: false, motivo: 'email' };
       }
+      if (ultimosIp >= limites.porIpCada15Min || deIp >= limites.porIpPorDia) return { permitido: false, motivo: 'ip' };
       if (total >= topeDia) return { permitido: false, motivo: 'total' };
 
       const codigo = generarCodigo();
-      await pool.query('INSERT INTO envios_email (email_hmac) VALUES ($1)', [emailHmac]);
+      await pool.query('INSERT INTO envios_email (email_hmac, ip_hmac) VALUES ($1, $2)', [emailHmac, ipHmac]);
       await pool.query(
         `INSERT INTO codigos_email (email_hmac, codigo_hmac, vence, intentos)
          VALUES ($1, $2, now() + make_interval(mins => $3::integer), 0)
@@ -103,4 +147,4 @@ function crearCodigos(pool, { secreto, topeDia, limites = LIMITES_CODIGOS }) {
   };
 }
 
-module.exports = { LIMITES_CODIGOS, normalizarEmail, generarCodigo, leerCodigo, hmac, crearCodigos };
+module.exports = { LIMITES_CODIGOS, normalizarEmail, generarCodigo, leerCodigo, claveIp, hmac, crearCodigos };

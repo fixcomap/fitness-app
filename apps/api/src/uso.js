@@ -20,6 +20,10 @@ const NOMBRES = {
 };
 // Los que tienen límite por mes (de Argentina) en vez de por día. Se guardan igual, por día, y se suman.
 const POR_MES = ['grasa', 'grasaRechazos'];
+// Las columnas de los límites por día (todas menos las de POR_MES).
+const COLUMNAS_POR_DIA = Object.entries(COLUMNAS)
+  .filter(([tipo]) => !POR_MES.includes(tipo))
+  .map(([, col]) => col);
 
 // El día cambia a la medianoche de Argentina.
 const HOY = `(now() AT TIME ZONE 'America/Argentina/Buenos_Aires')::date`;
@@ -97,9 +101,25 @@ function crearUsoDiario(pool) {
       );
       return rows.length > 0 ? { permitido: true, usados: rows[0].usados } : { permitido: false, usados: limite };
     },
-    // Borra el usuario y, en cascada, todo su uso diario (DELETE /usuario). No falla si no existía.
+    // "Borrar mis datos" (DELETE /usuario): borra el uso del dispositivo salvo los contadores que todavía cuentan
+    // para un límite (los de hoy y, de los que son por mes, los de este mes). Si no, borrar y volver a pedir
+    // reiniciaría el límite del día. Lo que queda se borra solo con la limpieza (limpieza.js), y el usuario
+    // también si no le queda nada. No falla si no existía.
     async borrar(usuario) {
-      await pool.query('DELETE FROM usuarios WHERE id = $1', [usuario]);
+      await pool.query(`DELETE FROM uso_diario WHERE usuario = $1 AND fecha < ${INICIO_MES}`, [usuario]);
+      await pool.query(
+        `UPDATE uso_diario SET ${COLUMNAS_POR_DIA.map((c) => `${c} = 0`).join(', ')}
+         WHERE usuario = $1 AND fecha < ${HOY}`,
+        [usuario],
+      );
+      await pool.query(
+        `DELETE FROM uso_diario WHERE usuario = $1 AND ${Object.values(COLUMNAS).map((c) => `${c} = 0`).join(' AND ')}`,
+        [usuario],
+      );
+      await pool.query(
+        'DELETE FROM usuarios WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM uso_diario WHERE usuario = $1)',
+        [usuario],
+      );
     },
     // Devuelve un uso (cuando la IA falló y no fue culpa del usuario).
     async devolver(usuario, tipo) {
@@ -109,7 +129,37 @@ function crearUsoDiario(pool) {
         [usuario],
       );
     },
+    // Tope global: suma un pedido de IA del día entre todos los dispositivos si no llegó al tope. { permitido }
+    async consumirGlobal(tope) {
+      const { rows } = await pool.query(
+        `INSERT INTO uso_global (fecha, pedidos_ia) VALUES (${HOY}, 1)
+         ON CONFLICT (fecha) DO UPDATE SET pedidos_ia = uso_global.pedidos_ia + 1
+         WHERE uso_global.pedidos_ia < $1
+         RETURNING pedidos_ia`,
+        [tope],
+      );
+      return { permitido: rows.length > 0 };
+    },
+    // Devuelve un pedido del tope global (la IA falló sin cobrar o no se llegó a llamarla).
+    async devolverGlobal() {
+      await pool.query(`UPDATE uso_global SET pedidos_ia = pedidos_ia - 1 WHERE fecha = ${HOY} AND pedidos_ia > 0`);
+    },
   };
 }
 
-module.exports = { HOY, INICIO_MES, POR_MES, leerDispositivo, exigirDispositivo, respuestaLimiteDiario, crearUsoDiario };
+// La respuesta 503 al llegar al tope global del día: no es culpa de quien la usa, así que no habla de límites suyos.
+const RESPUESTA_TOPE_GLOBAL = {
+  error: 'La IA tiene mucha demanda hoy y no puede responder más pedidos. Probá de nuevo mañana.',
+  motivo: 'topeGlobal',
+};
+
+module.exports = {
+  HOY,
+  INICIO_MES,
+  POR_MES,
+  RESPUESTA_TOPE_GLOBAL,
+  leerDispositivo,
+  exigirDispositivo,
+  respuestaLimiteDiario,
+  crearUsoDiario,
+};

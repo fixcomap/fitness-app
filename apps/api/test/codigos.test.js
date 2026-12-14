@@ -8,6 +8,7 @@ const {
   normalizarEmail,
   generarCodigo,
   leerCodigo,
+  claveIp,
   hmac,
   crearCodigos,
 } = require('../src/cuentas/codigos');
@@ -166,8 +167,29 @@ test('el código: 6 dígitos al azar; se acepta pegado con espacios', () => {
 
 // ── Pedir y verificar ──
 
-test('vence a los 10 minutos, 5 intentos, 3 mails cada 15 minutos y 10 por día', () => {
-  assert.deepStrictEqual(LIMITES_CODIGOS, { vigenciaMinutos: 10, intentos: 5, porEmailCada15Min: 3, porEmailPorDia: 10 });
+test('vence a los 10 minutos, 5 intentos, 3 mails cada 15 minutos y 10 por día; por IP, 5 y 10', () => {
+  assert.deepStrictEqual(LIMITES_CODIGOS, {
+    vigenciaMinutos: 10,
+    intentos: 5,
+    porEmailCada15Min: 3,
+    porEmailPorDia: 10,
+    porIpCada15Min: 5,
+    porIpPorDia: 10,
+  });
+});
+
+test('claveIp: la IPv4 tal cual, la IPv6 por su red /64 y lo que no es IP, null', () => {
+  assert.strictEqual(claveIp('190.12.34.56'), '190.12.34.56');
+  assert.strictEqual(claveIp('::ffff:190.12.34.56'), '190.12.34.56');
+  assert.strictEqual(claveIp('2800:810:4ab:12cd:1111:2222:3333:4444'), '2800:810:4ab:12cd::/64');
+  // La misma red /64 escrita de otras formas, o con otra parte final, da lo mismo.
+  assert.strictEqual(claveIp('2800:0810:04AB:12cd::1'), '2800:810:4ab:12cd::/64');
+  assert.strictEqual(claveIp('2800:810:4ab:12cd:ffff::9%eth0'), '2800:810:4ab:12cd::/64');
+  assert.strictEqual(claveIp('2800:810::1'), '2800:810:0:0::/64');
+  assert.strictEqual(claveIp('64:ff9b::190.12.34.56'), '64:ff9b:0:0::/64');
+  for (const malo of [undefined, null, '', 'localhost', '1.2.3', '999.1.1.1', 'gggg::1', 42]) {
+    assert.strictEqual(claveIp(malo), null, String(malo));
+  }
 });
 
 test('pedir: en la base no quedan ni el email ni el código en claro', async () => {
@@ -252,6 +274,43 @@ test('límite por email: 3 cada 15 minutos y 10 en el día; no afecta a otros em
   // Lo de hace más de un día ya no cuenta.
   await db.query(`UPDATE envios_email SET enviado = now() - interval '25 hours'`);
   assert.ok((await codigos.pedir(ANA)).permitido);
+});
+
+test('límite por IP: 5 cada 15 minutos y 10 en el día, aunque cada email sea distinto; no afecta a otras IP', async () => {
+  const { db, codigos } = await conCodigos();
+  const ip = '190.12.34.56';
+  for (let i = 0; i < 5; i++) assert.ok((await codigos.pedir(`a${i}@m.com`, { ip })).permitido);
+  assert.deepStrictEqual(await codigos.pedir('nuevo@m.com', { ip }), { permitido: false, motivo: 'ip' });
+  assert.ok((await codigos.pedir('nuevo@m.com', { ip: '190.12.34.57' })).permitido);
+  // Sin IP no se cuenta por IP (como los reportes, que no son códigos).
+  assert.ok((await codigos.pedir('sin-ip@m.com')).permitido);
+
+  // Pasados los 15 minutos se puede de nuevo, hasta llegar a 10 en el día.
+  await db.query(`UPDATE envios_email SET enviado = now() - interval '20 minutes'`);
+  for (let i = 5; i < 10; i++) assert.ok((await codigos.pedir(`a${i}@m.com`, { ip })).permitido);
+  await db.query(`UPDATE envios_email SET enviado = now() - interval '20 minutes'`);
+  assert.deepStrictEqual(await codigos.pedir('otro@m.com', { ip }), { permitido: false, motivo: 'ip' });
+
+  // Lo de hace más de un día ya no cuenta.
+  await db.query(`UPDATE envios_email SET enviado = now() - interval '25 hours'`);
+  assert.ok((await codigos.pedir('otro@m.com', { ip })).permitido);
+});
+
+test('límite por IP: en IPv6 cuenta la red /64 entera', async () => {
+  const { codigos } = await conCodigos();
+  for (let i = 0; i < 5; i++) {
+    assert.ok((await codigos.pedir(`a${i}@m.com`, { ip: `2800:810:4ab:12cd::${i + 1}` })).permitido);
+  }
+  assert.deepStrictEqual(await codigos.pedir('b@m.com', { ip: '2800:810:4ab:12cd:9::9' }), { permitido: false, motivo: 'ip' });
+  assert.ok((await codigos.pedir('b@m.com', { ip: '2800:810:4ab:12ce::1' })).permitido);
+});
+
+test('límite por IP: en la base queda solo el HMAC de la IP', async () => {
+  const { db, codigos } = await conCodigos();
+  await codigos.pedir(ANA, { ip: '190.12.34.56' });
+  const { rows } = await db.query('SELECT ip_hmac FROM envios_email');
+  assert.deepStrictEqual(Buffer.from(rows[0].ip_hmac), hmac(SECRETO, 'ip:190.12.34.56'));
+  assert.ok(!Buffer.from(rows[0].ip_hmac).toString('latin1').includes('190.12'));
 });
 
 test('tope diario entre todos: al llegar, nadie más recibe mails', async () => {

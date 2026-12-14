@@ -27,6 +27,12 @@ const MODELOS_POR_DEFECTO = {
 // grasa: la estimación de grasa con foto, por MES (no por día; ver POR_MES en uso.js).
 const LIMITES_DIARIOS_POR_DEFECTO = { fotos: 10, mensajes: 30, consejos: 2, grasa: 2 };
 
+// Tope global: pedidos de IA por día entre todos los dispositivos (IA_TOPE_DIA). Los límites de arriba se esquivan
+// inventando IDs de dispositivo; este no, y pone techo al gasto del día. Con Haiku 5.5, el peor caso (contexto y
+// salida al máximo) ronda USD 0,013 por pedido: 1500 pedidos son unos USD 20 por día como mucho. Lo normal es
+// bastante menos. Al llegar, las rutas de IA responden 503 hasta la medianoche de Argentina.
+const TOPE_DIA_POR_DEFECTO = 1500;
+
 function familia(proveedor) {
   if (proveedor === 'falso') return 'falso';
   return proveedor.endsWith('claude') ? 'claude' : 'gemini';
@@ -83,8 +89,9 @@ function leerConfigIa(env, { esProduccion = false } = {}) {
     ),
     grasa: enteroPositivo(env.IA_LIMITE_GRASA_MES, LIMITES_DIARIOS_POR_DEFECTO.grasa, 'IA_LIMITE_GRASA_MES'),
   };
+  const topeDia = enteroPositivo(env.IA_TOPE_DIA, TOPE_DIA_POR_DEFECTO, 'IA_TOPE_DIA');
   const proveedor = (env.IA_PROVEEDOR || '').trim();
-  if (!proveedor) return { proveedor: null, motivo: 'IA_PROVEEDOR vacío', limitesDiarios };
+  if (!proveedor) return { proveedor: null, motivo: 'IA_PROVEEDOR vacío', limitesDiarios, topeDia };
   if (!PROVEEDORES.includes(proveedor)) {
     throw new Error(`IA_PROVEEDOR inválido: ${proveedor} (opciones: ${PROVEEDORES.join(', ')})`);
   }
@@ -101,7 +108,7 @@ function leerConfigIa(env, { esProduccion = false } = {}) {
       throw new Error(`Falta ${variableClave}: con IA_PROVEEDOR=${proveedor} en producción es obligatoria`);
     }
     // En desarrollo, sin la clave ese proveedor queda apagado sin romper la API.
-    return { proveedor: null, motivo: `falta ${variableClave}`, limitesDiarios };
+    return { proveedor: null, motivo: `falta ${variableClave}`, limitesDiarios, topeDia };
   }
 
   const vertex = proveedor.startsWith('vertex-') ? leerVertex(env, proveedor) : null;
@@ -115,7 +122,8 @@ function leerConfigIa(env, { esProduccion = false } = {}) {
     clave: variableClave ? env[variableClave] : null,
     vertex,
     limitesDiarios,
+    topeDia,
   };
 }
 
-module.exports = { PROVEEDORES, MODELOS_POR_DEFECTO, LIMITES_DIARIOS_POR_DEFECTO, leerConfigIa };
+module.exports = { PROVEEDORES, MODELOS_POR_DEFECTO, LIMITES_DIARIOS_POR_DEFECTO, TOPE_DIA_POR_DEFECTO, leerConfigIa };

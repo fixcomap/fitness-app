@@ -1,9 +1,10 @@
 // Rutas de IA: la foto del plato, la de la tabla nutricional, la grasa con foto y el coach. La app nunca llama a la IA directo: siempre por acá.
-// Cada ruta tiene, en orden: límite por IP, ID de dispositivo, IA disponible, cuerpo, límite diario.
+// Cada ruta tiene, en orden: límite por IP, ID de dispositivo, IA disponible, cuerpo, límite diario y tope global
+// del día (entre todos los dispositivos: es el techo del gasto).
 const express = require('express');
 const { z } = require('zod');
 const { crearLimitador } = require('./limites');
-const { exigirDispositivo, respuestaLimiteDiario } = require('./uso');
+const { RESPUESTA_TOPE_GLOBAL, exigirDispositivo, respuestaLimiteDiario } = require('./uso');
 const { COMIDAS, leerResultadoFoto } = require('./ia/foto');
 const { leerResultadoTabla } = require('./ia/tabla');
 const {
@@ -48,7 +49,7 @@ const MENSAJES_ERROR = {
   rechazoGrasa: 'No pudimos estimar la grasa con estas fotos. Probá con otras',
 };
 
-function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
+function crearRutasIa({ ia, uso, limitesDiarios, topeIaDia, limites }) {
   const router = express.Router();
   const limitadorIa = crearLimitador(limites.ia);
 
@@ -57,16 +58,27 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
     next();
   }
 
+  // Tope global: un pedido más del día entre todos. Se consume después del límite del dispositivo (así un
+  // dispositivo que ya llegó al suyo no gasta del global) y se devuelve solo si la IA no respondió (502): un
+  // rechazo (422) la IA lo cobra igual.
+  const consumirGlobal = () => uso.consumirGlobal(topeIaDia);
+  const devolverGlobal = () => uso.devolverGlobal().catch(() => {});
+
   // Suma un uso del día y corre `pedido`. Si la IA falla o no quiso (422), el uso se devuelve.
   async function conUsoDiario(req, res, tipo, pedido, mensajeError) {
     const limite = limitesDiarios[tipo];
     const { permitido } = await uso.consumir(req.usuario, tipo, limite);
     if (!permitido) return res.status(429).json(respuestaLimiteDiario(tipo, limite));
+    if (!(await consumirGlobal()).permitido) {
+      await uso.devolver(req.usuario, tipo).catch(() => {});
+      return res.status(503).json(RESPUESTA_TOPE_GLOBAL);
+    }
     try {
       res.json(await pedido());
     } catch (error) {
       const rechazo = error instanceof ErrorIa && error.tipo === 'rechazo';
       await uso.devolver(req.usuario, tipo).catch(() => {});
+      if (!rechazo) await devolverGlobal();
       console.error(`IA (${ia.nombre}, ${tipo}): ${error.message}`);
       res.status(rechazo ? 422 : 502).json({ error: rechazo ? mensajeError.rechazo : mensajeError.otro });
     }
@@ -90,6 +102,11 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       return res.status(429).json({ error: MENSAJE_MAXIMO_INTENTOS, limite: LIMITE_RECHAZOS_GRASA_MES, quedanMes: 0 });
     }
     const devolver = (tipo) => uso.devolver(usuario, tipo).catch(() => {});
+    if (!(await consumirGlobal()).permitido) {
+      await devolver('grasa');
+      await devolver('grasaRechazos');
+      return res.status(503).json(RESPUESTA_TOPE_GLOBAL);
+    }
     let resultado;
     try {
       resultado = await pedido();
@@ -99,6 +116,7 @@ function crearRutasIa({ ia, uso, limitesDiarios, limites }) {
       if (!rechazo) {
         await devolver('grasa');
         await devolver('grasaRechazos');
+        await devolverGlobal();
         return res.status(502).json({ error: MENSAJES_ERROR.grasa });
       }
       if (!rechazoCuentaParaElLimite(error)) await devolver('grasa');
