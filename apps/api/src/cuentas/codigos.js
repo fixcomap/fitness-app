@@ -72,20 +72,27 @@ function claveIp(ip) {
 
 const hmac = (secreto, texto) => crypto.createHmac('sha256', secreto).update(texto, 'utf8').digest();
 
-function crearCodigos(pool, { secreto, topeDia, limites = LIMITES_CODIGOS }) {
+// revision: { email, codigo } de la cuenta de revisión (config.js), o null. Ese email recibe siempre su código fijo
+// y no se le manda mail; el resto (vencimiento, intentos, un solo uso, límites por email e IP) es igual.
+function crearCodigos(pool, { secreto, topeDia, limites = LIMITES_CODIGOS, revision = null }) {
   const hmacEmail = (email) => hmac(secreto, `email:${email}`);
   const hmacCodigo = (email, codigo) => hmac(secreto, `codigo:${email}:${codigo}`);
   const hmacIp = (ip) => {
     const clave = claveIp(ip);
     return clave ? hmac(secreto, `ip:${clave}`) : null;
   };
+  const hmacRevision = revision ? hmacEmail(revision.email) : null;
+  const esRevision = (emailHmac) => hmacRevision !== null && crypto.timingSafeEqual(emailHmac, hmacRevision);
 
   return {
-    // Si se puede mandar otro mail a ese email desde esa IP: { permitido: true, codigo } (ya guardado y contado) o
-    // { permitido: false, motivo: 'email' | 'ip' | 'total' }. Sin IP (o una que no es IP) no hay límite por IP.
+    // Si se puede mandar otro mail a ese email desde esa IP: { permitido: true, codigo, sinMail } (ya guardado y
+    // contado) o { permitido: false, motivo: 'email' | 'ip' | 'total' }. Sin IP (o una que no es IP) no hay
+    // límite por IP. sinMail: es la cuenta de revisión (con su código fijo) y no hay que mandar nada; por eso
+    // tampoco la frena el tope diario de mails entre todos.
     async pedir(email, { ip = null } = {}) {
       const emailHmac = hmacEmail(email);
       const ipHmac = hmacIp(ip);
+      const sinMail = esRevision(emailHmac);
       const { rows } = await pool.query(
         `SELECT
            count(*) FILTER (WHERE email_hmac = $1 AND enviado > now() - interval '15 minutes')::int AS ultimos,
@@ -101,9 +108,9 @@ function crearCodigos(pool, { secreto, topeDia, limites = LIMITES_CODIGOS }) {
         return { permitido: false, motivo: 'email' };
       }
       if (ultimosIp >= limites.porIpCada15Min || deIp >= limites.porIpPorDia) return { permitido: false, motivo: 'ip' };
-      if (total >= topeDia) return { permitido: false, motivo: 'total' };
+      if (total >= topeDia && !sinMail) return { permitido: false, motivo: 'total' };
 
-      const codigo = generarCodigo();
+      const codigo = sinMail ? revision.codigo : generarCodigo();
       await pool.query('INSERT INTO envios_email (email_hmac, ip_hmac) VALUES ($1, $2)', [emailHmac, ipHmac]);
       await pool.query(
         `INSERT INTO codigos_email (email_hmac, codigo_hmac, vence, intentos)
@@ -111,7 +118,7 @@ function crearCodigos(pool, { secreto, topeDia, limites = LIMITES_CODIGOS }) {
          ON CONFLICT (email_hmac) DO UPDATE SET codigo_hmac = EXCLUDED.codigo_hmac, vence = EXCLUDED.vence, intentos = 0`,
         [emailHmac, hmacCodigo(email, codigo), limites.vigenciaMinutos],
       );
-      return { permitido: true, codigo };
+      return { permitido: true, codigo, sinMail };
     },
 
     // 'ok' (y el código ya no sirve más), 'incorrecto' (con quedan: intentos que quedan), 'agotado' (fue el
