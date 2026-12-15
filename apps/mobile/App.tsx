@@ -17,6 +17,7 @@ import { ProveedorPerfil, usePerfil } from './src/estado/Perfil';
 import { ProveedorPeso } from './src/estado/Peso';
 import { ProveedorPremium } from './src/estado/Premium';
 import { ProveedorReinicio } from './src/estado/Reinicio';
+import { SincronizarReloj } from './src/estado/Reloj';
 import { prepararConfiguracionNueva } from './src/lib/almacenamiento';
 import type { PerfilUsuario } from './src/lib/perfil';
 import { Raiz } from './src/navigation/Raiz';
@@ -54,6 +55,7 @@ function Puerta() {
   return (
     <ProveedorDatosDelDia>
       <ProveedorEntreno>
+        <SincronizarReloj />
         <ProveedorComidas>
           <ProveedorPeso>
             <ProveedorMedidas>

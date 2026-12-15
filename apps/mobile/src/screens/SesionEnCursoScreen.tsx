@@ -69,6 +69,21 @@ export function SesionEnCursoScreen({ onMinimizar, onTerminada, onDescartada }: 
     lista.current?.scrollToIndex({ index: actual, animated: true });
   }, [actual]);
 
+  // Si la sesión se termina o se descarta desde el reloj con esta pantalla abierta, se sale como si se hubiera
+  // hecho acá: al resumen si quedó guardada, si no, afuera.
+  const idSesion = useRef(enCurso?.id ?? null);
+  useEffect(() => {
+    if (enCurso) {
+      idSesion.current = enCurso.id;
+      return;
+    }
+    const id = idSesion.current;
+    if (!id) return;
+    idSesion.current = null;
+    if (historial.some((s) => s.id === id)) onTerminada(id);
+    else onDescartada();
+  }, [enCurso, historial, onTerminada, onDescartada]);
+
   if (!enCurso) {
     return <View style={styles.pantalla} />;
   }
@@ -114,6 +129,7 @@ export function SesionEnCursoScreen({ onMinimizar, onTerminada, onDescartada }: 
           text: 'Descartar sesión',
           style: 'destructive',
           onPress: () => {
+            idSesion.current = null;
             descartar();
             onDescartada();
           },
@@ -126,6 +142,7 @@ export function SesionEnCursoScreen({ onMinimizar, onTerminada, onDescartada }: 
       {
         text: 'Terminar',
         onPress: () => {
+          idSesion.current = null;
           const guardada = terminar();
           if (guardada) onTerminada(guardada.id);
         },
@@ -141,6 +158,7 @@ export function SesionEnCursoScreen({ onMinimizar, onTerminada, onDescartada }: 
         text: 'Descartar sesión',
         style: 'destructive',
         onPress: () => {
+          idSesion.current = null;
           descartar();
           onDescartada();
         },
