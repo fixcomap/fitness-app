@@ -211,6 +211,38 @@ describe('cliente', () => {
     expect(e).not.toBeInstanceOf(ErrorApi);
   });
 
+  test('las rutas de IA llevan X-Compras-Id; con el id de la cuenta, también su sesión', async () => {
+    const anonimo = `$RCAnonymousID:${'a1'.repeat(16)}`;
+    const conCompras = (f: typeof fetch, identidad: { id: string; token: string | null } | null) =>
+      crearClienteApi({ url: URL, fetch: f, dispositivo: async () => ID, compras: async () => identidad });
+
+    const sinCuenta = fetchFalso(200, ejemplo.respuesta);
+    await conCompras(sinCuenta.falso, { id: anonimo, token: null }).coach(pedido as PedidoCoach);
+    expect(sinCuenta.pedidos[0].init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Dispositivo': ID, 'X-Compras-Id': anonimo });
+
+    const token = 'T'.repeat(43);
+    const conCuenta = fetchFalso(200, { items: [] });
+    await conCompras(conCuenta.falso, { id: ID, token }).comidaDicha('pan', null);
+    expect(conCuenta.pedidos[0].init.headers).toEqual({
+      'Content-Type': 'application/json',
+      'X-Dispositivo': ID,
+      'X-Compras-Id': ID,
+      Authorization: `Bearer ${token}`,
+    });
+
+    // Sin compras en el build: el pedido sale igual, sin el header (la API decide).
+    const sinCompras = fetchFalso(200, ejemplo.respuesta);
+    await conCompras(sinCompras.falso, null).coach(pedido as PedidoCoach);
+    expect(sinCompras.pedidos[0].init.headers).toEqual({ 'Content-Type': 'application/json', 'X-Dispositivo': ID });
+  });
+
+  test('borrar los datos y reportar no llevan la identidad de compras', async () => {
+    const { falso, pedidos } = fetchFalso(204, undefined);
+    const c = crearClienteApi({ url: URL, fetch: falso, dispositivo: async () => ID, compras: async () => ({ id: ID, token: 'x' }) });
+    await c.borrarUsuario();
+    expect(pedidos[0].init.headers).toEqual({ 'X-Dispositivo': ID });
+  });
+
   test('DELETE /usuario sin cuerpo y con X-Dispositivo; 204 es que salió bien', async () => {
     const { falso, pedidos } = fetchFalso(204, undefined);
     await expect(cliente(falso).borrarUsuario()).resolves.toBeUndefined();

@@ -30,6 +30,7 @@ import { claveDia } from '../lib/pasosManuales';
 import type { ItemFoto } from '../lib/comida/respuestaFoto';
 import { colores, radios } from '../theme/tema';
 import { BotonGrande, Resultado } from './FotoComidaScreen';
+import { identidadCompras } from '../lib/compras/identidad';
 
 interface VozComidaScreenProps {
   dia: string;
@@ -52,7 +53,7 @@ const kcalDe = (items: readonly ItemResultado[]) =>
 export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo }: VozComidaScreenProps) {
   const insets = useSafeAreaInsets();
   const { registros, propios, reemplazarRegistros } = useComidas();
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo, compras: identidadCompras }), []);
   // Como la foto: si coincide con una casera o un común verificado, los valores salen de la tabla.
   const base = useMemo(() => baseDeFoto({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
   const [estado, setEstado] = useState<Fase>({ fase: 'decir', aviso: null, reintentar: false });

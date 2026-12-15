@@ -21,6 +21,7 @@ import {
 } from '../lib/coach/chat';
 import { armarPedido } from '../lib/coach/contexto';
 import { mensajesConPropuestas } from '../lib/coach/propuestas';
+import { identidadCompras } from '../lib/compras/identidad';
 
 const nuevoId = () => `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -65,7 +66,7 @@ export function useChatCoach(): ChatCoach {
   const ocupado = useRef(false);
   const control = useRef<AbortController | null>(null);
 
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo, compras: identidadCompras }), []);
   const datos = useRef({ perfil, totalDelDia, metaPasos, sesiones, rutinas, diario, agua, pesos, semana, metaAdaptativa });
   useEffect(() => {
     actuales.current = mensajes;

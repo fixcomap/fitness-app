@@ -106,6 +106,14 @@ export interface OpcionesCliente {
   esperaMs?: number;
   // El token de la sesión de la cuenta (lib/cuenta), o null sin sesión. Solo lo llevan las rutas de la cuenta.
   sesion?: () => Promise<string | null>;
+  // Con quién verifica la API el Premium (identidadCompras, de compras/identidad.ts): el app_user_id de RevenueCat
+  // y, si es el id de la cuenta, el token de su sesión. Solo lo llevan las rutas de IA (todas Premium).
+  compras?: () => Promise<IdentidadCompras | null>;
+}
+
+export interface IdentidadCompras {
+  id: string;
+  token: string | null;
 }
 
 export interface ClienteApi {
@@ -130,12 +138,13 @@ export interface ClienteApi {
 export type Cuerpo = { json: unknown } | { jpeg: Blob } | null;
 export type Metodo = 'GET' | 'POST' | 'PUT' | 'DELETE';
 // conSesion: el pedido lleva "Authorization: Bearer <token>"; sin sesión no se manda (error 'sesion').
+// conCompras: lleva X-Compras-Id (y la sesión, si el id es el de la cuenta) para que la API verifique el Premium.
 export type Enviar = (
   metodo: Metodo,
   ruta: string,
   cuerpo: Cuerpo,
   senal?: AbortSignal,
-  opciones?: { conSesion?: boolean },
+  opciones?: { conSesion?: boolean; conCompras?: boolean },
 ) => Promise<unknown>;
 
 // El pedido a la API, con el ID de dispositivo, el tiempo máximo y los errores ya convertidos a ErrorApi.
@@ -145,12 +154,14 @@ export function crearEnvio({
   dispositivo,
   esperaMs = ESPERA_MS,
   sesion = async () => null,
+  compras = async () => null,
 }: OpcionesCliente): Enviar {
-  return async function enviar(metodo, ruta, cuerpo, senal, { conSesion = false } = {}) {
+  return async function enviar(metodo, ruta, cuerpo, senal, { conSesion = false, conCompras = false } = {}) {
     const destino = urlDe(url, ruta);
     if (!destino) throw new ErrorApi('sin-url', MENSAJES['sin-url']);
     const token = conSesion ? await sesion() : null;
     if (conSesion && !token) throw new ErrorApi('sesion', MENSAJES.sesion);
+    const deCompras = conCompras ? await compras().catch(() => null) : null;
     const control = new AbortController();
     let porTiempo = false;
     const corte = setTimeout(() => {
@@ -164,7 +175,9 @@ export function crearEnvio({
       let respuesta: Response;
       try {
         const headers: Record<string, string> = { 'X-Dispositivo': await dispositivo() };
-        if (token) headers.Authorization = `Bearer ${token}`;
+        if (deCompras) headers['X-Compras-Id'] = deCompras.id;
+        const autorizacion = token ?? deCompras?.token;
+        if (autorizacion) headers.Authorization = `Bearer ${autorizacion}`;
         if (cuerpo) headers['Content-Type'] = 'jpeg' in cuerpo ? 'image/jpeg' : 'application/json';
         respuesta = await pedir(destino, {
           method: metodo,
@@ -188,7 +201,9 @@ export function crearEnvio({
 }
 
 export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
-  const enviar = crearEnvio(opciones);
+  const enviarTodo = crearEnvio(opciones);
+  // Las rutas de IA son Premium: llevan la identidad de compras.
+  const enviar: Enviar = (metodo, ruta, cuerpo, senal) => enviarTodo(metodo, ruta, cuerpo, senal, { conCompras: true });
   return {
     async coach(pedido, senal) {
       const respuesta = leerRespuestaCoach(await enviar('POST', '/coach', { json: pedido }, senal));
@@ -223,10 +238,10 @@ export function crearClienteApi(opciones: OpcionesCliente): ClienteApi {
       return consejo;
     },
     async borrarUsuario(senal) {
-      await enviar('DELETE', '/usuario', null, senal);
+      await enviarTodo('DELETE', '/usuario', null, senal);
     },
     async reportar(reporte, senal) {
-      await enviar('POST', '/reportes', { json: reporte }, senal);
+      await enviarTodo('POST', '/reportes', { json: reporte }, senal);
     },
   };
 }

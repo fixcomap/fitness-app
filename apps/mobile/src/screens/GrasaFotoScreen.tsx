@@ -26,6 +26,7 @@ import {
 import { fotoParaGrasa } from '../lib/grasaFotoNativo';
 import { claveDia } from '../lib/pasosManuales';
 import { colores, espacios, radios } from '../theme/tema';
+import { identidadCompras } from '../lib/compras/identidad';
 
 type Fase =
   | { fase: 'antes'; aviso: string | null }
@@ -39,7 +40,7 @@ export function GrasaFotoScreen({ onVolver }: { onVolver: () => void }) {
   const insets = useSafeAreaInsets();
   const perfil = usePerfilActual();
   const { estimacionesFoto, anotarFoto } = useMedidas();
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo, compras: identidadCompras }), []);
   const [estado, setEstado] = useState<Fase>({ fase: 'antes', aviso: null });
   const pedido = useRef<AbortController | null>(null);
   const hoy = claveDia(new Date());

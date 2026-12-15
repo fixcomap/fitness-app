@@ -299,8 +299,14 @@ test('borrar cuenta: se borra todo lo de esa cuenta y nada de otra', async () =>
     const ana = await entrar(post, mailer, ANA);
     const otraDeAna = await entrar(post, mailer, ANA);
     const beto = await entrar(post, mailer, 'beto@mail.com');
+    // El Premium que RevenueCat ató a cada cuenta (premium.js).
+    for (const { cuenta } of [ana, beto]) {
+      await db.query('INSERT INTO premium (cliente, activo, evento_ms) VALUES ($1, true, 1)', [cuenta.id]);
+    }
     assert.strictEqual((await pedir('DELETE', '/cuenta', con(ana.sesion))).status, 204);
 
+    const { rows: premium } = await db.query('SELECT cliente FROM premium');
+    assert.deepStrictEqual(premium, [{ cliente: beto.cuenta.id }]);
     const cuantas = async (tabla, cuenta) =>
       (await db.query(`SELECT count(*)::int AS n FROM ${tabla} WHERE ${tabla === 'cuentas' ? 'id' : 'cuenta'} = $1`, [cuenta])).rows[0].n;
     for (const tabla of ['cuentas', 'identidades', 'sesiones']) {
@@ -362,6 +368,8 @@ test('cuenta de revisión: borrarla deja la cuenta vacía y con el mismo id (el 
       await db.query(`INSERT INTO identidades (cuenta, proveedor, sujeto) VALUES ($1, 'google', 'sub-de-prueba')`, [
         antes.cuenta.id,
       ]);
+      // El Premium regalado que la API ya conoce (premium.js).
+      await db.query('INSERT INTO premium (cliente, activo, evento_ms) VALUES ($1, true, 1)', [antes.cuenta.id]);
       assert.strictEqual((await pedir('DELETE', '/cuenta', con(antes.sesion))).status, 204);
 
       assert.strictEqual((await pedir('GET', '/cuenta', con(antes.sesion))).status, 401);
@@ -372,6 +380,8 @@ test('cuenta de revisión: borrarla deja la cuenta vacía y con el mismo id (el 
       );
       const { rows } = await db.query('SELECT count(*)::int AS n FROM cuentas WHERE id = $1', [antes.cuenta.id]);
       assert.strictEqual(rows[0].n, 1);
+      const { rows: premium } = await db.query('SELECT cliente FROM premium');
+      assert.deepStrictEqual(premium, [{ cliente: antes.cuenta.id }]);
 
       // Al volver a entrar: el mismo id y solo la identidad de email, creada de nuevo.
       const despues = await entrarRevision();

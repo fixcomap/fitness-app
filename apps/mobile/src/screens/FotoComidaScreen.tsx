@@ -49,6 +49,7 @@ import { formatearNumero } from '../lib/formato';
 import { claveDia } from '../lib/pasosManuales';
 import { contenidoItems, type OrigenReporte } from '../lib/reporte';
 import { colores, radios } from '../theme/tema';
+import { identidadCompras } from '../lib/compras/identidad';
 
 interface FotoComidaScreenProps {
   dia: string;
@@ -79,7 +80,7 @@ const kcalDe = (items: readonly ItemResultado[]) =>
 export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo }: FotoComidaScreenProps) {
   const insets = useSafeAreaInsets();
   const { registros, propios, reemplazarRegistros } = useComidas();
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo, compras: identidadCompras }), []);
   // Con las caseras y los comunes verificados como tabla (ver baseDeFoto): también para los extras.
   const base = useMemo(() => baseDeFoto({ recientes: alimentosRecientes(registros), propios }), [registros, propios]);
   const [estado, setEstado] = useState<Fase>({ fase: 'elegir', aviso: null });

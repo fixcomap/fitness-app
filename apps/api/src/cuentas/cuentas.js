@@ -63,10 +63,12 @@ function crearCuentas(pool, { emailRevision = null } = {}) {
       return rows[0] ?? null;
     },
 
-    // Borra la cuenta y, en cascada, sus identidades, sesiones y su copia en la nube. No falla si no existía.
-    // La cuenta de revisión no: se borran su copia, sus sesiones y sus identidades, pero la cuenta queda con el
-    // mismo id, porque el Premium regalado en RevenueCat está atado a ese id. Para el revisor es igual: al volver
-    // a entrar (la identidad de email se crea de nuevo), la cuenta está vacía.
+    // Borra la cuenta y, en cascada, sus identidades, sesiones y su copia en la nube; aparte, el Premium que
+    // RevenueCat ató a su id (premium.js: no tiene clave foránea, porque también guarda ids anónimos). No falla si
+    // no existía.
+    // La cuenta de revisión no: se borran su copia, sus sesiones y sus identidades, pero la cuenta y su Premium
+    // quedan con el mismo id, porque el Premium regalado en RevenueCat está atado a ese id. Para el revisor es
+    // igual: al volver a entrar (la identidad de email se crea de nuevo), la cuenta está vacía.
     async borrar(cuenta) {
       const { rows } = emailRevision
         ? await pool.query('SELECT 1 FROM cuentas WHERE id = $1 AND email = $2', [cuenta, emailRevision])
@@ -78,6 +80,7 @@ function crearCuentas(pool, { emailRevision = null } = {}) {
         return;
       }
       await pool.query('DELETE FROM cuentas WHERE id = $1', [cuenta]);
+      await pool.query('DELETE FROM premium WHERE cliente = $1', [String(cuenta)]);
     },
   };
 }
