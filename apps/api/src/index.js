@@ -44,7 +44,8 @@ const servidor = app.listen(config.puerto, () => {
     !cuentas.activas
       ? `Cuentas apagadas: ${cuentas.motivo}`
       : `Cuentas: mails ${cuentas.mail.proveedor ? `con ${cuentas.mail.proveedor}` : `apagados (${cuentas.mail.motivo})`}; ` +
-          `Google ${cuentas.google.clientes ? 'prendido' : `apagado (${cuentas.google.motivo})`}`,
+          `Google ${cuentas.google.clientes ? 'prendido' : `apagado (${cuentas.google.motivo})`}; ` +
+          `cuenta de revisión ${cuentas.revision.revision ? 'prendida' : `apagada (${cuentas.revision.motivo})`}`,
   );
   console.log(
     copia

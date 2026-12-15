@@ -20,9 +20,11 @@ export interface KeysCompras {
   ios?: string;
 }
 
-// Expo pone el valor al armar el bundle: se leen así, literales.
+// Expo pone el valor al armar el bundle: se leen así, literales. La del Test Store, solo en desarrollo: en un
+// build de release __DEV__ es false, el minificador saca la rama y la key no queda en el bundle aunque alguien
+// la cargue por error en las variables de production.
 export const KEYS: KeysCompras = {
-  test: process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY,
+  test: __DEV__ ? process.env.EXPO_PUBLIC_REVENUECAT_TEST_KEY : undefined,
   android: process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY,
   ios: process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY,
 };
@@ -42,7 +44,17 @@ export function keyCompras(plataforma: string, keys: KeysCompras = KEYS, esDesar
   return key;
 }
 
-export const tienePremium = (info: Pick<CustomerInfo, 'entitlements'> | null | undefined): boolean =>
+// El aviso para el log cuando un build de release (Android o iOS) se queda sin compras, o null si no hace falta.
+// Sin la key ni datos del usuario: solo la plataforma y el motivo.
+export function avisoSinCompras(plataforma: string, keys: KeysCompras = KEYS, esDesarrollo: boolean = __DEV__): string | null {
+  if (esDesarrollo || (plataforma !== 'android' && plataforma !== 'ios')) return null;
+  if (keyCompras(plataforma, keys, esDesarrollo)) return null;
+  const deLaTienda = (plataforma === 'android' ? keys.android : keys.ios)?.trim();
+  const motivo = deLaTienda ? 'la key de la tienda es del Test Store' : 'falta la key de RevenueCat';
+  return `[compras] Premium no disponible: ${motivo} (${plataforma})`;
+}
+
+export const tienePremium =(info: Pick<CustomerInfo, 'entitlements'> | null | undefined): boolean =>
   info?.entitlements?.active?.[ENTITLEMENT_PREMIUM] !== undefined;
 
 // Lo mínimo del SDK que se usa (así los tests pasan uno falso).

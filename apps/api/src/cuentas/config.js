@@ -12,6 +12,12 @@
 //                  el de tipo "Aplicación web": la app lo pide al ID token (serverClientId) y la API acepta los
 //                  tokens para cualquiera de la lista. Vacío o inválido: no se puede entrar con Google (la app
 //                  no muestra el botón) y el resto sigue igual.
+// REVISION_EMAIL   la cuenta de revisión de las tiendas (Google Play no puede leer nuestro mail): ese email entra
+// REVISION_CODIGO  con un código fijo de 6 dígitos, sin que se mande ningún mail. Los dos en Secret Manager,
+//                  nunca en el código. Con los mismos límites que cualquier email (5 intentos por código, 3 códigos
+//                  cada 15 minutos y 10 por día). Si falta alguno, el email no es válido o el código no tiene 6
+//                  dígitos o es fácil de adivinar (000000, 123456...), queda apagada y ese email es uno más.
+const { normalizarEmail } = require('./codigos');
 
 const PROVEEDORES_MAIL = ['resend', 'consola'];
 const LARGO_MINIMO_SECRETO = 32;
@@ -60,8 +66,27 @@ function leerGoogle(env) {
   return { clientes };
 }
 
-// Devuelve { activas: true, secreto, mail, google } o { activas: false, motivo } (index.js lo loguea al arrancar).
-// Tira error si la configuración del mail es inválida.
+// Un código fijo fácil de adivinar: todos los dígitos iguales o seguidos para arriba o para abajo.
+function codigoTrivial(codigo) {
+  const d = [...codigo].map(Number);
+  const pasos = new Set(d.slice(1).map((x, i) => (x - d[i] + 10) % 10));
+  return pasos.size === 1 && [0, 1, 9].includes([...pasos][0]);
+}
+
+// La cuenta de revisión: { email, codigo } o null (con el motivo, para el log; nunca con los valores).
+function leerRevision(env) {
+  const emailCrudo = (env.REVISION_EMAIL || '').trim();
+  const codigo = (env.REVISION_CODIGO || '').trim();
+  if (!emailCrudo && !codigo) return { revision: null, motivo: 'sin configurar' };
+  const email = normalizarEmail(emailCrudo);
+  if (!email) return { revision: null, motivo: 'REVISION_EMAIL vacío o no es un email' };
+  if (!/^\d{6}$/.test(codigo)) return { revision: null, motivo: 'REVISION_CODIGO vacío o no tiene 6 dígitos' };
+  if (codigoTrivial(codigo)) return { revision: null, motivo: 'REVISION_CODIGO es fácil de adivinar' };
+  return { revision: { email, codigo } };
+}
+
+// Devuelve { activas: true, secreto, mail, google, revision } o { activas: false, motivo } (index.js lo loguea al
+// arrancar). Tira error si la configuración del mail es inválida.
 function leerConfigCuentas(env, { esProduccion = false } = {}) {
   const secreto = env.AUTH_SECRETO || '';
   if (!secreto) return { activas: false, motivo: 'falta AUTH_SECRETO' };
@@ -69,7 +94,7 @@ function leerConfigCuentas(env, { esProduccion = false } = {}) {
     // El motivo no dice el valor ni su largo.
     return { activas: false, motivo: `AUTH_SECRETO tiene menos de ${LARGO_MINIMO_SECRETO} caracteres` };
   }
-  return { activas: true, secreto, mail: leerMail(env, esProduccion), google: leerGoogle(env) };
+  return { activas: true, secreto, mail: leerMail(env, esProduccion), google: leerGoogle(env), revision: leerRevision(env) };
 }
 
-module.exports = { PROVEEDORES_MAIL, TOPE_DIA_POR_DEFECTO, leerConfigCuentas };
+module.exports = { PROVEEDORES_MAIL, TOPE_DIA_POR_DEFECTO, leerConfigCuentas, codigoTrivial };

@@ -73,6 +73,8 @@ function crearRutasCuentas({ auth, limites }) {
         ? res.status(429).json({ error: MENSAJES.muchosCodigos, motivo: 'codigos' })
         : res.status(503).json({ error: MENSAJES.sinMail, motivo: 'mails' });
     }
+    // La cuenta de revisión de las tiendas entra con su código fijo: no se manda nada y responde igual.
+    if (pedido.sinMail) return res.status(204).end();
     try {
       await auth.mailer.enviarCodigo(email, pedido.codigo);
     } catch (error) {
