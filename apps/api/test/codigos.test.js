@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { poolDePrueba } = require('./base');
-const { leerConfigCuentas, TOPE_DIA_POR_DEFECTO } = require('../src/cuentas/config');
+const { leerConfigCuentas, TOPE_DIA_POR_DEFECTO, codigoTrivial } = require('../src/cuentas/config');
 const { URL_RESEND, ErrorMail, textoMail, crearMailer } = require('../src/cuentas/mail');
 const {
   LIMITES_CODIGOS,
@@ -15,10 +15,12 @@ const {
 
 const SECRETO = 'x'.repeat(32);
 const ANA = 'ana@mail.com';
+// Valores de prueba: los reales solo están en Secret Manager.
+const REVISION = { email: 'revision-prueba@m.com', codigo: '482913' };
 
-async function conCodigos({ topeDia = 90 } = {}) {
+async function conCodigos({ topeDia = 90, revision = null } = {}) {
   const { db, pool } = await poolDePrueba();
-  return { db, codigos: crearCodigos(pool, { secreto: SECRETO, topeDia }) };
+  return { db, codigos: crearCodigos(pool, { secreto: SECRETO, topeDia, revision }) };
 }
 
 // ── Configuración ──
@@ -59,6 +61,37 @@ test('config: resend con clave y remitente; consola solo en desarrollo', () => {
   assert.throws(() => leerConfigCuentas({ ...resend, MAIL_REMITENTE: '' }), /Falta MAIL_REMITENTE/);
   assert.throws(() => leerConfigCuentas({ ...resend, MAIL_TOPE_DIA: '0' }), /MAIL_TOPE_DIA/);
   assert.strictEqual(TOPE_DIA_POR_DEFECTO, 90);
+});
+
+test('config: la cuenta de revisión, con email y código de 6 dígitos; si no, apagada sin mostrar valores', () => {
+  const base = { AUTH_SECRETO: SECRETO };
+  const revision = (env) => leerConfigCuentas({ ...base, ...env }).revision;
+  assert.deepStrictEqual(revision({}), { revision: null, motivo: 'sin configurar' });
+  assert.deepStrictEqual(revision({ REVISION_EMAIL: ' Revision-Prueba@M.com ', REVISION_CODIGO: ' 482913 ' }), {
+    revision: REVISION,
+  });
+
+  const apagadas = [
+    { REVISION_CODIGO: '482913' },
+    { REVISION_EMAIL: 'placeholder', REVISION_CODIGO: '482913' },
+    { REVISION_EMAIL: REVISION.email },
+    { REVISION_EMAIL: REVISION.email, REVISION_CODIGO: 'placeholder' },
+    { REVISION_EMAIL: REVISION.email, REVISION_CODIGO: '48291' },
+    { REVISION_EMAIL: REVISION.email, REVISION_CODIGO: '4829134' },
+    { REVISION_EMAIL: REVISION.email, REVISION_CODIGO: '123456' },
+  ];
+  for (const env of apagadas) {
+    const { revision: r, motivo } = revision(env);
+    assert.strictEqual(r, null, JSON.stringify(env));
+    assert.ok(!motivo.includes('482913') && !motivo.includes('revision-prueba') && !motivo.includes('placeholder'));
+  }
+  // Sin cuentas no hay cuenta de revisión.
+  assert.strictEqual(leerConfigCuentas({ REVISION_EMAIL: REVISION.email, REVISION_CODIGO: '482913' }).revision, undefined);
+});
+
+test('config: un código fijo fácil de adivinar no sirve (iguales o seguidos)', () => {
+  for (const c of ['000000', '999999', '123456', '012345', '654321', '987654', '890123']) assert.ok(codigoTrivial(c), c);
+  for (const c of ['482913', '112233', '121212', '135791', '000001']) assert.ok(!codigoTrivial(c), c);
 });
 
 // ── Mail ──
@@ -317,4 +350,64 @@ test('tope diario entre todos: al llegar, nadie más recibe mails', async () => 
   const { codigos } = await conCodigos({ topeDia: 3 });
   for (const email of ['a@m.com', 'b@m.com', 'c@m.com']) assert.ok((await codigos.pedir(email)).permitido);
   assert.deepStrictEqual(await codigos.pedir('d@m.com'), { permitido: false, motivo: 'total' });
+});
+
+// ── Cuenta de revisión ──
+
+test('revisión: su email recibe el código fijo, sin mail; los demás, uno al azar', async () => {
+  const { db, codigos } = await conCodigos({ revision: REVISION });
+  assert.deepStrictEqual(await codigos.pedir(REVISION.email), { permitido: true, codigo: REVISION.codigo, sinMail: true });
+  const ana = await codigos.pedir(ANA);
+  assert.strictEqual(ana.sinMail, false);
+  assert.match(ana.codigo, /^\d{6}$/);
+  // En la base, como cualquier otro: solo HMAC.
+  const filas = JSON.stringify((await db.query('SELECT * FROM codigos_email')).rows);
+  assert.ok(!filas.includes(REVISION.codigo) && !filas.includes(REVISION.email));
+});
+
+test('revisión: entra una sola vez por pedido, con 5 intentos, y vence', async () => {
+  const { db, codigos } = await conCodigos({ revision: REVISION });
+  // Sin pedir antes el código, el fijo no sirve.
+  assert.deepStrictEqual(await codigos.verificar(REVISION.email, REVISION.codigo), { resultado: 'vencido' });
+
+  await codigos.pedir(REVISION.email);
+  assert.deepStrictEqual(await codigos.verificar(REVISION.email, REVISION.codigo), { resultado: 'ok' });
+  assert.deepStrictEqual(await codigos.verificar(REVISION.email, REVISION.codigo), { resultado: 'vencido' });
+
+  await codigos.pedir(REVISION.email);
+  for (let quedan = 4; quedan >= 1; quedan--) {
+    assert.deepStrictEqual(await codigos.verificar(REVISION.email, '000000'), { resultado: 'incorrecto', quedan });
+  }
+  assert.deepStrictEqual(await codigos.verificar(REVISION.email, '000000'), { resultado: 'agotado' });
+  assert.deepStrictEqual(await codigos.verificar(REVISION.email, REVISION.codigo), { resultado: 'vencido' });
+
+  await codigos.pedir(REVISION.email);
+  await db.query(`UPDATE codigos_email SET vence = now() - interval '1 second'`);
+  assert.deepStrictEqual(await codigos.verificar(REVISION.email, REVISION.codigo), { resultado: 'vencido' });
+});
+
+test('revisión: el código fijo no sirve para otro email', async () => {
+  const { codigos } = await conCodigos({ revision: REVISION });
+  let ana = await codigos.pedir(ANA);
+  while (ana.codigo === REVISION.codigo) ana = await codigos.pedir(ANA); // por si el azar dio justo ese
+  assert.deepStrictEqual(await codigos.verificar(ANA, REVISION.codigo), { resultado: 'incorrecto', quedan: 4 });
+});
+
+test('revisión: mismos límites por email e IP; el tope diario de mails no la frena', async () => {
+  const { codigos } = await conCodigos({ topeDia: 1, revision: REVISION });
+  assert.ok((await codigos.pedir(ANA)).permitido);
+  assert.deepStrictEqual(await codigos.pedir('beto@m.com'), { permitido: false, motivo: 'total' });
+  for (let i = 0; i < 3; i++) assert.ok((await codigos.pedir(REVISION.email, { ip: '190.12.34.56' })).permitido);
+  assert.deepStrictEqual(await codigos.pedir(REVISION.email), { permitido: false, motivo: 'email' });
+
+  const otra = await conCodigos({ revision: REVISION });
+  const ip = '190.12.34.57';
+  for (let i = 0; i < 5; i++) assert.ok((await otra.codigos.pedir(`a${i}@m.com`, { ip })).permitido);
+  assert.deepStrictEqual(await otra.codigos.pedir(REVISION.email, { ip }), { permitido: false, motivo: 'ip' });
+});
+
+test('revisión: sin configurar, ese email es uno más', async () => {
+  const { codigos } = await conCodigos();
+  const pedido = await codigos.pedir(REVISION.email);
+  assert.strictEqual(pedido.sinMail, false);
 });

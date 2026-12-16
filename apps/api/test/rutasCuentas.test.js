@@ -24,9 +24,12 @@ function mailerFalso({ falla } = {}) {
   };
 }
 
-async function conCuentas(prueba, { mailer = mailerFalso(), topeDia = 90, limites = {} } = {}) {
+// Valores de prueba: los reales solo están en Secret Manager.
+const REVISION = { email: 'revision-prueba@m.com', codigo: '482913' };
+
+async function conCuentas(prueba, { mailer = mailerFalso(), topeDia = 90, limites = {}, revision = null } = {}) {
   const { db, pool } = await poolDePrueba();
-  const config = { activas: true, secreto: SECRETO, mail: { proveedor: 'consola', topeDia } };
+  const config = { activas: true, secreto: SECRETO, mail: { proveedor: 'consola', topeDia }, revision: { revision } };
   const auth = { ...crearAuth(pool, config), mailer };
   await conApp({ pool, auth, limites }, (pedir) => {
     const post = (ruta, cuerpo) => pedir('POST', ruta, { headers: JSON_H, cuerpo: JSON.stringify(cuerpo) });
@@ -296,8 +299,14 @@ test('borrar cuenta: se borra todo lo de esa cuenta y nada de otra', async () =>
     const ana = await entrar(post, mailer, ANA);
     const otraDeAna = await entrar(post, mailer, ANA);
     const beto = await entrar(post, mailer, 'beto@mail.com');
+    // El Premium que RevenueCat ató a cada cuenta (premium.js).
+    for (const { cuenta } of [ana, beto]) {
+      await db.query('INSERT INTO premium (cliente, activo, evento_ms) VALUES ($1, true, 1)', [cuenta.id]);
+    }
     assert.strictEqual((await pedir('DELETE', '/cuenta', con(ana.sesion))).status, 204);
 
+    const { rows: premium } = await db.query('SELECT cliente FROM premium');
+    assert.deepStrictEqual(premium, [{ cliente: beto.cuenta.id }]);
     const cuantas = async (tabla, cuenta) =>
       (await db.query(`SELECT count(*)::int AS n FROM ${tabla} WHERE ${tabla === 'cuentas' ? 'id' : 'cuenta'} = $1`, [cuenta])).rows[0].n;
     for (const tabla of ['cuentas', 'identidades', 'sesiones']) {
@@ -313,6 +322,75 @@ test('borrar cuenta: se borra todo lo de esa cuenta y nada de otra', async () =>
     assert.strictEqual(deNuevo.cuenta.nueva, true);
     assert.notStrictEqual(deNuevo.cuenta.id, ana.cuenta.id);
   });
+});
+
+test('cuenta de revisión: entra con el código fijo sin que se mande ningún mail', async () => {
+  await conCuentas(
+    async ({ post, mailer }) => {
+      assert.strictEqual((await post('/auth/email/codigo', { email: ' Revision-Prueba@M.com ' })).status, 204);
+      assert.strictEqual(mailer.enviados.length, 0);
+      const r = await post('/auth/email/entrar', { email: REVISION.email, codigo: REVISION.codigo });
+      assert.strictEqual(r.status, 200);
+      assert.strictEqual(r.body.cuenta.email, REVISION.email);
+      // Los demás siguen recibiendo su mail.
+      assert.strictEqual((await post('/auth/email/codigo', { email: ANA })).status, 204);
+      assert.match(mailer.ultimo(ANA), /^\d{6}$/);
+    },
+    { revision: REVISION },
+  );
+});
+
+test('cuenta de revisión: con un código equivocado, igual que cualquiera', async () => {
+  await conCuentas(
+    async ({ post }) => {
+      await post('/auth/email/codigo', { email: REVISION.email });
+      const r = await post('/auth/email/entrar', { email: REVISION.email, codigo: '000000' });
+      assert.deepStrictEqual([r.status, r.body], [400, { error: M.incorrecto(4), motivo: 'incorrecto', quedan: 4 }]);
+    },
+    { revision: REVISION },
+  );
+});
+
+test('cuenta de revisión: borrarla deja la cuenta vacía y con el mismo id (el Premium regalado sigue)', async () => {
+  await conCuentas(
+    async ({ post, pedir, db }) => {
+      const entrarRevision = async () => {
+        await post('/auth/email/codigo', { email: REVISION.email });
+        return (await post('/auth/email/entrar', { email: REVISION.email, codigo: REVISION.codigo })).body;
+      };
+      const antes = await entrarRevision();
+      await db.query(
+        `INSERT INTO copia_secciones (cuenta, seccion, version, datos, iv, clave_version, bytes)
+         VALUES ($1, 'perfil', 1, $2, $3, 1, 1)`,
+        [antes.cuenta.id, Buffer.from([0]), Buffer.alloc(12)],
+      );
+      // Como si también hubiera entrado con Google (mismo email).
+      await db.query(`INSERT INTO identidades (cuenta, proveedor, sujeto) VALUES ($1, 'google', 'sub-de-prueba')`, [
+        antes.cuenta.id,
+      ]);
+      // El Premium regalado que la API ya conoce (premium.js).
+      await db.query('INSERT INTO premium (cliente, activo, evento_ms) VALUES ($1, true, 1)', [antes.cuenta.id]);
+      assert.strictEqual((await pedir('DELETE', '/cuenta', con(antes.sesion))).status, 204);
+
+      assert.strictEqual((await pedir('GET', '/cuenta', con(antes.sesion))).status, 401);
+      const n = async (tabla) => (await db.query(`SELECT count(*)::int AS n FROM ${tabla} WHERE cuenta = $1`, [antes.cuenta.id])).rows[0].n;
+      assert.deepStrictEqual(
+        [await n('copia_secciones'), await n('sesiones'), await n('identidades')],
+        [0, 0, 0],
+      );
+      const { rows } = await db.query('SELECT count(*)::int AS n FROM cuentas WHERE id = $1', [antes.cuenta.id]);
+      assert.strictEqual(rows[0].n, 1);
+      const { rows: premium } = await db.query('SELECT cliente FROM premium');
+      assert.deepStrictEqual(premium, [{ cliente: antes.cuenta.id }]);
+
+      // Al volver a entrar: el mismo id y solo la identidad de email, creada de nuevo.
+      const despues = await entrarRevision();
+      assert.strictEqual(despues.cuenta.id, antes.cuenta.id);
+      const { rows: identidades } = await db.query('SELECT proveedor FROM identidades WHERE cuenta = $1', [antes.cuenta.id]);
+      assert.deepStrictEqual(identidades, [{ proveedor: 'email' }]);
+    },
+    { revision: REVISION },
+  );
 });
 
 test('con la sesión de una cuenta no se ve ni se borra otra (aunque se mande su id)', async () => {

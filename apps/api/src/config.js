@@ -4,6 +4,7 @@ require('dotenv').config({ path: require('path').resolve(__dirname, '../../../.e
 const { leerConfigIa } = require('./ia/config');
 const { leerConfigCuentas } = require('./cuentas/config');
 const { leerConfigCopia } = require('./copia/config');
+const { leerConfigPremium } = require('./premium');
 const { conexionDb } = require('./conexionDb');
 
 const esProduccion = process.env.NODE_ENV === 'production';
@@ -24,6 +25,7 @@ module.exports = {
   ia: leerConfigIa(process.env, { esProduccion }),
   cuentas: leerConfigCuentas(process.env, { esProduccion }),
   copia: leerConfigCopia(process.env),
+  premium: leerConfigPremium(process.env, { esProduccion }),
   // Con DATABASE_URL, SSL verificado salvo conexión local o sslmode=disable
   // (ver conexionDb.js); sin ella, el Postgres del docker-compose.
   db: databaseUrl

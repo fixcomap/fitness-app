@@ -15,6 +15,7 @@ import {
 } from '../lib/coach/consejo';
 import { armarContexto } from '../lib/coach/contexto';
 import { claveDia } from '../lib/pasosManuales';
+import { identidadCompras } from '../lib/compras/identidad';
 
 // El consejo de la tarjeta "Tu coach": el de la IA, pedido la primera vez que se abre Inicio en el día y
 // guardado con la fecha. Si no se puede pedir (sin internet, error o límite), uno simple armado en el celular,
@@ -30,7 +31,7 @@ export function useConsejoDelDia(habilitado: boolean): { consejo: Consejo | null
   const [fallo, setFallo] = useState<string | null>(null); // el día en que falló el pedido
   const pedidoDe = useRef<string | null>(null); // el día que ya se pidió: una vez por día
 
-  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo }), []);
+  const cliente = useMemo(() => crearClienteApi({ dispositivo: leerIdDispositivo, compras: identidadCompras }), []);
   const hoy = claveDia(new Date());
 
   // El contexto con lo último, para el pedido y para el consejo de repuesto.

@@ -7,11 +7,13 @@ const { crearSesiones } = require('./sesiones');
 
 function crearAuth(pool, config, opciones = {}) {
   if (!config.activas) return null;
+  // La cuenta de revisión de las tiendas: null si REVISION_EMAIL y REVISION_CODIGO no están bien configurados.
+  const revision = config.revision?.revision ?? null;
   return {
-    codigos: crearCodigos(pool, { secreto: config.secreto, topeDia: config.mail.topeDia }),
+    codigos: crearCodigos(pool, { secreto: config.secreto, topeDia: config.mail.topeDia, revision }),
     mailer: crearMailer(config.mail, opciones),
     sesiones: crearSesiones(pool),
-    cuentas: crearCuentas(pool),
+    cuentas: crearCuentas(pool, { emailRevision: revision?.email ?? null }),
     // Entrar con Google: null si GOOGLE_CLIENT_IDS no está configurado.
     google: crearGoogle(config.google, opciones),
   };
