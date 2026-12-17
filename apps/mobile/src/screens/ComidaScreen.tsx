@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { TarjetaAgua } from '../components/agua/TarjetaAgua';
 import { TarjetaSugerencias } from '../components/comida/TarjetaSugerencias';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
@@ -192,7 +193,8 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onVoz, onFotoTabla,
 
   return (
     <SafeAreaView style={styles.pantalla} edges={['top']}>
-      <View
+      {/* La tarjeta del agua tiene un campo ("Otra"): que el teclado no lo tape. */}
+      <EvitarTeclado
         style={styles.flex}
         onTouchStart={empezarToque}
         onTouchEnd={terminarToque}
@@ -304,7 +306,7 @@ export function ComidaScreen({ onBuscar, onEscanear, onFoto, onVoz, onFotoTabla,
             </Pressable>
           )}
         </ScrollView>
-      </View>
+      </EvitarTeclado>
 
       {copia && (
         // Arriba de la barra de pestañas (flotante: 62 de alto + su margen).

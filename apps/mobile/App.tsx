@@ -2,6 +2,7 @@ import { DarkTheme, NavigationContainer, type Theme } from '@react-navigation/na
 import { useFonts } from 'expo-font';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary } from './src/components/ErrorBoundary';
@@ -73,22 +74,25 @@ function Puerta() {
 export default function App() {
   return (
     <SafeAreaProvider>
-      {/* Si algo falla: "Algo salió mal" y volver al inicio, en vez de la pantalla en negro. */}
-      <ErrorBoundary>
-        <ProveedorReinicio>
-          <ProveedorCuenta>
-            <ProveedorPremium>
-              <ProveedorCopia>
-                <ProveedorPerfil>
-                  <Puerta />
-                </ProveedorPerfil>
-                {/* Al entrar con una cuenta que ya tiene copia en la nube. */}
-                <TraerDatos />
-              </ProveedorCopia>
-            </ProveedorPremium>
-          </ProveedorCuenta>
-        </ProveedorReinicio>
-      </ErrorBoundary>
+      {/* Para EvitarTeclado (components/EvitarTeclado.tsx): el alto real del teclado, también en Android edge-to-edge. */}
+      <KeyboardProvider>
+        {/* Si algo falla: "Algo salió mal" y volver al inicio, en vez de la pantalla en negro. */}
+        <ErrorBoundary>
+          <ProveedorReinicio>
+            <ProveedorCuenta>
+              <ProveedorPremium>
+                <ProveedorCopia>
+                  <ProveedorPerfil>
+                    <Puerta />
+                  </ProveedorPerfil>
+                  {/* Al entrar con una cuenta que ya tiene copia en la nube. */}
+                  <TraerDatos />
+                </ProveedorCopia>
+              </ProveedorPremium>
+            </ProveedorCuenta>
+          </ProveedorReinicio>
+        </ErrorBoundary>
+      </KeyboardProvider>
       <StatusBar style="light" />
     </SafeAreaProvider>
   );

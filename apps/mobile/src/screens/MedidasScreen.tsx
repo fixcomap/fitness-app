@@ -3,8 +3,6 @@ import { useState } from 'react';
 import {
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { SiluetaMedidas } from '../components/peso/SiluetaMedidas';
 import { useCoachHabilitado } from '../hooks/useCoachHabilitado';
 import { useMedidas } from '../estado/Medidas';
@@ -87,9 +86,8 @@ export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => 
     ]);
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <Pressable
@@ -275,7 +273,7 @@ export function MedidasScreen({ onVolver, onAbrirGrasaFoto }: { onVolver: () => 
           </View>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 

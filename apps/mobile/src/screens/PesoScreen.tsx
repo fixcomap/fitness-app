@@ -3,9 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -15,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { Chip } from '../components/Chip';
 import { HojaCalendario } from '../components/comida/HojaCalendario';
 import { GraficoMedida } from '../components/peso/GraficoMedida';
@@ -101,9 +100,8 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
   };
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <Pressable
@@ -315,7 +313,7 @@ export function PesoScreen({ onVolver, onAbrirMedidas }: { onVolver: () => void;
           setEditando(null);
         }}
       />
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 
@@ -370,7 +368,7 @@ function EditorPeso({ registro, hoy, onCerrar, onGuardar, onBorrar }: HojaEditar
     ]);
 
   return (
-    <KeyboardAvoidingView style={styles.fondoHoja} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <EvitarTeclado style={styles.fondoHoja}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onCerrar} accessibilityLabel="Cerrar" />
       <View style={styles.hoja}>
         <Text style={styles.tituloHoja}>{dia}</Text>
@@ -406,7 +404,7 @@ function EditorPeso({ registro, hoy, onCerrar, onGuardar, onBorrar }: HojaEditar
           </Pressable>
         </View>
       </View>
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 

@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { CuernosFondo } from '../components/estilo/CuernosFondo';
 import { TextoConTextura } from '../components/estilo/TextoConTextura';
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
@@ -60,9 +61,8 @@ export function OnboardingScreen({
   };
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top + espacios.m }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <View style={styles.pasos}>
@@ -124,7 +124,7 @@ export function OnboardingScreen({
           <Text style={styles.textoSeguir}>{paso === PASO_PLAN ? 'Empezar' : 'Seguir'}</Text>
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 
