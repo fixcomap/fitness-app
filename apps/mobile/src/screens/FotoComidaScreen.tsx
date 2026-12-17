@@ -5,6 +5,7 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Tex
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AvisoIa, AVISO_FOTO } from '../components/AvisoIa';
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { ReportarRespuesta } from '../components/ReportarRespuesta';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { ControlPorcion } from '../components/comida/ControlPorcion';
@@ -146,7 +147,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
   };
 
   return (
-    <View style={[styles.pantalla, { paddingTop: insets.top + 8 }]}>
+    <EvitarTeclado style={[styles.pantalla, { paddingTop: insets.top + 8 }]}>
       <View style={styles.encabezado}>
         <Pressable
           onPress={onVolver}
@@ -245,7 +246,7 @@ export function FotoComidaScreen({ dia, comida: comidaInicial, onVolver, onListo
           </View>
         </View>
       )}
-    </View>
+    </EvitarTeclado>
   );
 }
 

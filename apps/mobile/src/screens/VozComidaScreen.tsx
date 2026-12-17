@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   StyleSheet,
@@ -13,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { AVISO_VOZ } from '../components/AvisoIa';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
 import { useComidas } from '../estado/Comidas';
@@ -147,9 +147,8 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
   };
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top + 8 }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <Pressable onPress={onVolver} hitSlop={8} style={styles.botonRedondo} accessibilityRole="button" accessibilityLabel="Volver">
@@ -247,7 +246,7 @@ export function VozComidaScreen({ dia, comida: comidaInicial, onVolver, onListo 
           </View>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 

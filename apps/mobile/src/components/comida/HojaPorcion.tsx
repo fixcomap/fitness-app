@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -17,6 +17,7 @@ import {
   type Nutrientes,
   type Plato,
 } from '../../lib/comida/alimentos';
+import { EvitarTeclado } from '../EvitarTeclado';
 import { FUENTE_CORREGIDA } from '../../lib/comida/aproximados';
 import { cantidadAlCambiar, esConvertido, otraVersion } from '../../lib/comida/coccion';
 import { gramosDe, nutrientesCantidad, porcionDe, type Cantidad } from '../../lib/comida/porciones';
@@ -75,7 +76,7 @@ export function HojaPorcion({
       onRequestClose={intentarCerrar}
       onDismiss={onCerrada}
     >
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <EvitarTeclado style={styles.flex}>
         <Pressable style={styles.fondo} onPress={intentarCerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.manija} />
@@ -96,7 +97,7 @@ export function HojaPorcion({
             />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </Modal>
   );
 }

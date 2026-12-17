@@ -6,7 +6,6 @@ import Constants from 'expo-constants';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -18,6 +17,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from './EvitarTeclado';
 import { leerIdDispositivo } from '../lib/almacenamiento';
 import { crearClienteApi, ErrorApi } from '../lib/api';
 import {
@@ -134,7 +134,7 @@ function HojaReporte({
 
   return (
     <Modal visible={abierta} transparent animationType="slide" onRequestClose={cerrar}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <EvitarTeclado style={styles.flex}>
         <Pressable style={styles.fondo} onPress={cerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.manija} />
@@ -215,7 +215,7 @@ function HojaReporte({
             </View>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </Modal>
   );
 }

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { coloresSesion as c, medidasSesion as m } from '../components/entreno/estiloSesion';
 import { buscarEjercicioPorId } from '../data/ejercicios';
 import type { Ejercicio } from '../data/tipos';
@@ -125,7 +126,7 @@ export function EditarRutinaScreen({ rutinaId, dia, propuesta, onCerrar }: Edita
   const minutos = duracionEstimadaMin(borrador);
 
   return (
-    <View style={[styles.pantalla, { paddingTop: insets.top }]}>
+    <EvitarTeclado style={[styles.pantalla, { paddingTop: insets.top }]}>
       {/* Encabezado */}
       <View style={styles.encabezado}>
         <Pressable onPress={cancelar} hitSlop={8} accessibilityRole="button" style={styles.ladoEncabezado}>
@@ -251,7 +252,7 @@ export function EditarRutinaScreen({ rutinaId, dia, propuesta, onCerrar }: Edita
           }}
         />
       </Modal>
-    </View>
+    </EvitarTeclado>
   );
 }
 

@@ -2,7 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker';
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -14,6 +13,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../EvitarTeclado';
 import { formatearNumero } from '../../lib/formato';
 import {
   convertir,
@@ -151,7 +151,7 @@ export function HojaPasosManuales({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onCerrar} onShow={alAbrir}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <EvitarTeclado style={styles.flex}>
         <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.manija} />
@@ -315,7 +315,7 @@ export function HojaPasosManuales({
             </Pressable>
           </ScrollView>
         </View>
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </Modal>
   );
 }

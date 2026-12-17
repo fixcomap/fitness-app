@@ -5,7 +5,6 @@ import * as Linking from 'expo-linking';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -16,6 +15,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { useCuenta } from '../estado/Cuenta';
 import {
   hayQuePedirOtro,
@@ -139,9 +139,8 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
   const emailValido = pareceEmail(email);
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <Pressable
@@ -258,7 +257,7 @@ export function EntrarScreen({ onVolver, onListo }: { onVolver: () => void; onLi
           </Text>
         )}
       </ScrollView>
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 

@@ -1,9 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import {
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../EvitarTeclado';
 import type { Alimento } from '../../lib/comida/alimentos';
 import { textoAgregarA, type Comida } from '../../lib/comida/diario';
 import {
@@ -66,7 +65,7 @@ export function HojaAgregarManual({ abierta, onAgregar, onFotoTabla, onCerrar, o
       onRequestClose={onCerrar}
       onDismiss={onCerrada}
     >
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <EvitarTeclado style={styles.flex}>
         <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
         <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <View style={styles.manija} />
@@ -83,7 +82,7 @@ export function HojaAgregarManual({ abierta, onAgregar, onFotoTabla, onCerrar, o
             />
           )}
         </View>
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
     </Modal>
   );
 }

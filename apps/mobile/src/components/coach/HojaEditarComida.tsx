@@ -8,6 +8,7 @@ import { esAproximado, subtituloAlimento } from '../../lib/comida/alimentos';
 import { nutrientesCantidad, sumarNutrientes } from '../../lib/comida/porciones';
 import { formatearNumero } from '../../lib/formato';
 import { colores, radios } from '../../theme/tema';
+import { EvitarTeclado } from '../EvitarTeclado';
 import { ControlPorcion } from '../comida/ControlPorcion';
 
 interface HojaEditarComidaProps {
@@ -23,11 +24,13 @@ export function HojaEditarComida({ abierta, error, onAplicar, onCerrar }: HojaEd
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={abierta !== null} transparent animationType="slide" onRequestClose={onCerrar}>
-      <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
-      <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-        <View style={styles.manija} />
-        {abierta && <Contenido titulo={abierta.titulo} inicial={abierta.items} error={error} onAplicar={onAplicar} onCerrar={onCerrar} />}
-      </View>
+      <EvitarTeclado style={styles.flex}>
+        <Pressable style={styles.fondo} onPress={onCerrar} accessibilityLabel="Cerrar" />
+        <View style={[styles.hoja, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View style={styles.manija} />
+          {abierta && <Contenido titulo={abierta.titulo} inicial={abierta.items} error={error} onAplicar={onAplicar} onCerrar={onCerrar} />}
+        </View>
+      </EvitarTeclado>
     </Modal>
   );
 }

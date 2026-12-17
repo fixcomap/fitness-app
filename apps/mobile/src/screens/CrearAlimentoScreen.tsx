@@ -2,8 +2,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState, type ReactNode } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,6 +12,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { FotoTabla } from '../components/comida/FotoTabla';
 import { InterruptorFavorito } from '../components/comida/HojaAgregarManual';
 import { HojaPorcion } from '../components/comida/HojaPorcion';
@@ -102,9 +101,8 @@ export function CrearAlimentoScreen({
   };
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top + 8 }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <Pressable
@@ -301,7 +299,7 @@ export function CrearAlimentoScreen({
           onVolver();
         }}
       />
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 

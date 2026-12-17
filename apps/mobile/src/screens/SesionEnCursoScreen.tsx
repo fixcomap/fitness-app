@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import {
   Alert,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { BarraDescanso } from '../components/entreno/BarraDescanso';
 import { Cronometro } from '../components/entreno/Cronometro';
 import { HojaTecnica } from '../components/entreno/HojaTecnica';
@@ -154,7 +153,7 @@ export function SesionEnCursoScreen({ onMinimizar, onTerminada, onDescartada }: 
 
   return (
     <View style={[styles.pantalla, { paddingTop: insets.top }]}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <EvitarTeclado style={styles.flex}>
         {/* Arriba: nombre, cronómetro total, Terminar y progreso por ejercicio */}
         <View style={styles.cabecera}>
           <View style={styles.filaCabecera}>
@@ -256,7 +255,7 @@ export function SesionEnCursoScreen({ onMinimizar, onTerminada, onDescartada }: 
             />
           </View>
         )}
-      </KeyboardAvoidingView>
+      </EvitarTeclado>
 
       {/* La sesión sigue debajo: el descanso no se corta. */}
       {ejercicioTecnica && <HojaTecnica ejercicio={ejercicioTecnica} onCerrar={() => setTecnicaDe(null)} />}

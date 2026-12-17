@@ -4,9 +4,7 @@ import * as Linking from 'expo-linking';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
   Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -16,6 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { CampoLugar, CampoNivel, CamposDatos, CamposObjetivos } from '../components/perfil/CamposPerfil';
 import { KcalObjetivo } from '../components/perfil/KcalObjetivo';
 import { MetaAdaptativa } from '../components/perfil/MetaAdaptativa';
@@ -105,9 +104,8 @@ export function PerfilScreen({
   const [bienvenida, setBienvenida] = useState(false);
 
   return (
-    <KeyboardAvoidingView
+    <EvitarTeclado
       style={[styles.pantalla, { paddingTop: insets.top }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <View style={styles.encabezado}>
         <Pressable
@@ -286,7 +284,7 @@ export function PerfilScreen({
           />
         </Modal>
       )}
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 

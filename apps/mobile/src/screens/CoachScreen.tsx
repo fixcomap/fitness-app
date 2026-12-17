@@ -1,10 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -13,6 +11,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { EvitarTeclado } from '../components/EvitarTeclado';
 import { AvisoIa, AVISO_COACH } from '../components/AvisoIa';
 import { ReportarRespuesta } from '../components/ReportarRespuesta';
 import { AvisoDeshacer } from '../components/coach/AvisoDeshacer';
@@ -59,19 +58,24 @@ function Chat({ borrador, pedido }: { borrador?: string; pedido?: number }) {
   // La lista va dada vuelta: el más nuevo abajo, pegado al campo de texto.
   const alReves = useMemo(() => [...mensajes].reverse(), [mensajes]);
   const puedeEnviar = listo && !enviando && texto.trim().length > 0;
+  const lista = useRef<FlatList<MensajeGuardado>>(null);
+  // Con la lista dada vuelta, el offset 0 es el último mensaje: pegado al campo de texto.
+  const irAlUltimo = () => lista.current?.scrollToOffset({ offset: 0, animated: true });
 
   const mandar = () => {
     if (!puedeEnviar) return;
     enviar(texto);
     setTexto('');
+    irAlUltimo();
   };
 
   return (
-    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <EvitarTeclado style={styles.flex}>
       {listo && mensajes.length === 0 ? (
         <Bienvenida />
       ) : (
         <FlatList
+          ref={lista}
           inverted
           data={alReves}
           keyExtractor={(m) => m.id}
@@ -114,6 +118,7 @@ function Chat({ borrador, pedido }: { borrador?: string; pedido?: number }) {
         <TextInput
           value={texto}
           onChangeText={setTexto}
+          onFocus={irAlUltimo}
           placeholder="Escribile a tu coach"
           placeholderTextColor={colores.textoSecundario}
           style={styles.campo}
@@ -132,7 +137,7 @@ function Chat({ borrador, pedido }: { borrador?: string; pedido?: number }) {
           <Ionicons name="arrow-up" size={20} color={colores.texto} />
         </Pressable>
       </View>
-    </KeyboardAvoidingView>
+    </EvitarTeclado>
   );
 }
 
