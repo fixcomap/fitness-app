@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Provisorio: círculo rojo de la marca con una mancuerna blanca. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#E8361F"
+        android:pathData="M24,0a24,24 0,1 0,0.001 0z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M10,19h4v10h-4z M15,16h4v16h-4z M29,16h4v16h-4z M34,19h4v10h-4z M19,22.5h10v3h-10z" />
+</vector>

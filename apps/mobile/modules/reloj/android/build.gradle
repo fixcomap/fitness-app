@@ -1,0 +1,20 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.fixcomap.unamas'
+version = '1.0.0'
+
+android {
+  namespace "com.fixcomap.unamas.reloj"
+  defaultConfig {
+    versionCode 1
+    versionName "1.0.0"
+  }
+}
+
+dependencies {
+  // Wearable Data Layer: el estado va al reloj como DataItem y las acciones vuelven como mensajes.
+  implementation 'com.google.android.gms:play-services-wearable:19.0.0'
+}
