@@ -82,7 +82,8 @@ export function OnboardingScreen({
         </View>
         {/* La primera pantalla que ve alguien nuevo ya con la identidad de la app. */}
         <CuernosFondo ancho={anchoCuernos} style={{ top: 34, left: (anchoPantalla - anchoCuernos) / 2 }} />
-        <TextoConTextura key={paso} tamano={46} estiloLimpio={styles.titulo}>
+        {/* A todo el ancho: con el ancho justo, Android a veces manda la última palabra a otra línea y la corta. */}
+        <TextoConTextura key={paso} tamano={46} estiloLimpio={styles.titulo} style={styles.anchoCompleto}>
           {TITULOS[paso]}
         </TextoConTextura>
       </View>
@@ -143,6 +144,7 @@ const styles = StyleSheet.create({
   numeroPaso: { color: colores.textoSecundario, fontSize: 13, fontWeight: '700' },
   textoCancelar: { color: colores.textoSecundario, fontSize: 15, fontWeight: '700' },
   titulo: { color: colores.texto, fontSize: 30, fontWeight: '800' },
+  anchoCompleto: { alignSelf: 'stretch' },
   contenido: { padding: espacios.m, paddingBottom: espacios.xl },
   resultado: { gap: espacios.m },
   texto: { color: colores.texto, fontSize: 16, lineHeight: 23 },
