@@ -21,7 +21,7 @@ import { ProveedorReinicio } from './src/estado/Reinicio';
 import { prepararConfiguracionNueva } from './src/lib/almacenamiento';
 import type { PerfilUsuario } from './src/lib/perfil';
 import { Raiz } from './src/navigation/Raiz';
-import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { PrimeraVezScreen } from './src/screens/PrimeraVezScreen';
 import { archivosFuentes } from './src/theme/estilo';
 import { colores } from './src/theme/tema';
 
@@ -37,7 +37,7 @@ const tema: Theme = {
   },
 };
 
-// Sin perfil guardado (primera vez), el onboarding; con perfil, la app.
+// Sin perfil guardado (primera vez), la portada, el tutorial y el onboarding; con perfil, la app.
 function Puerta() {
   const { listo, perfil, guardar } = usePerfil();
   // Si la tipografía de los títulos no carga, se sigue igual con la del sistema.
@@ -50,7 +50,7 @@ function Puerta() {
       prepararConfiguracionNueva()
         .catch(() => {})
         .then(() => guardar(nuevo));
-    return <OnboardingScreen onListo={empezar} />;
+    return <PrimeraVezScreen onListo={empezar} />;
   }
   return (
     <ProveedorDatosDelDia>
